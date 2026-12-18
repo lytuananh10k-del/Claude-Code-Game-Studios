@@ -55,7 +55,7 @@ const UPS = [
   { k: 'hp', name: 'Thể Phách', sub: 'Thể Lực', icon: 'heart', d: 'Tăng Khí huyết tối đa', m: 0.9 },
 ];
 const DAILY = [
-  { id: 'd1', t: 'Tiêu diệt 30 yêu thú', c: 'kills', n: 30, gem: 3, xp: 40 }, { id: 'd2', t: 'Nâng căn cốt 10 lần', c: 'ups', n: 10, gem: 3, xp: 40 },
+  { id: 'd1', t: 'Tiêu diệt 30 yêu thú', c: 'kills', n: 30, gem: 3, xp: 40 }, { id: 'd2', t: 'Đột phá 1 lần', c: 'tierUps', n: 1, gem: 3, xp: 40 },
   { id: 'd3', t: 'Hoàn thành 1 bí cảnh', c: 'dung', n: 1, gem: 5, xp: 60 }, { id: 'd4', t: 'Luyện hóa 5 pháp bảo', c: 'smelt', n: 5, gem: 3, xp: 40 },
   { id: 'd5', t: 'Mở rương 1 lần', c: 'gacha', n: 1, gem: 5, xp: 60 }, { id: 'd6', t: 'Qua 3 tầng', c: 'floors', n: 3, gem: 5, xp: 60 },
 ];
@@ -91,10 +91,10 @@ function newState() {
   return {
     v: 1, name: 'Vô Danh Đạo Nhân', t: 0, ld: 0, gem: 60, tokB: 3, tokR: 1, tokBt: 0, tokRt: 0, freeT: 0,
     realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false,
-    up: { atk: 0, def: 0, mind: 0, hp: 0 }, upMode: 1, bag: [], bagCap: tune.bagStart, eq: [{}, {}], setIdx: 0, autoSmelt: false,
+    up: { atk: 0, def: 0, mind: 0, hp: 0 }, pts: tune.startPts, upMode: 1, bag: [], bagCap: tune.bagStart, eq: [{}, {}], setIdx: 0, autoSmelt: false,
     cards: { s0: { lv: 1, sh: 0 } }, beast: null, skin: 's0', dung: { bossLv: 1 }, nid: 1,
     cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0 },
-    dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
+    dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
     freebie: false, mail: { welcome: false }, seen: {},
     opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
   };
@@ -112,11 +112,10 @@ function stats() {
     for (const k in c.fx) add(A, k, c.fx[k] * cs.lv);
   }
   const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt), buff = S.buff > 0 ? tune.buffMul : 1;
-  const lin = n => (1 + tune.upAtkLin * n) * Math.pow(tune.upGrowth, n);
   const st = {
-    atk: (tune.baseAtk + (F.atk || 0)) * lin(S.up.atk) * (1 + (A.atkP || 0) / 100) * rm * buff,
-    def: (tune.baseDef + (F.def || 0)) * lin(S.up.def) * (1 + (A.defP || 0) / 100) * rm,
-    hp: (tune.baseHp + (F.hp || 0)) * lin(S.up.hp) * (1 + (A.hpP || 0) / 100) * rm,
+    atk: (tune.baseAtk + (F.atk || 0) + S.up.atk * tune.ptAtk) * (1 + (A.atkP || 0) / 100) * rm * buff,
+    def: (tune.baseDef + (F.def || 0) + S.up.def * tune.ptDef) * (1 + (A.defP || 0) / 100) * rm,
+    hp: (tune.baseHp + (F.hp || 0) + S.up.hp * tune.ptHp) * (1 + (A.hpP || 0) / 100) * rm,
     dodge: Math.min(60, tune.baseDodge + (F.dodge || 0) + (A.dodge || 0) + S.up.def * 0.15),
     spd: Math.min(3, tune.baseSpd * (1 + ((F.spd || 0) + (A.spd || 0)) / 100)),
     crit: Math.min(80, tune.baseCrit + (F.crit || 0) + (A.crit || 0) + S.up.mind * 0.1),
@@ -129,7 +128,7 @@ function stats() {
   });
   statsCache = st; statsDirty = false; return st;
 }
-const upCost = k => Math.ceil(tune.upCostBase * UPS.find(u => u.k === k).m * Math.pow(tune.upCostG, state.up[k]));
+const breakCost = () => Math.ceil(rewardAt(state.floor, 0) * tune.breakCost);
 const expNeed = () => Math.round(tune.expNeedBase * Math.pow(tune.expNeedG, state.realm * 9 + state.tier - 1));
 const maxRealm = () => state.realm >= 4 && state.tier >= 9;
 const realmLabel = () => REALMS[state.realm] + ' (T' + state.tier + ')';
@@ -198,13 +197,17 @@ const unlockedCards = cat => CARDS.filter(c => (!cat || c.cat === cat) && c.real
 // ---------- progression helpers ----------
 function upgrade(k) {
   const S = state; let n = 0, lim = S.upMode === 0 ? 999 : S.upMode;
-  while (n < lim && S.ld >= upCost(k)) { S.ld -= upCost(k); S.up[k]++; n++; }
+  while (n < lim && S.pts > 0) { S.pts--; S.up[k]++; n++; }
   if (n) { S.cnt.ups += n; S.dcnt.ups += n; dirtyStats(); sfx('up'); }
+}
+function respec() {
+  const S = state; let n = 0; for (const k in S.up) { n += S.up[k]; S.up[k] = 0; }
+  S.pts += n; dirtyStats(); toast(n ? 'Đã hoàn lại ' + n + ' điểm căn cốt' : 'Chưa cộng điểm nào');
 }
 function addTu(n) { state.tu = Math.min(CHEST_AT[3], state.tu + n); }
 function checkDay() {
   const S = state, d = today(); if (S.day === d) return;
-  S.day = d; S.dcnt = { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0 }; S.dclaim = {}; S.tu = 0; S.chest = []; S.freebie = false;
+  S.day = d; S.dcnt = { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }; S.dclaim = {}; S.tu = 0; S.chest = []; S.freebie = false;
   S.tokB = Math.max(S.tokB, 3); S.tokR = Math.max(S.tokR, 1);
 }
 function questState() { // anything claimable? (red dot)
@@ -285,7 +288,7 @@ function killEnemy() {
     const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
     toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
   } else if (B.mode === 'kiep') {
-    S.realm++; S.tier = 1; S.exp = 0; S.cnt.tierUps++; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '!'); sfx('break');
+    S.realm++; S.tier = 1; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
   }
   if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
@@ -304,7 +307,9 @@ function enter(m) {
 }
 function breakthrough() {
   const S = state; if (S.exp < expNeed() || maxRealm() || S.b.mode !== 'main') return;
-  if (S.tier < 9) { S.tier++; S.exp = 0; S.cnt.tierUps++; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel()); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
+  const cost = breakCost(); if (S.ld < cost) return toast('Cần ' + fmt(cost) + ' Linh Dịch để đột phá');
+  S.ld -= cost;
+  if (S.tier < 9) { S.tier++; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel() + ' (+' + tune.ptsPerTier + ' điểm căn cốt)'); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
   else { startMode('kiep'); toast('Thiên Kiếp giáng xuống!'); }
 }
 function die() {
@@ -363,7 +368,7 @@ function save() {
 function load() {
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
   if (!raw) return null;
-  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; return Object.assign(newState(), s); } catch (e) { return null; }
+  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const o = Object.assign(newState(), s); if (o.pts === undefined) { o.up = { atk: 0, def: 0, mind: 0, hp: 0 }; o.pts = (o.realm * 9 + o.tier - 1) * tune.ptsPerTier + tune.startPts; } if (!o.dcnt.tierUps) o.dcnt.tierUps = 0; return o; } catch (e) { return null; }
 }
 function offlineGain(s) {
   const dt = Math.min((Date.now() - s.lastSave) / 1000, tune.offlineCapH * 3600); if (dt < 60) return 0;

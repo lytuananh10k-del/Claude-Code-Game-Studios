@@ -16,10 +16,13 @@ window.CONFIG = {
   baseCritDmg: V(150, 100, 300, 5),   // crit damage %
   baseDodge: V(3, 0, 40, 1),          // dodge %
   // --- căn cốt upgrades
-  upCostBase: V(10, 1, 100, 1),       // Linh Dịch for the first level
-  upCostG: V(1.14, 1.02, 1.4, 0.01),  // cost growth per level
-  upAtkLin: V(0.12, 0, 0.5, 0.01),    // linear gain per level (x base)
-  upGrowth: V(1.035, 1, 1.15, 0.005), // compounding gain per level
+  startPts: V(3, 0, 20, 1),           // căn cốt points at the start
+  ptsPerTier: V(5, 1, 30, 1),         // points for each tiểu cảnh giới breakthrough
+  ptsRealmBonus: V(5, 0, 50, 1),      // extra points when a whole realm is passed
+  ptAtk: V(1, 0.1, 20, 0.1),          // attack per Kiếm Ý point
+  ptHp: V(20, 1, 200, 1),             // health per Thể Phách point
+  ptDef: V(1, 0.1, 20, 0.1),          // defence per Thân Pháp point
+  breakCost: V(30, 0, 200, 5),        // breakthrough Linh Dịch cost, in kills' worth at the current floor
   mindElem: V(0.8, 0, 5, 0.1),        // element attack % per Thần Thức level
   mindSkill: V(0.04, 0, 0.3, 0.01),   // skill damage per Thần Thức level
   skillEvery: V(4, 2, 10, 1),         // every Nth hit is a công pháp strike

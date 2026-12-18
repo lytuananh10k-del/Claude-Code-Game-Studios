@@ -27,7 +27,7 @@ Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây mu
 Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Đột phá cảnh giới nhân sức mạnh.
 
 ## Core loop
-- Auto chiến đấu → Linh Dịch → nâng căn cốt → qua tầng → đột phá.
+- Auto chiến đấu → Linh Dịch trả phí đột phá; mỗi tiểu cảnh giới cho điểm căn cốt để cộng chỉ số.
 
 ## Goal & fail state
 - Đạt Hóa Thần. Thua tầng thì lùi tầng, không có game over.
@@ -41,7 +41,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 
 ## Your systems
 - chiến đấu auto · in the slice
-- nâng cấp căn cốt · in the slice
+- điểm căn cốt (nhận khi đột phá, cộng tay) · in the slice
 - cảnh giới/đột phá · in the slice
 - túi + trang bị + luyện hóa · in the slice
 - nhiệm vụ Tiên Lộ · thin stand-in

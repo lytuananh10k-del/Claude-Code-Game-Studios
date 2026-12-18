@@ -36,15 +36,15 @@ function viewBag() {
     '<button class="btn" data-a="smeltAll">Luyện hóa hết</button><button class="btn" data-a="bagExp">Mở rộng túi ' + ic('gem', 's') + tune.bagCost + '</button></div>';
 }
 function viewUp() {
-  const S = state, st = stats(); const modes = [[1, 'x1'], [10, 'x10'], [0, 'Tối đa']];
-  const eff = { atk: 'Công Kích ' + fmt(st.atk), def: 'Phòng Thủ ' + fmt(st.def) + ' · Né ' + f1(st.dodge) + '%', mind: 'Công pháp x' + f1(st.skill) + ' · Ngũ hành +' + f1(st.eAtk.fire) + '%', hp: 'Khí huyết ' + fmt(st.hp) };
-  let h = '<div class="hd"><span>Tu Luyện Căn Cốt</span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '</span></div>';
+  const S = state, st = stats(); const modes = [[1, '+1'], [5, '+5'], [0, 'Hết']];
+  const per = { atk: '+' + tune.ptAtk + ' Công Kích / điểm', def: '+' + tune.ptDef + ' Phòng Thủ, +0.15% Né / điểm', mind: '+' + tune.mindElem + '% ngũ hành, +' + Math.round(tune.mindSkill * 100) + '% công pháp / điểm', hp: '+' + tune.ptHp + ' Khí huyết / điểm' };
+  const cur = { atk: fmt(st.atk), def: fmt(st.def), mind: 'x' + f1(st.skill), hp: fmt(st.hp) };
+  let h = '<div class="hd"><span>Điểm căn cốt: <b style="color:#9bffb0">' + S.pts + '</b></span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '<button class="mini" data-a="respec">Phân bổ lại</button></span></div>';
   UPS.forEach(u => {
-    const c = upCost(u.k), ok = S.ld >= c;
-    h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + u.d + '</span><em>' + eff[u.k] + '</em></div><div class="ulv">Lv.' + S.up[u.k] + '</div>' +
-      '<button class="btn buy ' + (ok ? '' : 'dis') + '" data-a="upg:' + u.k + '">' + ic('drop', 's') + fmt(c) + '</button></div>';
+    h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + per[u.k] + '</span><em>Hiện tại ' + cur[u.k] + ' · đã cộng ' + S.up[u.k] + '</em></div>' +
+      '<button class="btn buy ' + (S.pts > 0 ? '' : 'dis') + '" data-a="upg:' + u.k + '">' + (S.upMode === 1 ? '+1' : S.upMode === 5 ? '+5' : 'Hết') + '</button></div>';
   });
-  return h;
+  return h + '<div class="note">Mỗi lần đột phá tiểu cảnh giới nhận ' + tune.ptsPerTier + ' điểm (qua cả một cảnh giới thêm ' + tune.ptsRealmBonus + ').</div>';
 }
 function cardIcon(c) { return ICON[c.id] || ICON[c.cat]; }
 function viewCards() {
@@ -205,7 +205,7 @@ function act(a) {
   else if (k === 'fast') S.fast = !S.fast; else if (k === 'hold') { S.hold = !S.hold; toast(S.hold ? 'Khóa tầng: chỉ cày tầng này' : 'Tự vượt ải'); }
   else if (k === 'brk') breakthrough(); else if (k === 'status') openPopup('status'); else if (k === 'menu') openPopup('menu');
   else if (k === 'close') ui.popup = null; else if (k === 'popup') openPopup(v);
-  else if (k === 'upg') upgrade(v); else if (k === 'upmode') S.upMode = +v;
+  else if (k === 'upg') upgrade(v); else if (k === 'respec') respec(); else if (k === 'upmode') S.upMode = +v;
   else if (k === 'item') { ui.sel = +v; openPopup('item'); } else if (k === 'equip') { equipItem(+v); ui.popup = null; }
   else if (k === 'smelt') { smeltItem(+v); ui.popup = null; } else if (k === 'smeltAll') smeltAll();
   else if (k === 'autoSm') S.opt.autoSmelt = !S.opt.autoSmelt;
@@ -250,10 +250,10 @@ function uiFrame(dt) {
   setText('#fast', 'x' + (S.fast ? tune.fastMul : 1)); $('#fast').className = S.fast ? 'on' : '';
   const el = peekElem(); if (ui.cache.el !== el) { ui.cache.el = el; $('#elem').src = ICON[el]; $('#elem').title = EN[el]; }
   $('#lock').hidden = !S.hold; $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
-  const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', S.tier < 9 ? 'Đột phá!' : 'Độ Thiên Kiếp!');
+  const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' : 'Độ Thiên Kiếp! ') + fmt(breakCost()));
   $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
   $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';
-  const dots = [S.bag.some(isBetter), UPS.some(u => S.ld >= upCost(u.k)), CARDS.some(c => S.cards[c.id] && S.cards[c.id].lv > 0 && S.cards[c.id].lv < 10 && S.cards[c.id].sh >= S.cards[c.id].lv + 1), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];
+  const dots = [S.bag.some(isBetter), S.pts > 0, CARDS.some(c => S.cards[c.id] && S.cards[c.id].lv > 0 && S.cards[c.id].lv < 10 && S.cards[c.id].sh >= S.cards[c.id].lv + 1), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];
   dots.forEach((d, i) => { $('#dot' + i).hidden = !d; });
   document.querySelectorAll('.tab').forEach((t, i) => { t.className = 'tab' + (ui.tab === i ? ' on' : ''); });
   if (S.t - ui.lastR > 0.3 || ui.lastR < 0) {
