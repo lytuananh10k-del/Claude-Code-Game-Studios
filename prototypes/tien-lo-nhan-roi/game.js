@@ -96,7 +96,7 @@ function newState() {
     cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0 },
     dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
     freebie: false, mail: { welcome: false }, seen: {},
-    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
+    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0 }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
   };
 }
 let statsDirty = true, statsCache = null;
@@ -333,7 +333,7 @@ function simStep(dt) {
   B.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 12 * dt; p.life -= dt; }); B.parts = B.parts.filter(p => p.life > 0);
   B.dmgs.forEach(d => { d.t += dt; }); B.dmgs = B.dmgs.filter(d => d.t < 0.9);
   const tx = 20, ty = 410;
-  B.drops.forEach(d => { d.t += dt; if (d.t < 0.35) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; } else { const k = Math.min(1, (d.t - 0.35) * 3.2); d.x += (tx - d.x) * k * 0.25 + (tx - d.x) * 0.02; d.y += (ty - d.y) * k * 0.25 + (ty - d.y) * 0.02; if (Math.abs(d.x - tx) + Math.abs(d.y - ty) < 14 || d.t > 2) d.done = 1; } });
+  B.drops.forEach(d => { d.px = d.x; d.py = d.y; d.t += dt; if (d.t < 0.35) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; } else { const k = Math.min(1, (d.t - 0.35) * 3.2); d.x += (tx - d.x) * k * 0.25 + (tx - d.x) * 0.02; d.y += (ty - d.y) * k * 0.25 + (ty - d.y) * 0.02; if (Math.abs(d.x - tx) + Math.abs(d.y - ty) < 14 || d.t > 2) d.done = 1; } });
   B.drops.forEach(d => { if (d.done) { S.ld += d.amt; S.rateAcc += d.amt; B.ripple = 0.25; } }); B.drops = B.drops.filter(d => !d.done); if (B.ripple > 0) B.ripple -= dt;
   S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.rateAcc = 0; S.rateT = 0; }
   if (h.dash > 0) { h.dash += dt; if (h.dash > 0.28) h.dash = 0; } if (h.flash > 0) h.flash -= dt;
@@ -345,10 +345,10 @@ function simStep(dt) {
   if (B.phase === 'walk') {
     B.pt += dt; h.hp = Math.min(st.hp, h.hp + st.hp * tune.regenWalk * dt);
     if (!B.en && B.pt > 0.5) spawn();
-    if (B.en) { B.en.x -= 75 * dt; if (B.en.x <= EX) { B.en.x = EX; B.phase = 'fight'; h.atkT = 0.2; B.en.atkT = 0; } }
+    if (B.en) { B.en.px = B.en.x; B.en.x -= 75 * dt; if (B.en.x <= EX) { B.en.x = EX; B.phase = 'fight'; h.atkT = 0.2; B.en.atkT = 0; } }
     return;
   }
-  const e = B.en; h.atkT += dt; e.atkT += dt;
+  const e = B.en; e.px = e.x; h.atkT += dt; e.atkT += dt;
   if (h.atkT >= 1 / st.spd) { h.atkT = 0; heroAttack(st); }
   if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) {
     B.pet.t += dt; if (B.pet.t >= tune.petInt) { B.pet.t = 0; B.petFx = 0.3; const d = st.atk * (0.5 + 0.08 * S.cards[S.beast].lv) * (1 + st.eAtk[COUNTER[e.elem]] / 100);

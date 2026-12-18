@@ -15,6 +15,8 @@ Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (T
 
 **Intent:** soft or no failure *(you said)*
 
+After play: "Tôi muốn nâng đồ họa game lên 90 FPS"
+
 ## Look and references
 - Look: pixel-art 2D sáng ở chiến đấu, UI nâu gỗ viền vàng; mọi hình vẽ bằng code, không emoji.
 - References: Idle RPG di động (bố cục chia đôi dọc).
@@ -38,6 +40,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] 6 tab chức năng
 - [x] Popup Tình trạng và Menu
 - [x] Tự lưu LocalStorage, thu nhập offline
+- [x] Vẽ theo tần số màn hình (90/120 Hz), nội suy chuyển động; Menu: Hiện FPS, Giới hạn FPS (Tối đa/90/60/30)
 
 ## Your systems
 - chiến đấu auto · in the slice

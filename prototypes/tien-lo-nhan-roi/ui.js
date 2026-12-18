@@ -139,7 +139,7 @@ function tog(k, label) { return '<button class="tg ' + (state.opt[k] ? 'on' : ''
 function popMenu() {
   const S = state, ig = [['gear', 'Cài đặt', 'settings'], ['bell', 'Thông báo', 'notice'], ['mail', 'Hòm thư', 'mail'], ['book', 'Đồ Giám', 'dex'], ['trophy', 'Bảng Xếp Hạng', 'rank']];
   return '<div class="ph"><span>Menu</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="mn"><div class="ver">Phiên bản 0.1.0 · Đạo hiệu: <input id="nameIn" maxlength="16" value="' + S.name.replace(/"/g, '') + '"></div>' +
-    '<div class="tgs">' + tog('bgm', 'Nhạc nền (BGM)') + tog('sfx', 'Âm thanh (SFX)') + tog('save', 'Chế độ tiết kiệm') + tog('fx', 'Hiệu ứng') + tog('cmp', 'So sánh trang bị') + '</div>' +
+    '<div class="tgs">' + tog('bgm', 'Nhạc nền (BGM)') + tog('sfx', 'Âm thanh (SFX)') + tog('save', 'Chế độ tiết kiệm') + tog('fx', 'Hiệu ứng') + tog('cmp', 'So sánh trang bị') + tog('fps', 'Hiện FPS') + '<button class="tg on" data-a="fpscap"><span>Giới hạn FPS</span><i>' + (S.opt.save ? '30 (tiết kiệm)' : S.opt.cap ? String(S.opt.cap) : 'Tối đa') + '</i></button></div>' +
     '<div class="ig">' + ig.map(i => '<button class="ib" data-a="popup:' + i[2] + '">' + ic(i[0], 'big') + '<small>' + i[1] + '</small>' + (i[2] === 'mail' && !S.mail.welcome ? '<b class="dot"></b>' : '') + '</button>').join('') + '</div></div>';
 }
 function statLine(k, v) { const pct = !FLATK[k]; return LABEL[k] + ' +' + (pct ? f1(v) + '%' : fmt(v)); }
@@ -222,7 +222,7 @@ function act(a) {
   }
   else if (k === 'chest') { const i = +v; if (S.tu >= CHEST_AT[i] && !S.chest.includes(i)) { S.chest.push(i); S.gem += 5 + i * 3; S.tokB += 1; if (i === 3) S.tokR += 1; sfx('ok'); toast('Rương: +' + (5 + i * 3) + ' Tiên Thạch'); } }
   else if (k === 'scat') ui.shop = v; else if (k === 'buy') buy(v); else if (k === 'pull') pull(v, +p[2]);
-  else if (k === 'opt') { S.opt[v] = !S.opt[v]; } else if (k === 'mail') { if (!S.mail.welcome) { S.mail.welcome = true; S.gem += 20; sfx('ok'); } }
+  else if (k === 'opt') { S.opt[v] = !S.opt[v]; } else if (k === 'fpscap') { const i = FPS_CAPS.indexOf(S.opt.cap || 0); S.opt.cap = FPS_CAPS[(i + 1) % FPS_CAPS.length]; } else if (k === 'mail') { if (!S.mail.welcome) { S.mail.welcome = true; S.gem += 20; sfx('ok'); } }
   else if (k === 'wipe') { wipeSave(); location.reload(); }
   markDirty();
 }

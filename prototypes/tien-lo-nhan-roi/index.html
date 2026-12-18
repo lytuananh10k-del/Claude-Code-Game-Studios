@@ -194,56 +194,97 @@ function blit(rows, dx, dy) { // the pixel buffer, scaled x3 without smoothing
 const DROP_IMG = mapCanvas(MAPS.drop);
 const HERO_IMG = new Image(); let heroReady = false;
 const FW = 115, FH = 200, HERO_H = 124, HERO_W = HERO_H * FW / FH; // frame size in the sheet, and on screen
-const SKIN_FILTER = { s0: 'none', s1: 'hue-rotate(205deg) saturate(1.3) brightness(.85)', s2: 'sepia(1) saturate(3) hue-rotate(-12deg)' };
-const fcv = document.createElement('canvas'); fcv.width = FW; fcv.height = FH; const fg = fcv.getContext('2d');
-function pandaFrame(c, row, i, x, y, w, h, white) { // one frame of assets/hero.png (row 0 idle, row 1 run)
-  if (!white) { c.drawImage(HERO_IMG, i * FW, row * FH, FW, FH, x, y, w, h); return; }
-  fg.clearRect(0, 0, FW, FH); fg.drawImage(HERO_IMG, i * FW, row * FH, FW, FH, 0, 0, FW, FH);
-  fg.globalCompositeOperation = 'source-atop'; fg.fillStyle = 'rgba(255,255,255,.7)'; fg.fillRect(0, 0, FW, FH); fg.globalCompositeOperation = 'source-over';
-  c.drawImage(fcv, 0, 0, FW, FH, x, y, w, h);
+// Each skin is a recoloured copy of the sheet, made once: a ctx.filter at draw time cost ~25 ms a frame.
+const SKIN_FX = { // CSS filter steps, applied per pixel with the matrices the CSS filter spec defines
+  s0: [],
+  s1: [['hue', 205], ['sat', 1.3], ['bri', 0.85]],
+  s2: [['sepia', 1], ['sat', 3], ['hue', -12]],
+};
+function fxMatrix(op, v) {
+  if (op === 'bri') return [v, 0, 0, 0, v, 0, 0, 0, v];
+  if (op === 'sat') return [0.213 + 0.787 * v, 0.715 - 0.715 * v, 0.072 - 0.072 * v, 0.213 - 0.213 * v, 0.715 + 0.285 * v, 0.072 - 0.072 * v, 0.213 - 0.213 * v, 0.715 - 0.715 * v, 0.072 + 0.928 * v];
+  if (op === 'sepia') { const a = 1 - v; return [0.393 + 0.607 * a, 0.769 - 0.769 * a, 0.189 - 0.189 * a, 0.349 - 0.349 * a, 0.686 + 0.314 * a, 0.168 - 0.168 * a, 0.272 - 0.272 * a, 0.534 - 0.534 * a, 0.131 + 0.869 * a]; }
+  const r = v * Math.PI / 180, c = Math.cos(r), n = Math.sin(r); // hue
+  return [0.213 + c * 0.787 - n * 0.213, 0.715 - c * 0.715 - n * 0.715, 0.072 - c * 0.072 + n * 0.928, 0.213 - c * 0.213 + n * 0.143, 0.715 + c * 0.285 + n * 0.140, 0.072 - c * 0.072 - n * 0.283, 0.213 - c * 0.213 - n * 0.787, 0.715 - c * 0.715 + n * 0.715, 0.072 + c * 0.928 + n * 0.072];
 }
-function drawPandaHero(B, S, h, dead) {
+const SHEET = {}; // SHEET[skin] = { n: normal sheet, w: white hit-flash sheet }
+function bakeSheets() {
+  const sw = HERO_IMG.width, shh = HERO_IMG.height;
+  Object.keys(SKIN_FX).forEach(k => {
+    const n = document.createElement('canvas'); n.width = sw; n.height = shh; const g = n.getContext('2d'); g.drawImage(HERO_IMG, 0, 0);
+    if (SKIN_FX[k].length) {
+      const im = g.getImageData(0, 0, sw, shh), d = im.data, ms = SKIN_FX[k].map(f => fxMatrix(f[0], f[1]));
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue; let r = d[i], gg = d[i + 1], b = d[i + 2];
+        for (const m of ms) { const r2 = m[0] * r + m[1] * gg + m[2] * b, g2 = m[3] * r + m[4] * gg + m[5] * b, b2 = m[6] * r + m[7] * gg + m[8] * b; r = r2; gg = g2; b = b2; }
+        d[i] = r; d[i + 1] = gg; d[i + 2] = b; // the clamped array clamps to 0..255
+      }
+      g.putImageData(im, 0, 0);
+    }
+    const w = document.createElement('canvas'); w.width = sw; w.height = shh; const wg = w.getContext('2d'); wg.drawImage(n, 0, 0);
+    wg.globalCompositeOperation = 'source-atop'; wg.fillStyle = 'rgba(255,255,255,.7)'; wg.fillRect(0, 0, sw, shh);
+    SHEET[k] = { n, w };
+  });
+}
+function pandaFrame(c, skin, row, i, x, y, w, h, white) { // one frame of the sheet (row 0 idle, row 1 run)
+  const sh = SHEET[skin] || SHEET.s0; c.drawImage(white ? sh.w : sh.n, i * FW, row * FH, FW, FH, x, y, w, h);
+}
+let AURA = null; // the cyan glow behind the hero: one gradient around (0,0), moved with translate
+function aura() {
+  if (!AURA) { AURA = ctx.createRadialGradient(0, 0, 4, 0, 0, HERO_H * 0.7); AURA.addColorStop(0, 'rgba(127,233,255,0.30)'); AURA.addColorStop(1, 'rgba(127,233,255,0)'); }
+  return AURA;
+}
+const DROP_GLOW = (() => { // the droplet with its glow, drawn once: shadowBlur per droplet per frame is slow
+  const c = document.createElement('canvas'); c.width = 34; c.height = 34; const g = c.getContext('2d');
+  g.shadowColor = '#7fe9ff'; g.shadowBlur = 8; g.imageSmoothingEnabled = false; g.drawImage(DROP_IMG, 10, 10, 14, 14); return c;
+})();
+function drawPandaHero(B, S, h, dead, dtr) {
   if (!heroReady) return;
-  const t = B.time, run = B.phase === 'walk' || h.dash > 0; let row = run ? 1 : 0, i = Math.floor(t * (run ? 14 : 7)) % 8;
+  const t = B.time + dtr, run = B.phase === 'walk' || h.dash > 0; let row = run ? 1 : 0, i = Math.floor(t * (run ? 14 : 7)) % 8;
   if (dead) { row = 0; i = 5; }
-  const p = h.dash > 0 ? Math.min(1, h.dash / 0.28) : 0, cx = (HX + Math.sin(Math.PI * p) * 30) * PXS, feet = (91 + DY) * PXS - Math.sin(Math.PI * p) * 8 * PXS;
+  const dash = h.dash > 0 ? Math.min(0.28, h.dash + dtr) : 0, p = dash / 0.28, cx = (HX + Math.sin(Math.PI * p) * 30) * PXS, feet = (91 + DY) * PXS - Math.sin(Math.PI * p) * 8 * PXS;
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  const gr = ctx.createRadialGradient(cx, feet - HERO_H * 0.5, 4, cx, feet - HERO_H * 0.5, HERO_H * 0.7);
-  gr.addColorStop(0, 'rgba(127,233,255,0.30)'); gr.addColorStop(1, 'rgba(127,233,255,0)'); ctx.fillStyle = gr; ctx.fillRect(cx - 90, feet - HERO_H - 30, 180, HERO_H + 60);
-  ctx.globalAlpha = dead ? Math.max(0.2, 1 - B.pt / 1.8) : 1; ctx.filter = SKIN_FILTER[S.skin] || 'none';
-  pandaFrame(ctx, row, i, cx - HERO_W / 2, feet - HERO_H, HERO_W, HERO_H, h.flash > 0 && !dead);
+  ctx.translate(cx, feet - HERO_H * 0.5); ctx.fillStyle = aura(); ctx.fillRect(-90, -HERO_H * 0.5 - 30, 180, HERO_H + 60); ctx.translate(-cx, -(feet - HERO_H * 0.5));
+  ctx.globalAlpha = dead ? Math.max(0.2, 1 - (B.pt + dtr) / 1.8) : 1;
+  pandaFrame(ctx, S.skin, row, i, cx - HERO_W / 2, feet - HERO_H, HERO_W, HERO_H, h.flash > 0 && !dead);
   ctx.restore();
 }
 function buildHeroIcons() { // card and Hóa Hình icons from the idle frame, one per skin
-  ['s0', 's1', 's2'].forEach(k => {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = SKIN_FILTER[k];
-    x.drawImage(HERO_IMG, 0, 0, FW, FH, 32 - 18.5, 0, 37, 64); ICON[k] = c.toDataURL();
+  Object.keys(SKIN_FX).forEach(k => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    pandaFrame(x, k, 0, 0, 32 - 18.5, 0, 37, 64, false); ICON[k] = c.toDataURL();
   });
   markDirty();
 }
-HERO_IMG.onload = () => { heroReady = true; buildHeroIcons(); };
+HERO_IMG.onload = () => { bakeSheets(); heroReady = true; buildHeroIcons(); };
 HERO_IMG.src = window.HERO_DATA;
+const lerp = (a, b, k) => a + (b - a) * k;
+function renderLead() { // sim seconds the screen runs ahead of the last fixed step, so 90 Hz frames fall between steps
+  const m = scene === 'play' ? (state.fast ? tune.fastMul : 1) : scene === 'title' ? 1 : 0;
+  return ALPHA * STEP * m;
+}
 function drawBattle() {
-  const S = state, B = S.b, t = B.time, h = B.hero, dead = B.phase === 'dead';
-  drawBg(B.scroll, t); G = og;
+  const S = state, B = S.b, h = B.hero, dead = B.phase === 'dead', dtr = renderLead(), t = B.time + dtr;
+  drawBg(B.scroll + (B.phase === 'walk' ? 70 : 14) * dtr, t); G = og;
   og.save(); og.translate(0, DY);
-  const p = h.dash > 0 ? Math.min(1, h.dash / 0.28) : 0, hx = HX + Math.round(Math.sin(Math.PI * p) * 30);
+  const p = h.dash > 0 ? Math.min(0.28, h.dash + dtr) / 0.28 : 0, hx = HX + Math.round(Math.sin(Math.PI * p) * 30);
   R(hx - 10, 92, 20, 2, 'rgba(0,0,0,0.25)');
-  if (B.en) { const e = B.en, ex = Math.round(e.x); R(ex - 12, e.y, 24, 2, 'rgba(0,0,0,0.25)'); const a = ENEMY_ART[e.kind]; if (e.flash > 0) flashed(a.draw, ex, e.y, t); else a.draw(ex, e.y, t); }
+  if (B.en) { const e = B.en, ex = Math.round(e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)); R(ex - 12, e.y, 24, 2, 'rgba(0,0,0,0.25)'); const a = ENEMY_ART[e.kind]; if (e.flash > 0) flashed(a.draw, ex, e.y, t); else a.draw(ex, e.y, t); }
   if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) { const k = B.petFx > 0 ? 18 : 0; PET_ART[S.beast](HX - 8 + Math.round(k) + (S.beast === 'lt2' ? 4 : 0), HY - 38 + Math.round(Math.sin(t * 2.4) * 2), t); }
   B.slashes.forEach(drawSlash); B.parts.forEach(drawPart);
   og.restore();
   ctx.clearRect(0, 0, W, 427);
   const sh = B.shake > 0 && S.opt.fx ? Math.round(Math.sin(B.shake * 90) * 2) : 0;
   blit(LH, sh, 0);
-  drawPandaHero(B, S, h, dead);
+  drawPandaHero(B, S, h, dead, dtr);
   if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, B.flash) + ')'; ctx.fillRect(0, 0, W, 427); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const hpBar = (cx, y, w, v, m, col, label) => { ctx.fillStyle = '#1a0e06'; ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 9); ctx.fillStyle = col; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 2); ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; ctx.strokeText(label, cx, y - 7); ctx.fillText(label, cx, y - 7); };
-  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(300, e.x * PXS), 150 + DY * PXS, 76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', e.name); }
+  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(300, (e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)) * PXS), 150 + DY * PXS, 76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', e.name); }
   hpBar(90, 150 + DY * PXS, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
-  B.dmgs.forEach(d => { const a = 1 - d.t / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = (d.y + DY) * PXS - d.t * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
-  B.drops.forEach(d => { ctx.shadowColor = '#7fe9ff'; ctx.shadowBlur = 8; ctx.drawImage(DROP_IMG, d.x - 7, d.y - 7, 14, 14); }); ctx.shadowBlur = 0;
+  B.dmgs.forEach(d => { const dt = Math.min(0.9, d.t + dtr), a = 1 - dt / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = (d.y + DY) * PXS - dt * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
+  B.drops.forEach(d => { const x = d.px === undefined ? d.x : lerp(d.px, d.x, ALPHA), y = d.py === undefined ? d.y : lerp(d.py, d.y, ALPHA); ctx.drawImage(DROP_GLOW, x - 17, y - 17); });
+  if (S.opt.fps) { ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#9bffb0'; ctx.strokeText(fpsShown + ' FPS', W / 2, 52); ctx.fillText(fpsShown + ' FPS', W / 2, 52); }
 }
 const scenes = {
   figures: {
@@ -252,13 +293,13 @@ const scenes = {
       const cells = drawFigures(state.t); ctx.clearRect(0, 0, W, H); blit(214, 0, 0);
       const nm = { s0: 'Gấu Trúc (Bạch Y)', s1: 'Gấu Trúc (Hắc Vân)', s2: 'Gấu Trúc (Kim Long)', ogre: 'Yêu Tinh Tây Trang', fire: 'Hỏa Linh Quái', water: 'Thủy Yêu Hải Quỷ', wolf: 'Phong Lang Yêu', bat: 'Huyết Bức Yêu Vương', cloud: 'Thiên Kiếp Lôi Vân', lt1: 'Hồ Ly', lt2: 'Thanh Long', lt3: 'Hạc Tiên' };
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe9a8';
-      if (heroReady) cells.forEach(([k, id], i) => { if (k !== 'hero') return; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.filter = SKIN_FILTER[id]; pandaFrame(ctx, 0, 0, (20 + (i % 3) * 40) * PXS - HERO_W / 2, 126 - HERO_H + 4, HERO_W, HERO_H, false); ctx.restore(); });
+      if (heroReady) cells.forEach(([k, id], i) => { if (k !== 'hero') return; ctx.save(); ctx.imageSmoothingEnabled = true; pandaFrame(ctx, id, 0, 0, (20 + (i % 3) * 40) * PXS - HERO_W / 2, 126 - HERO_H + 4, HERO_W, HERO_H, false); ctx.restore(); });
       cells.forEach(([k, id], i) => ctx.fillText(nm[id], (20 + (i % 3) * 40) * PXS, (Math.floor(i / 3) * 53 + 49) * PXS));
     },
   },
   title: {
-    update() { if (pressed('Enter') || pressed('Space')) startGame(); },
-    draw() { state.b.time += STEP; state.b.scroll += 30 * STEP; drawBattle(); },
+    update(dt) { state.b.time += dt; state.b.scroll += 14 * dt; if (pressed('Enter') || pressed('Space')) startGame(); },
+    draw() { drawBattle(); },
   },
   play: {
     update(dt) {
@@ -280,18 +321,23 @@ const scenes = {
 
 function step() {
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  scenes[scene].update(STEP); hit.clear();
+  scenes[scene].update(STEP); hit.clear(); uiDt += STEP;
 }
-let last, acc = 0, ALPHA = 1, fcount = 0;
+let last, acc = 0, ALPHA = 1, uiDt = STEP, lastDraw = -1, fpsN = 0, fpsT = 0, fpsShown = 0;
+const FPS_CAPS = [0, 90, 60, 30]; // Menu cycles these; 0 draws on every screen refresh
+function fpsCap() { return state.opt.save ? 30 : state.opt.cap || 0; }
 function tick() {
   const now = clock.now();
   acc += Math.min(now - last, 0.25); last = now;
   while (acc >= STEP) { step(); acc -= STEP; }
-  ALPHA = acc / STEP; drawFrame();
+  ALPHA = acc / STEP;
+  const cap = fpsCap(); if (cap && lastDraw >= 0 && now - lastDraw < 1 / cap - 0.002) return; // the 2 ms slack keeps a 90 cap from skipping 90 Hz frames
+  fpsN++; if (now - fpsT >= 0.5) { fpsShown = Math.round(fpsN / (now - fpsT)); fpsN = 0; fpsT = now; }
+  lastDraw = now; drawFrame();
 }
 function drawFrame() {
-  fcount++; if (state.opt.save && scene === 'play' && (fcount & 1)) return;
-  scenes[scene].draw(); uiFrame(STEP);
+  scenes[scene].draw();
+  if (uiDt > 0) { uiFrame(uiDt); uiDt = 0; } // the DOM HUD changes only when the sim steps, at most 60 times a second
 }
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
