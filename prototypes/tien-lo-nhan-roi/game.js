@@ -50,9 +50,9 @@ const CARD = {}; CARDS.forEach(c => CARD[c.id] = c);
 const CATS = [['tp', 'Tâm Pháp'], ['kq', 'Kiếm Quyết'], ['lt', 'Linh Thú'], ['hh', 'Hóa Hình']];
 const UPS = [
   { k: 'atk', name: 'Kiếm Ý', sub: 'Sức Mạnh', icon: 'sword', d: 'Tăng Công Kích', m: 1 },
-  { k: 'def', name: 'Thân Pháp', sub: 'Lanh Lẹ', icon: 'shield', d: 'Tăng Phòng Thủ & Né tránh', m: 1.15 },
-  { k: 'mind', name: 'Thần Thức', sub: 'Trí Lực', icon: 'target', d: 'Tăng sát thương công pháp & ngũ hành', m: 1.3 },
   { k: 'hp', name: 'Thể Phách', sub: 'Thể Lực', icon: 'heart', d: 'Tăng Khí huyết tối đa', m: 0.9 },
+  { k: 'mind', name: 'Thần Thức', sub: 'Trí Lực', icon: 'target', d: 'Tăng sát thương công pháp & ngũ hành', m: 1.3 },
+  { k: 'def', name: 'Thân Pháp', sub: 'Lanh Lẹ', icon: 'shield', d: 'Tăng Phòng Thủ & Né tránh', m: 1.15 },
 ];
 const DAILY = [
   { id: 'd1', t: 'Tiêu diệt 30 yêu thú', c: 'kills', n: 30, gem: 3, xp: 40 }, { id: 'd2', t: 'Đột phá 1 lần', c: 'tierUps', n: 1, gem: 3, xp: 40 },
