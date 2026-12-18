@@ -1,0 +1,263 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// DOM interface: HUD, the 6 tab panels, popups, toasts, sound effects. Reads game.js state.
+'use strict';
+const $ = s => document.querySelector(s);
+const ui = { tab: 1, popup: null, sel: null, cat: 'tp', qf: 'path', shop: 'today', card: null, toastT: 0, lastR: -9, pull: null, info: null, cache: {} };
+const TABS = [['bag', 'Túi'], ['up', 'Cấp'], ['card', 'Thẻ'], ['dungeon', 'Hầm ngục'], ['quest', 'Nhiệm vụ'], ['shop', 'Cửa hàng']];
+const ic = (n, c) => '<img class="ic ' + (c || '') + '" src="' + ICON[n] + '" alt="">';
+const bar = (p, c) => '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, p * 100)).toFixed(1) + '%;background:' + (c || '#f6c945') + '"></i></div>';
+function setHTML(el, h) {
+  if (el._h === h) return; const sc = el.querySelector('.scroll'), top = sc ? sc.scrollTop : 0;
+  el.innerHTML = h; el._h = h; const s2 = el.querySelector('.scroll'); if (s2) s2.scrollTop = top;
+}
+function setText(id, v) { const c = ui.cache; if (c[id] !== v) { c[id] = v; $(id).textContent = v; } }
+function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'show'; ui.toastT = 2.4; }
+function markDirty() { ui.lastR = -9; }
+
+// ---------- sound ----------
+const NOTES = [261.6, 293.7, 329.6, 392, 440, 523.3, 440, 392];
+let bgmT = 0, bgmI = 0;
+function sfx(n) {
+  if (!state || !state.opt.sfx) return;
+  const t = { hit: [[620, 0.05, 'square', 0.12]], skill: [[300, 0.08, 'sawtooth', 0.16], [760, 0.12, 'square', 0.12]], hurt: [[140, 0.1, 'sawtooth', 0.14]],
+    kill: [[480, 0.06, 'triangle', 0.2], [720, 0.1, 'triangle', 0.2]], up: [[520, 0.06, 'square', 0.15], [780, 0.1, 'square', 0.15]], ok: [[660, 0.07, 'triangle', 0.2]],
+    break: [[392, 0.15, 'triangle', 0.25], [523, 0.15, 'triangle', 0.25], [784, 0.3, 'triangle', 0.25]], die: [[200, 0.3, 'sawtooth', 0.18]] }[n] || [];
+  t.forEach((a, i) => setTimeout(() => tone(a[0], a[1], a[2], a[3]), i * 70));
+}
+function bgmStep(dt) { if (!state.opt.bgm) return; bgmT += dt; if (bgmT >= 0.5) { bgmT = 0; tone(NOTES[bgmI++ % NOTES.length] / 2, 0.45, 'triangle', 0.05); } }
+
+// ---------- tab views ----------
+function viewBag() {
+  const S = state; let cells = '';
+  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + it.ilvl + '</i>' + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
+  for (let i = S.bag.length; i < S.bagCap; i++) cells += '<div class="cell e"></div>';
+  return '<div class="hd"><span>Trữ Vật Giới</span><span class="cap">' + S.bag.length + '/' + S.bagCap + '</span></div>' + bar(S.bag.length / S.bagCap, '#5ccf6a') +
+    '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.autoSmelt ? 'on' : '') + '" data-a="autoSm">Tự động luyện hóa: ' + (S.opt.autoSmelt ? 'Bật' : 'Tắt') + '</button>' +
+    '<button class="btn" data-a="smeltAll">Luyện hóa hết</button><button class="btn" data-a="bagExp">Mở rộng túi ' + ic('gem', 's') + tune.bagCost + '</button></div>';
+}
+function viewUp() {
+  const S = state, st = stats(); const modes = [[1, 'x1'], [10, 'x10'], [0, 'Tối đa']];
+  const eff = { atk: 'Công Kích ' + fmt(st.atk), def: 'Phòng Thủ ' + fmt(st.def) + ' · Né ' + f1(st.dodge) + '%', mind: 'Công pháp x' + f1(st.skill) + ' · Ngũ hành +' + f1(st.eAtk.fire) + '%', hp: 'Khí huyết ' + fmt(st.hp) };
+  let h = '<div class="hd"><span>Tu Luyện Căn Cốt</span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '</span></div>';
+  UPS.forEach(u => {
+    const c = upCost(u.k), ok = S.ld >= c;
+    h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + u.d + '</span><em>' + eff[u.k] + '</em></div><div class="ulv">Lv.' + S.up[u.k] + '</div>' +
+      '<button class="btn buy ' + (ok ? '' : 'dis') + '" data-a="upg:' + u.k + '">' + ic('drop', 's') + fmt(c) + '</button></div>';
+  });
+  return h;
+}
+function cardIcon(c) { return ICON[c.id] || ICON[c.cat]; }
+function viewCards() {
+  const S = state; let h = '<div class="subtabs">' + CATS.map(c => '<button class="' + (ui.cat === c[0] ? 'on' : '') + '" data-a="ccat:' + c[0] + '">' + c[1] + '</button>').join('') + '</div><div class="scroll cgrid">';
+  CARDS.filter(c => c.cat === ui.cat).forEach(c => {
+    const cs = S.cards[c.id], lock = c.realm > S.realm, act = (c.cat === 'lt' && S.beast === c.id) || (c.cat === 'hh' && S.skin === c.id);
+    h += '<div class="card ' + (lock ? 'lock' : '') + (cs ? '' : ' none') + (ui.card === c.id ? ' sel' : '') + (act ? ' act' : '') + '" data-a="card:' + c.id + '"><div class="cimg"><img class="ic" src="' + cardIcon(c) + '" alt=""></div><b>' + c.name + '</b><span>' +
+      (lock ? 'Cần ' + REALMS[c.realm] : cs ? 'Lv.' + cs.lv + (cs.lv < 10 ? ' · ' + cs.sh + '/' + (cs.lv + 1) : ' · Max') : 'Chưa có') + '</span></div>';
+  });
+  h += '</div>';
+  const c = CARD[ui.card] || CARDS.find(x => x.cat === ui.cat), cs = S.cards[c.id]; ui.card = ui.card || null;
+  h += '<div class="cinfo"><div><b>' + c.name + '</b><br><span>' + c.d + '</span></div>';
+  if (cs && cs.lv > 0) {
+    h += '<div class="cb">' + (cs.lv < 10 ? '<button class="btn ' + (cs.sh >= cs.lv + 1 ? '' : 'dis') + '" data-a="cup:' + c.id + '">Nâng cấp</button>' : '');
+    if (c.cat === 'lt') h += '<button class="btn" data-a="cuse:' + c.id + '">' + (S.beast === c.id ? 'Thu hồi' : 'Triệu hồi') + '</button>';
+    if (c.cat === 'hh') h += '<button class="btn ' + (S.skin === c.id ? 'dis' : '') + '" data-a="cuse:' + c.id + '">Mặc</button>';
+    h += '</div>';
+  } else h += '<div class="cb"><span>' + (c.realm > S.realm ? 'Mở khóa ở ' + REALMS[c.realm] : 'Mở rương để nhận') + '</span></div>';
+  return h + '</div>';
+}
+function rankOf() { return Math.max(1, 1200 - state.best * 9 - state.realm * 40); }
+function viewDung() {
+  const S = state, row = (icn, name, d, btn) => '<div class="drow">' + ic(icn, 'big') + '<div class="ut"><b>' + name + '</b><span>' + d + '</span></div>' + btn + '</div>';
+  const busy = S.b.mode !== 'main';
+  let h = '<div class="hd"><span>Bí Cảnh</span></div>';
+  h += row('dungeon', 'Thí Luyện Đài', 'Sân huấn luyện: diệt ' + tune.trialWaves + ' yêu thú, Linh Dịch x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
+  h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Hạ Yêu Vương: Tiên Thạch + mảnh thẻ', '<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>');
+  h += row(S.realm >= 2 ? 'trophy' : 'lock', 'Trấn Yêu Tháp', S.realm >= 2 ? 'Tầng cao nhất ' + S.best + ' · Hạng #' + rankOf() : 'Mở ở Kim Đan', '<button class="btn ' + (S.realm >= 2 ? '' : 'dis') + '" data-a="popup:rank">Xếp hạng</button>');
+  h += row(S.realm >= 3 ? 'sword' : 'lock', 'Luận Kiếm Đài', S.realm >= 3 ? 'Đấu trường tu sĩ: sắp mở' : 'Mở ở Nguyên Anh', '<button class="btn dis">Sắp mở</button>');
+  const t1 = Math.max(0, Math.ceil(tune.tokBSec - S.tokBt)), t2 = Math.max(0, Math.ceil(tune.tokRSec - S.tokRt));
+  h += '<div class="tokens"><span>' + ic('tokenB', 's') + ' ' + S.tokB + '/' + tune.tokBMax + (S.tokB < tune.tokBMax ? ' <small>(+1 sau ' + t1 + 's)</small>' : '') + '</span><span>' + ic('tokenR', 's') + ' ' + S.tokR + '/' + tune.tokRMax + (S.tokR < tune.tokRMax ? ' <small>(+1 sau ' + Math.floor(t2 / 60) + 'p)</small>' : '') + '</span></div>';
+  return h;
+}
+function questRow(q, cur, claimed, locked, act, rew) {
+  const done = cur >= q.n;
+  return '<div class="qrow ' + (locked ? 'lock' : '') + '"><div class="ut"><b>' + q.t + '</b>' + bar(cur / q.n, done ? '#5ccf6a' : '#f6c945') + '<small>' + fmt(Math.min(cur, q.n)) + '/' + fmt(q.n) + '</small></div>' +
+    '<div class="rw">' + ic('gem', 's') + '+' + q.gem + '</div><button class="btn ' + (claimed ? 'dis' : done && !locked ? '' : 'dis') + '" data-a="' + act + ':' + q.id + '">' + (claimed ? 'Đã nhận' : locked ? 'Khóa' : 'Nhận') + '</button></div>';
+}
+function viewQuest() {
+  const S = state; let h = '<div class="tu"><span>Tu hành ' + S.tu + '/' + CHEST_AT[3] + '</span><div class="chb">' + bar(S.tu / CHEST_AT[3], '#ffb02e') + '</div>';
+  h += '<div class="chs">' + CHEST_AT.map((t, i) => { const got = S.chest.includes(i), rdy = S.tu >= t && !got; return '<button class="chest ' + (got ? 'got' : rdy ? 'rdy' : '') + '" style="left:' + (t / CHEST_AT[3] * 100 - 8) + '%" data-a="chest:' + i + '">' + ic('shop') + '<small>' + t + '</small></button>'; }).join('') + '</div></div>';
+  h += '<div class="scroll ql">';
+  if (ui.qf === 'daily') DAILY.forEach(q => { h += questRow(q, S.dcnt[q.c], S.dclaim[q.id], false, 'qd'); });
+  else if (ui.qf === 'path') { let shown = 0; PATH.forEach(q => { if (S.pclaim[q.id] || shown >= 4) return; h += questRow(q, q.f(S), false, shown > 0, 'qp'); shown++; }); if (!shown) h += '<div class="note">Đã hoàn thành Tiên Lộ!</div>'; }
+  else ACH.forEach(q => { h += questRow(q, q.f(S), S.aclaim[q.id], false, 'qa'); });
+  h += '</div><div class="subtabs">' + [['path', 'Tiên Lộ'], ['daily', 'Hằng Ngày'], ['ach', 'Thành Tựu']].map(c => '<button class="' + (ui.qf === c[0] ? 'on' : '') + '" data-a="qf:' + c[0] + '">' + c[1] + '</button>').join('') + '</div>';
+  return h;
+}
+const SHOPCATS = [['today', 'Cửa hàng hôm nay'], ['pack', 'Gói vật phẩm'], ['gacha', 'Mở hộp Gacha'], ['gem', 'Tiên Thạch']];
+function item(icn, name, d, price, act, dis) { return '<div class="irow">' + ic(icn, 'big') + '<div class="ut"><b>' + name + '</b><span>' + d + '</span></div><button class="btn ' + (dis ? 'dis' : '') + '" data-a="' + act + '">' + price + '</button></div>'; }
+function viewShop() {
+  const S = state, g = n => ic('gem', 's') + n; let r = '';
+  if (ui.shop === 'today') {
+    r += item('gem', 'Lễ vật đạo quán', 'Quà miễn phí mỗi ngày', S.freebie ? 'Đã nhận' : 'Nhận +10', 'buy:free', S.freebie);
+    r += item('drop', 'Bình Linh Dịch', '+' + fmt(Math.max(300, rewardAt(S.floor, 0) * 60)) + ' Linh Dịch', g(15), 'buy:ld', S.gem < 15);
+    r += item('tokenB', 'Lệnh Bài Xanh x3', 'Vào Thí Luyện Đài', g(12), 'buy:tb', S.gem < 12);
+    r += item('tokenR', 'Lệnh Bài Đỏ x1', 'Thử thách Yêu Vương', g(25), 'buy:tr', S.gem < 25);
+    r += item('heart', 'Đan Dược Tăng Lực', 'Công kích x' + tune.buffMul + ' trong ' + tune.buffSec / 60 + ' phút', g(10), 'buy:pill', S.gem < 10);
+  } else if (ui.shop === 'pack') {
+    r += item('bao', 'Túi Trang Bị Linh', '5 pháp bảo từ phẩm Linh', g(25), 'buy:p1', S.gem < 25);
+    r += item('phap', 'Túi Trang Bị Huyền', '3 pháp bảo từ phẩm Huyền', g(45), 'buy:p2', S.gem < 45);
+    r += item('tokenB', 'Gói Lệnh Bài', 'Xanh x3 + Đỏ x1', g(40), 'buy:p3', S.gem < 40);
+    r += item('bag', 'Mở rộng túi', '+' + tune.bagStep + ' ô chứa', g(tune.bagCost), 'buy:bag', S.gem < tune.bagCost);
+  } else if (ui.shop === 'gacha') {
+    [['cp', 'shop', 'Rương Công Pháp', 'Tâm Pháp & Kiếm Quyết'], ['lt', 'lt1', 'Rương Linh Thú', 'Linh Thú & Hóa Hình'], ['dd', 'heart', 'Rương Đan Dược', 'Đan dược, Linh Dịch, Lệnh Bài']].forEach(c => {
+      r += '<div class="irow g">' + ic(c[1], 'big') + '<div class="ut"><b>' + c[2] + '</b><span>' + c[3] + '</span></div><div class="gb"><button class="btn ' + (S.gem < tune.gachaCost ? 'dis' : '') + '" data-a="pull:' + c[0] + ':1">x1 ' + g(tune.gachaCost) + '</button><button class="btn ' + (S.gem < tune.gachaCost * 9 ? 'dis' : '') + '" data-a="pull:' + c[0] + ':10">x10 ' + g(tune.gachaCost * 9) + '</button></div></div>';
+    });
+  } else {
+    const left = Math.max(0, Math.ceil(tune.freeGemSec - S.freeT)), rdy = left <= 0;
+    r += item('gem', 'Thiên Địa Ban Thưởng', rdy ? 'Sẵn sàng nhận' : 'Còn ' + Math.floor(left / 60) + 'p ' + (left % 60) + 's', rdy ? 'Nhận +' + tune.freeGem : 'Chờ', 'buy:gem', !rdy);
+    r += '<div class="note">Bản thử nghiệm: không có giao dịch tiền thật. Tiên Thạch kiếm từ nhiệm vụ, bí cảnh và độ kiếp.</div>';
+  }
+  return '<div class="shop"><div class="cats">' + SHOPCATS.map(c => '<button class="' + (ui.shop === c[0] ? 'on' : '') + '" data-a="scat:' + c[0] + '">' + c[1] + '</button>').join('') + '</div><div class="scroll sr">' + r + '</div></div>';
+}
+const VIEWS = [viewBag, viewUp, viewCards, viewDung, viewQuest, viewShop];
+
+// ---------- popups ----------
+function statRows() {
+  const st = stats(), r = (a, b) => '<div class="sr2"><span>' + a + '</span><b>' + b + '</b></div>';
+  let h = r('Tấn Công', fmt(st.atk)) + r('Phòng Ngự', fmt(st.def)) + r('Sinh Lực', fmt(st.hp)) + r('Né', f1(st.dodge) + '%') + r('Công Tốc', f1(st.spd) + '/s') +
+    r('Tỷ Lệ Bạo Kích', f1(st.crit) + '%') + r('S.Thương Bạo Kích', f1(st.critDmg) + '%') + r('Hút Huyết', f1(st.ls) + '%');
+  ELEMS.forEach(e => { h += '<div class="sr2"><span style="color:' + ECOL[e] + '">' + EN[e] + '</span><b>' + f1(st.eAtk[e]) + '% / ' + f1(st.eRes[e]) + '%</b></div>'; });
+  return h;
+}
+function popStatus() {
+  const S = state; let slots = '';
+  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + it.ilvl + '</i>' : '') + '</div>'; });
+  return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Công / Kháng ngũ hành ở dưới</div>' + statRows() + '</div>' +
+    '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div></div></div>';
+}
+function tog(k, label) { return '<button class="tg ' + (state.opt[k] ? 'on' : '') + '" data-a="opt:' + k + '"><span>' + label + '</span><i>' + (state.opt[k] ? 'Bật' : 'Tắt') + '</i></button>'; }
+function popMenu() {
+  const S = state, ig = [['gear', 'Cài đặt', 'settings'], ['bell', 'Thông báo', 'notice'], ['mail', 'Hòm thư', 'mail'], ['book', 'Đồ Giám', 'dex'], ['trophy', 'Bảng Xếp Hạng', 'rank']];
+  return '<div class="ph"><span>Menu</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="mn"><div class="ver">Phiên bản 0.1.0 · Đạo hiệu: <input id="nameIn" maxlength="16" value="' + S.name.replace(/"/g, '') + '"></div>' +
+    '<div class="tgs">' + tog('bgm', 'Nhạc nền (BGM)') + tog('sfx', 'Âm thanh (SFX)') + tog('save', 'Chế độ tiết kiệm') + tog('fx', 'Hiệu ứng') + tog('cmp', 'So sánh trang bị') + '</div>' +
+    '<div class="ig">' + ig.map(i => '<button class="ib" data-a="popup:' + i[2] + '">' + ic(i[0], 'big') + '<small>' + i[1] + '</small>' + (i[2] === 'mail' && !S.mail.welcome ? '<b class="dot"></b>' : '') + '</button>').join('') + '</div></div>';
+}
+function statLine(k, v) { const pct = !FLATK[k]; return LABEL[k] + ' +' + (pct ? f1(v) + '%' : fmt(v)); }
+function popItem() {
+  const S = state; let it = S.bag.find(x => x.id === ui.sel), eqd = false;
+  if (!it) { SLOTS.forEach(sl => { const e = S.eq[S.setIdx][sl.id]; if (e && e.id === ui.sel) { it = e; eqd = true; } }); }
+  if (!it) return '';
+  const cur = eqd ? null : equipped(it.slot);
+  let cmp = '';
+  if (S.opt.cmp && cur) { const d = it.main.v - cur.main.v, ok = it.power >= cur.power; cmp = '<div class="cmp ' + (ok ? 'good' : 'bad') + '">So với đang mặc: ' + (ok ? 'Mạnh hơn' : 'Yếu hơn') + ' (' + (d >= 0 ? '+' : '') + (FLATK[it.main.k] ? fmt(d) : f1(d)) + ')</div>'; }
+  else if (S.opt.cmp && !eqd) cmp = '<div class="cmp good">Ô trang bị đang trống</div>';
+  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + RARS[it.rar] + ' phẩm · Cấp ' + it.ilvl + '<br>' + SLOT[it.slot].name + '</div></div>' +
+    '<div class="main">' + statLine(it.main.k, it.main.v) + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp +
+    '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
+}
+function popInfo(title, body) { return '<div class="ph"><span>' + title + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="info scroll">' + body + '</div>'; }
+function popupHTML() {
+  const S = state, p = ui.popup; if (!p) return '';
+  if (p === 'status') return popStatus(); if (p === 'menu') return popMenu(); if (p === 'item') return popItem();
+  if (p === 'pull') return popInfo('Kết quả mở rương', ui.pull.map(x => '<div class="res">' + x + '</div>').join(''));
+  if (p === 'win') return popInfo('Hóa Thần!', '<div class="note big">Chúc mừng đạo hữu đã đạt cảnh giới Hóa Thần. Tiếp tục leo tháp để tìm cực hạn.</div>');
+  if (p === 'offline') return popInfo('Chào mừng trở lại', '<div class="note">Bạn đã tu luyện ' + Math.floor(S.offline.sec / 60) + ' phút khi vắng mặt.<br>Nhận ' + ic('drop', 's') + ' ' + fmt(S.offline.ld) + ' Linh Dịch.</div>');
+  if (p === 'settings') return popInfo('Cài đặt', '<div class="note">Tiến trình tự lưu vào trình duyệt.</div><button class="btn" data-a="wipe">Xóa tiến trình và bắt đầu lại</button>');
+  if (p === 'notice') return popInfo('Thông báo', '<div class="note">Phiên bản thử nghiệm 0.1.0: leo tầng, đột phá, mở rương, thử bí cảnh.<br>Trấn Yêu Tháp và Luận Kiếm Đài sẽ mở sau.</div>');
+  if (p === 'mail') return popInfo('Hòm thư', '<div class="irow"><div class="ut"><b>Thư chào mừng</b><span>Lễ vật từ Thanh Vân Quán: 20 Tiên Thạch</span></div><button class="btn ' + (S.mail.welcome ? 'dis' : '') + '" data-a="mail">' + (S.mail.welcome ? 'Đã nhận' : 'Nhận') + '</button></div>');
+  if (p === 'dex') { const all = MOBS.concat([BOSS, KIEP]); return popInfo('Đồ Giám Yêu Thú', '<div class="dx">' + all.map(m => '<div class="dxi ' + (S.seen[m.kind] ? '' : 'unk') + '"><img class="ic" src="' + ICON['mob_' + m.kind] + '" alt=""><b>' + (S.seen[m.kind] ? m.name : '???') + '</b><span style="color:' + ECOL[m.elem] + '">' + EN[m.elem] + '</span></div>').join('') + '</div>'); }
+  if (p === 'rank') { const me = rankOf(), names = ['Thanh Vân Tử', 'Tiêu Dao Khách', 'Bạch Hạc Chân Nhân', 'Lăng Tiêu', 'Mộ Dung Kiếm']; return popInfo('Bảng Xếp Hạng', names.map((n, i) => '<div class="rk"><span>#' + (me - 3 + i) + ' ' + n + '</span><b>Tầng ' + (S.best + 3 - i) + '</b></div>').join('').replace(/#-?\d+/g, m => '#' + Math.max(1, +m.slice(1))) + '<div class="rk me"><span>#' + me + ' ' + S.name + '</span><b>Tầng ' + S.best + '</b></div>'); }
+  return '';
+}
+function openPopup(p) { ui.popup = p; ui.lastR = -9; }
+
+// ---------- actions ----------
+function buy(id) {
+  const S = state, spend = n => { if (S.gem < n) { toast('Không đủ Tiên Thạch'); return false; } S.gem -= n; sfx('ok'); return true; };
+  if (id === 'free') { if (!S.freebie) { S.freebie = true; S.gem += 10; sfx('ok'); } }
+  else if (id === 'ld') { if (spend(15)) S.ld += Math.max(300, Math.ceil(rewardAt(S.floor, 0) * 60)); }
+  else if (id === 'tb') { if (spend(12)) S.tokB += 3; } else if (id === 'tr') { if (spend(25)) S.tokR += 1; }
+  else if (id === 'pill') { if (spend(10)) { S.buff = tune.buffSec; dirtyStats(); } }
+  else if (id === 'p1') { if (spend(25)) { for (let i = 0; i < 5; i++) addItem(genItem(S.floor, 0, Math.max(1, rollRar(2)))); } }
+  else if (id === 'p2') { if (spend(45)) { for (let i = 0; i < 3; i++) addItem(genItem(S.floor, 0, Math.max(2, rollRar(4)))); } }
+  else if (id === 'p3') { if (spend(40)) { S.tokB += 3; S.tokR += 1; } }
+  else if (id === 'bag') { if (spend(tune.bagCost)) S.bagCap += tune.bagStep; }
+  else if (id === 'gem') { if (S.freeT >= tune.freeGemSec) { S.freeT = 0; S.gem += tune.freeGem; sfx('ok'); } }
+}
+function pull(type, n) {
+  const S = state, cost = tune.gachaCost * (n === 10 ? 9 : 1); if (S.gem < cost) return toast('Không đủ Tiên Thạch');
+  S.gem -= cost; S.cnt.gacha += n; S.dcnt.gacha += n; const res = [];
+  for (let i = 0; i < n; i++) {
+    if (type === 'dd') {
+      const r = rng();
+      if (r < 0.6) { const v = Math.ceil(rewardAt(S.floor, 0) * 20); S.ld += v; res.push('Linh Dịch +' + fmt(v)); } else if (r < 0.85) { S.buff = tune.buffSec; dirtyStats(); res.push('Đan Dược Tăng Lực'); } else { S.tokB++; res.push('Lệnh Bài Xanh +1'); }
+    } else {
+      const pool = type === 'cp' ? unlockedCards('tp').concat(unlockedCards('kq')) : unlockedCards('lt').concat(unlockedCards('hh'));
+      if (!pool.length) { S.gem += tune.gachaCost; res.push('Chưa có thẻ nào mở khóa'); break; }
+      const c = pick(pool), isNew = !S.cards[c.id]; gainCard(c.id); res.push((isNew ? 'MỚI: ' : 'Mảnh: ') + c.name);
+    }
+  }
+  sfx('ok'); ui.pull = res; openPopup('pull');
+}
+function act(a) {
+  const S = state, p = a.split(':'), k = p[0], v = p[1];
+  if (k === 'tab') { ui.tab = +v; } else if (k === 'exit') { if (S.b.mode !== 'main') failMode(); }
+  else if (k === 'fast') S.fast = !S.fast; else if (k === 'hold') { S.hold = !S.hold; toast(S.hold ? 'Khóa tầng: chỉ cày tầng này' : 'Tự vượt ải'); }
+  else if (k === 'brk') breakthrough(); else if (k === 'status') openPopup('status'); else if (k === 'menu') openPopup('menu');
+  else if (k === 'close') ui.popup = null; else if (k === 'popup') openPopup(v);
+  else if (k === 'upg') upgrade(v); else if (k === 'upmode') S.upMode = +v;
+  else if (k === 'item') { ui.sel = +v; openPopup('item'); } else if (k === 'equip') { equipItem(+v); ui.popup = null; }
+  else if (k === 'smelt') { smeltItem(+v); ui.popup = null; } else if (k === 'smeltAll') smeltAll();
+  else if (k === 'autoSm') S.opt.autoSmelt = !S.opt.autoSmelt;
+  else if (k === 'bagExp') { if (S.gem >= tune.bagCost) { S.gem -= tune.bagCost; S.bagCap += tune.bagStep; sfx('ok'); } else toast('Không đủ Tiên Thạch'); }
+  else if (k === 'eqslot') { const it = S.eq[S.setIdx][v]; if (it) { ui.sel = it.id; openPopup('item'); } }
+  else if (k === 'unequip') { unequip(v); ui.popup = 'status'; } else if (k === 'set') { S.setIdx = +v; dirtyStats(); }
+  else if (k === 'ccat') { ui.cat = v; ui.card = null; } else if (k === 'card') ui.card = v;
+  else if (k === 'cup') upgradeCard(v); else if (k === 'cuse') { const c = CARD[v]; if (c.cat === 'lt') S.beast = S.beast === v ? null : v; else S.skin = v; dirtyStats(); sfx('ok'); }
+  else if (k === 'dung') enter(v); else if (k === 'qf') ui.qf = v;
+  else if (k === 'qd' || k === 'qp' || k === 'qa') {
+    const q = (k === 'qd' ? DAILY : k === 'qp' ? PATH : ACH).find(x => x.id === v), map = k === 'qd' ? S.dclaim : k === 'qp' ? S.pclaim : S.aclaim;
+    const cur = k === 'qd' ? S.dcnt[q.c] : q.f(S);
+    if (!map[v] && cur >= q.n) { map[v] = 1; S.gem += q.gem; addTu(q.xp || 30); sfx('ok'); }
+  }
+  else if (k === 'chest') { const i = +v; if (S.tu >= CHEST_AT[i] && !S.chest.includes(i)) { S.chest.push(i); S.gem += 5 + i * 3; S.tokB += 1; if (i === 3) S.tokR += 1; sfx('ok'); toast('Rương: +' + (5 + i * 3) + ' Tiên Thạch'); } }
+  else if (k === 'scat') ui.shop = v; else if (k === 'buy') buy(v); else if (k === 'pull') pull(v, +p[2]);
+  else if (k === 'opt') { S.opt[v] = !S.opt[v]; } else if (k === 'mail') { if (!S.mail.welcome) { S.mail.welcome = true; S.gem += 20; sfx('ok'); } }
+  else if (k === 'wipe') { wipeSave(); location.reload(); }
+  markDirty();
+}
+function uiInit() {
+  buildIcons();
+  $('#tabbar').innerHTML = TABS.map((t, i) => '<button class="tab" data-a="tab:' + i + '">' + ic(t[0]) + '<span>' + t[1] + '</span><b class="dot" id="dot' + i + '"></b></button>').join('');
+  $('#bExit').innerHTML = ic('back'); $('#bStatus').innerHTML = ic('person') + '<span>Tình trạng</span>'; $('#bMenu').innerHTML = ic('menu') + '<span>Menu</span><b class="dot" id="dotMenu"></b>';
+  $('#ldIc').src = ICON.drop; $('#gemIc').src = ICON.gem;
+  $('#stage').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.classList.contains('dis')) return; startAudio(); act(el.dataset.a); });
+  $('#stage').addEventListener('change', e => { if (e.target.id === 'nameIn') { state.name = e.target.value.trim() || 'Vô Danh Đạo Nhân'; } });
+  $('#title').addEventListener('click', () => { if (scene === 'title') startGame(); });
+  $('#pause').addEventListener('click', () => { if (scene === 'pause') scene = 'play'; });
+}
+function uiFrame(dt) {
+  const S = state, B = S.b, show = scene === 'play' || scene === 'pause';
+  $('#stage').className = scene === 'figures' ? 'fig' : show ? 'live' : '';
+  $('#title').hidden = scene !== 'title'; $('#pause').hidden = scene !== 'pause';
+  if (ui.toastT > 0) { ui.toastT -= dt; if (ui.toastT <= 0) $('#toast').className = ''; }
+  if (!show) return;
+  const need = B.mode === 'main' ? floorNeed() : B.mode === 'trial' ? tune.trialWaves : 1, en = expNeed();
+  setText('#realm', realmLabel()); setText('#ldv', fmt(S.ld)); setText('#gemv', fmt(S.gem));
+  setText('#badge', B.mode === 'main' ? String(S.floor) : B.mode === 'trial' ? 'Đài' : B.mode === 'boss' ? 'Vương' : 'Kiếp');
+  $('#kfill').style.width = (B.mode === 'main' ? S.fk / need : B.mode === 'trial' ? B.wave / need : 0) * 100 + '%';
+  $('#efill').style.width = Math.min(1, S.exp / en) * 100 + '%';
+  setText('#fast', 'x' + (S.fast ? tune.fastMul : 1)); $('#fast').className = S.fast ? 'on' : '';
+  const el = peekElem(); if (ui.cache.el !== el) { ui.cache.el = el; $('#elem').src = ICON[el]; $('#elem').title = EN[el]; }
+  $('#lock').hidden = !S.hold; $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
+  const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', S.tier < 9 ? 'Đột phá!' : 'Độ Thiên Kiếp!');
+  $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
+  $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';
+  const dots = [S.bag.some(isBetter), UPS.some(u => S.ld >= upCost(u.k)), CARDS.some(c => S.cards[c.id] && S.cards[c.id].lv > 0 && S.cards[c.id].lv < 10 && S.cards[c.id].sh >= S.cards[c.id].lv + 1), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];
+  dots.forEach((d, i) => { $('#dot' + i).hidden = !d; });
+  document.querySelectorAll('.tab').forEach((t, i) => { t.className = 'tab' + (ui.tab === i ? ' on' : ''); });
+  if (S.t - ui.lastR > 0.3 || ui.lastR < 0) {
+    ui.lastR = S.t; setHTML($('#content'), VIEWS[ui.tab]());
+    const pe = $('#popup'); pe.hidden = !ui.popup; if (ui.popup) { const ae = document.activeElement; if (!(ae && ae.id === 'nameIn')) setHTML(pe, popupHTML()); }
+  }
+}

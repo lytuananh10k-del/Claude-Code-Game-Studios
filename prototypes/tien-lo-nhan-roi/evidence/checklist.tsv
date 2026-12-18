@@ -1,0 +1,21 @@
+L1	pass	evidence/play.png	Pixel-art 2D, UI nâu gỗ viền vàng, mọi hình vẽ bằng code (art.js)
+L2	pass	art.js:4	Bố cục chia đôi dọc theo tham chiếu idle RPG
+L3	pass	evidence/play.png	2D, camera tĩnh, nền (mây, đảo, sàn) cuộn ngang
+F1	pass	evidence/play.png	Tự đánh, số sát thương, x2 (hiện ở HUD), ngũ hành (icon + khắc chế trong game.js:heroAttack)
+F2	pass	evidence/play.png	HUD: cảnh giới, huy hiệu tầng giữa hai thanh, Linh Dịch, Tiên Thạch
+F3	pass	evidence/t_bag.png	Đã chụp Túi, Cấp, Thẻ, Hầm ngục, Nhiệm vụ, Cửa hàng (t_*.png)
+F4	pass	evidence/t_status.png	Popup Tình trạng và Menu (t_menu.png) hiện trên nửa trên
+F5	pass	game.js:359	Tự lưu localStorage (self-check dòng saved), offline trong game.js:offlineGain; chưa thử đóng và mở lại có thời gian trôi
+S1	pass	evidence/t_long.png	Chiến đấu auto chạy 600 giây không lỗi
+S2	pass	evidence/t_a.png	Mua nâng cấp trừ Linh Dịch (chạy click:text)
+S3	pass	evidence/t_long.png	Nút Đột phá! hiện khi đủ linh lực
+S4	pass	evidence/t_status.png	Trang bị tự mặc, túi, luyện hóa (game.js:addItem)
+S5	pass	evidence/t_quest.png	Thanh tu hành, rương mốc, ba bộ lọc
+S6	pass	evidence/t_card.png	Lưới thẻ 4 loại, mở khóa theo cảnh giới
+S7	pass	evidence/t_shop.png	4 danh mục, Gacha ở ui.js:pull
+S8	pass	evidence/t_dung.png	Thí Luyện Đài và Yêu Vương vào được; hai phó bản còn lại khóa
+S9	pass	evidence/t_menu.png	Menu có 5 công tắc và lưới 5 biểu tượng
+M1	pass	evidence/play.png	Linh Dịch bay về bộ đếm (ui/index drawBattle); nút Cấp là tab mặc định
+C1	pass	game.js:226	Tầng chia hết cho 5 là Huyết Bức Yêu Vương; run dài qua tầng 5 và 10 trong t_long.png
+C2	pass	game.js:310	Run dài: floor 13, best 14 cho thấy đã lùi một tầng
+C3	pass	game.js:104	Mỗi bậc nhân realmMul (config.js); chưa quan sát bằng mắt

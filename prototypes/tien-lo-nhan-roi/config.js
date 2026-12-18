@@ -1,0 +1,76 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Số liệu tăng + đột phá cảnh giới có đủ cuốn để quay lại không?
+// Date: 2026-12-18
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+const V = (value, min, max, step) => ({ value, min, max, step });
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: V(0.5, 0, 1, 0.05),
+  // --- hero base stats (before căn cốt, gear, cards, realm)
+  baseAtk: V(10, 1, 100, 1),          // attack
+  baseHp: V(100, 10, 1000, 10),       // max health
+  baseDef: V(3, 0, 50, 1),            // defence
+  baseSpd: V(1, 0.3, 3, 0.05),        // attacks per second
+  baseCrit: V(5, 0, 50, 1),           // crit chance %
+  baseCritDmg: V(150, 100, 300, 5),   // crit damage %
+  baseDodge: V(3, 0, 40, 1),          // dodge %
+  // --- căn cốt upgrades
+  upCostBase: V(10, 1, 100, 1),       // Linh Dịch for the first level
+  upCostG: V(1.14, 1.02, 1.4, 0.01),  // cost growth per level
+  upAtkLin: V(0.12, 0, 0.5, 0.01),    // linear gain per level (x base)
+  upGrowth: V(1.035, 1, 1.15, 0.005), // compounding gain per level
+  mindElem: V(0.8, 0, 5, 0.1),        // element attack % per Thần Thức level
+  mindSkill: V(0.04, 0, 0.3, 0.01),   // skill damage per Thần Thức level
+  skillEvery: V(4, 2, 10, 1),         // every Nth hit is a công pháp strike
+  skillMul: V(2.2, 1, 6, 0.1),        // skill strike damage x attack
+  // --- enemies
+  eHp: V(30, 5, 300, 1),              // floor 1 enemy health
+  eHpG: V(1.15, 1.05, 1.3, 0.01),     // health growth per floor
+  eAtk: V(5, 1, 50, 1),               // floor 1 enemy attack
+  eAtkG: V(1.13, 1.05, 1.3, 0.01),    // attack growth per floor
+  eInt: V(1.5, 0.5, 4, 0.1),          // seconds between enemy attacks
+  bossHp: V(4, 1, 20, 0.5),           // boss health multiplier
+  bossAtk: V(1.6, 1, 6, 0.1),         // boss attack multiplier
+  bossInt: V(1.2, 0.5, 3, 0.1),       // seconds between boss attacks
+  killsPerFloor: V(5, 1, 15, 1),      // enemies per floor
+  bossEvery: V(5, 2, 20, 1),          // every Nth floor is a boss
+  kiepHp: V(6, 1, 30, 0.5),           // Thiên Kiếp health multiplier
+  kiepAtk: V(1.8, 1, 8, 0.1),         // Thiên Kiếp attack multiplier
+  // --- rewards and growth
+  rewardBase: V(6, 1, 60, 1),         // Linh Dịch per floor-1 kill
+  rewardG: V(1.14, 1.03, 1.3, 0.01),  // reward growth per floor
+  bossReward: V(5, 1, 20, 1),         // boss reward multiplier
+  expKill: V(1, 0.1, 10, 0.1),        // breakthrough exp per kill
+  expFloorK: V(0.12, 0, 1, 0.01),     // extra exp per kill per floor
+  expNeedBase: V(12, 2, 200, 1),      // exp for the first breakthrough
+  expNeedG: V(1.12, 1.02, 1.4, 0.01), // exp growth per tier
+  realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tier gained
+  farmClears: V(2, 0, 6, 1),          // floors farmed after a defeat
+  healKill: V(0.1, 0, 0.5, 0.01),     // heal % of max HP per kill
+  regenWalk: V(0.08, 0, 0.5, 0.01),   // heal % of max HP per second between fights
+  // --- loot
+  dropChance: V(0.14, 0, 1, 0.01),    // equipment drop chance per kill
+  itemG: V(1.115, 1.03, 1.3, 0.005),  // item stat growth per item level
+  smeltBase: V(8, 1, 100, 1),         // Linh Dịch from smelting, base
+  bagStart: V(50, 10, 200, 10),       // starting bag slots
+  bagStep: V(10, 5, 50, 5),           // slots per expansion
+  bagCost: V(20, 5, 200, 5),          // Tiên Thạch per expansion
+  // --- dungeons, tokens, shop
+  tokBSec: V(120, 10, 1800, 10),      // seconds per blue token
+  tokRSec: V(600, 30, 7200, 30),      // seconds per red token
+  tokBMax: V(5, 1, 20, 1),
+  tokRMax: V(3, 1, 10, 1),
+  trialWaves: V(12, 3, 40, 1),        // enemies in Thí Luyện Đài
+  trialMul: V(2.5, 1, 10, 0.5),       // trial Linh Dịch multiplier
+  trialStep: V(3, 0, 10, 1),          // floors per Yêu Vương level
+  petInt: V(3.5, 1, 10, 0.5),         // seconds between linh thú strikes
+  gachaCost: V(30, 5, 200, 5),        // Tiên Thạch per pull
+  freeGemSec: V(600, 30, 3600, 30),   // seconds between free Tiên Thạch
+  freeGem: V(5, 1, 50, 1),            // free Tiên Thạch amount
+  buffSec: V(180, 30, 1200, 30),      // đan dược duration
+  buffMul: V(1.5, 1, 4, 0.1),         // đan dược attack multiplier
+  fastMul: V(2, 1, 5, 1),             // x2 button speed
+  offlineCapH: V(8, 1, 48, 1),        // hours of offline earnings
+  offlineEff: V(0.6, 0, 1, 0.05),     // offline earnings efficiency
+};

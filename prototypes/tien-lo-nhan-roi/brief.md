@@ -1,0 +1,69 @@
+# Game Brief: Tiên Lộ Nhàn Rỗi
+
+## In your words
+Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (Tiên Hiệp / Đô Thị Tu Tiên) màn hình dọc tỷ lệ 9:16 hoàn chỉnh, có thể chơi được ngay: nửa trên (48%) khu vực chiến đấu cuộn ngang, nửa dưới (52%) bảng điều khiển 6 tab (Túi, Cấp, Thẻ, Hầm ngục, Nhiệm vụ, Cửa Hàng); popup Tình trạng và Menu; cảnh giới Luyện Khí → Trúc Cơ → Kim Đan → Nguyên Anh → Hóa Thần; Linh Dịch và Tiên Thạch; nút x2; ngũ hành; sprite vẽ bằng code; tự lưu LocalStorage. (Bản đầy đủ nằm trong tin nhắn gốc của người dùng.)
+
+**Pitch:** Idle RPG pixel-art dọc 9:16: kiếm tu ngự phi kiếm tự động trảm yêu, đổi Linh Dịch lấy căn cốt, đột phá từ Luyện Khí lên Hóa Thần.
+
+**Genre:** idle-incremental × auto-battle RPG
+
+**Controls:** chạm/chuột; phím 1-6 đổi tab, Space bật x2.
+
+**Question:** Số liệu tăng + đột phá cảnh giới có đủ cuốn để quay lại không?
+
+**Hooks:** tự đánh mà vẫn đẹp mắt; Linh Dịch bay về bộ đếm; đột phá cảnh giới.
+
+**Intent:** soft or no failure *(you said)*
+
+## Look and references
+- Look: pixel-art 2D sáng ở chiến đấu, UI nâu gỗ viền vàng; mọi hình vẽ bằng code, không emoji.
+- References: Idle RPG di động (bố cục chia đôi dọc).
+- View: 2D · Camera: tĩnh, nền cuộn ngang.
+
+## First minute
+Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây mua nâng cấp Kiếm Ý đầu tiên.
+
+## Challenge
+Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Đột phá cảnh giới nhân sức mạnh.
+
+## Core loop
+- Auto chiến đấu → Linh Dịch → nâng căn cốt → qua tầng → đột phá.
+
+## Goal & fail state
+- Đạt Hóa Thần. Thua tầng thì lùi tầng, không có game over.
+
+## Features
+- [x] Chiến đấu tự động, VFX, x2, ngũ hành
+- [x] HUD cảnh giới, tầng, thanh tiến trình, Linh Dịch, Tiên Thạch
+- [x] 6 tab chức năng
+- [x] Popup Tình trạng và Menu
+- [x] Tự lưu LocalStorage, thu nhập offline
+
+## Your systems
+- chiến đấu auto · in the slice
+- nâng cấp căn cốt · in the slice
+- cảnh giới/đột phá · in the slice
+- túi + trang bị + luyện hóa · in the slice
+- nhiệm vụ Tiên Lộ · thin stand-in
+- thẻ Tâm Pháp/Linh Thú · thin stand-in
+- cửa hàng + gacha · thin stand-in
+- hầm ngục · thin stand-in
+- Menu/Cài đặt · thin stand-in
+
+## Keep
+-
+
+## Avoid
+- emoji, ảnh ngoài, copy game có sẵn
+
+## Out of scope
+- online, bảng xếp hạng thật, tiền thật, prestige nhiều lớp
+
+## Build order
+1. Chiến đấu + HUD + căn cốt + cảnh giới + lưu
+2. Túi/trang bị + popup
+3. Các tab còn lại ở mức thin
+
+---
+**Kill condition:** nếu vòng lặp không cuốn sau hai vòng chỉnh số.
+**Games you love / don't:** idle RPG di động.

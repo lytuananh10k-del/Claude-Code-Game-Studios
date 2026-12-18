@@ -1,0 +1,376 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Game data and simulation: stats, enemies, combat, loot, cards, quests, save. No DOM here
+// except through the small hooks toast(), sfx() and markDirty() that ui.js provides.
+'use strict';
+const REALMS = ['Luyện Khí', 'Trúc Cơ', 'Kim Đan', 'Nguyên Anh', 'Hóa Thần'];
+const ELEMS = ['fire', 'water', 'earth', 'wind'];
+const EN = { fire: 'Hỏa', water: 'Thủy', earth: 'Thổ', wind: 'Phong' };
+const ECOL = { fire: '#f08a2a', water: '#4aa3f0', earth: '#c9a063', wind: '#7fe9a8' };
+const COUNTER = { fire: 'water', water: 'earth', earth: 'wind', wind: 'fire' }; // who beats key
+const RARS = ['Phàm', 'Linh', 'Huyền', 'Địa', 'Thiên'];
+const RCOL = ['#cfcfcf', '#5ccf6a', '#4aa3f0', '#b36bff', '#ffb02e'];
+const RMUL = [1, 1.5, 2.3, 3.5, 5.5];
+const SAVE_KEY = 'tienlo.save.v1';
+const SLOTS = [
+  { id: 'kiem', name: 'Phi Kiếm', k: 'atk', base: 5, flat: 1 }, { id: 'quan', name: 'Đạo Quán', k: 'def', base: 3, flat: 1 },
+  { id: 'bao', name: 'Đạo Bào', k: 'hp', base: 30, flat: 1 }, { id: 'uyen', name: 'Hộ Uyển', k: 'atk', base: 3, flat: 1 },
+  { id: 'van', name: 'Vân Lý', k: 'dodge', base: 2, flat: 0 }, { id: 'gioi', name: 'Trữ Vật Giới', k: 'hp', base: 20, flat: 1 },
+  { id: 'boi', name: 'Ngọc Bội', k: 'crit', base: 2, flat: 0 }, { id: 'phap', name: 'Pháp Bảo', k: 'elem', base: 6, flat: 0 },
+];
+const SLOT = {}; SLOTS.forEach(s => SLOT[s.id] = s);
+const LABEL = { atk: 'Tấn Công', def: 'Phòng Ngự', hp: 'Sinh Lực', dodge: 'Né', spd: 'Công Tốc', crit: 'Tỷ Lệ Bạo Kích', critDmg: 'S.Thương Bạo Kích', ls: 'Hút Huyết' };
+ELEMS.forEach(e => { LABEL[e + 'Atk'] = 'Công ' + EN[e]; LABEL[e + 'Res'] = 'Kháng ' + EN[e]; });
+const FLATK = { atk: 1, def: 1, hp: 1 };
+const SUBS = [['crit', 1, 3], ['critDmg', 5, 15], ['dodge', 1, 3], ['spd', 2, 6], ['ls', 0.5, 2]]
+  .concat(ELEMS.map(e => [e + 'Atk', 3, 9])).concat(ELEMS.map(e => [e + 'Res', 3, 9]));
+const ADJ = ['Thanh Phong', 'Xích Viêm', 'Hàn Nguyệt', 'Tử Điện', 'Bạch Vân', 'Huyền Quang', 'Thiên Cơ', 'Ngọc Tiêu'];
+const MOBS = [
+  { kind: 'ogre', name: 'Yêu Tinh Tây Trang', elem: 'earth' }, { kind: 'fire', name: 'Hỏa Linh Quái', elem: 'fire' },
+  { kind: 'water', name: 'Thủy Yêu Hải Quỷ', elem: 'water' }, { kind: 'wolf', name: 'Phong Lang Yêu', elem: 'wind' },
+];
+const BOSS = { kind: 'bat', name: 'Huyết Bức Yêu Vương', elem: 'water', boss: 1 };
+const KIEP = { kind: 'cloud', name: 'Thiên Kiếp Lôi Vân', elem: 'wind', boss: 1 };
+const CARDS = [
+  { id: 'tp1', cat: 'tp', name: 'Thanh Tâm Quyết', realm: 0, fx: { hpP: 4 }, d: 'Sinh lực +4%/cấp' },
+  { id: 'tp2', cat: 'tp', name: 'Phá Thiên Tâm Pháp', realm: 0, fx: { atkP: 4 }, d: 'Tấn công +4%/cấp' },
+  { id: 'tp3', cat: 'tp', name: 'Kim Chung Tráo', realm: 1, fx: { defP: 5 }, d: 'Phòng ngự +5%/cấp' },
+  { id: 'tp4', cat: 'tp', name: 'Thái Thượng Vong Tình', realm: 2, fx: { crit: 0.8, critDmg: 3 }, d: 'Bạo kích +0.8%, S.thương +3%/cấp' },
+  { id: 'kq1', cat: 'kq', name: 'Phi Hồng Kiếm Quyết', realm: 0, fx: { skill: 8 }, d: 'Sát thương công pháp +8%/cấp' },
+  { id: 'kq2', cat: 'kq', name: 'Liệt Hỏa Kiếm', realm: 0, fx: { fireAtk: 6 }, d: 'Công Hỏa +6%/cấp' },
+  { id: 'kq3', cat: 'kq', name: 'Hàn Băng Kiếm', realm: 1, fx: { waterAtk: 6 }, d: 'Công Thủy +6%/cấp' },
+  { id: 'kq4', cat: 'kq', name: 'Cuồng Phong Kiếm', realm: 2, fx: { windAtk: 6, spd: 1.5 }, d: 'Công Phong +6%, Công tốc +1.5%/cấp' },
+  { id: 'lt1', cat: 'lt', name: 'Hồ Ly Chín Đuôi', realm: 0, fx: { dodge: 1.5, crit: 0.8 }, d: 'Né +1.5%, Bạo kích +0.8%/cấp' },
+  { id: 'lt2', cat: 'lt', name: 'Thanh Long', realm: 1, fx: { atkP: 3, windAtk: 3 }, d: 'Tấn công +3%, Công Phong +3%/cấp' },
+  { id: 'lt3', cat: 'lt', name: 'Hạc Tiên', realm: 2, fx: { ls: 0.8, hpP: 2 }, d: 'Hút huyết +0.8%, Sinh lực +2%/cấp' },
+  { id: 's0', cat: 'hh', name: 'Bạch Y Kiếm Tu', realm: 0, fx: {}, d: 'Đạo bào khởi đầu', free: 1 },
+  { id: 's1', cat: 'hh', name: 'Hắc Vân Đạo Bào', realm: 1, fx: { hpP: 5, defP: 3 }, d: 'Sinh lực +5%, Phòng ngự +3%/cấp' },
+  { id: 's2', cat: 'hh', name: 'Kim Long Tiên Y', realm: 3, fx: { atkP: 6 }, d: 'Tấn công +6%/cấp' },
+];
+const CARD = {}; CARDS.forEach(c => CARD[c.id] = c);
+const CATS = [['tp', 'Tâm Pháp'], ['kq', 'Kiếm Quyết'], ['lt', 'Linh Thú'], ['hh', 'Hóa Hình']];
+const UPS = [
+  { k: 'atk', name: 'Kiếm Ý', sub: 'Sức Mạnh', icon: 'sword', d: 'Tăng Công Kích', m: 1 },
+  { k: 'def', name: 'Thân Pháp', sub: 'Lanh Lẹ', icon: 'shield', d: 'Tăng Phòng Thủ & Né tránh', m: 1.15 },
+  { k: 'mind', name: 'Thần Thức', sub: 'Trí Lực', icon: 'target', d: 'Tăng sát thương công pháp & ngũ hành', m: 1.3 },
+  { k: 'hp', name: 'Thể Phách', sub: 'Thể Lực', icon: 'heart', d: 'Tăng Khí huyết tối đa', m: 0.9 },
+];
+const DAILY = [
+  { id: 'd1', t: 'Tiêu diệt 30 yêu thú', c: 'kills', n: 30, gem: 3, xp: 40 }, { id: 'd2', t: 'Nâng căn cốt 10 lần', c: 'ups', n: 10, gem: 3, xp: 40 },
+  { id: 'd3', t: 'Hoàn thành 1 bí cảnh', c: 'dung', n: 1, gem: 5, xp: 60 }, { id: 'd4', t: 'Luyện hóa 5 pháp bảo', c: 'smelt', n: 5, gem: 3, xp: 40 },
+  { id: 'd5', t: 'Mở rương 1 lần', c: 'gacha', n: 1, gem: 5, xp: 60 }, { id: 'd6', t: 'Qua 3 tầng', c: 'floors', n: 3, gem: 5, xp: 60 },
+];
+const PATH = [
+  { id: 'p1', t: 'Đạt tầng 5', f: s => s.best, n: 5, gem: 10 }, { id: 'p2', t: 'Trang bị 3 pháp bảo', f: s => s.cnt.equip, n: 3, gem: 10 },
+  { id: 'p3', t: 'Đột phá 3 lần', f: s => s.cnt.tierUps, n: 3, gem: 15 }, { id: 'p4', t: 'Đạt tầng 15', f: s => s.best, n: 15, gem: 15 },
+  { id: 'p5', t: 'Tiêu diệt 300 yêu thú', f: s => s.cnt.kills, n: 300, gem: 20 }, { id: 'p6', t: 'Đạt Trúc Cơ', f: s => s.realm + 1, n: 2, gem: 30 },
+  { id: 'p7', t: 'Thu thập 6 thẻ', f: s => Object.keys(s.cards).length, n: 6, gem: 20 }, { id: 'p8', t: 'Đạt tầng 40', f: s => s.best, n: 40, gem: 30 },
+  { id: 'p9', t: 'Đạt Kim Đan', f: s => s.realm + 1, n: 3, gem: 40 }, { id: 'p10', t: 'Đạt tầng 80', f: s => s.best, n: 80, gem: 50 },
+  { id: 'p11', t: 'Đạt Nguyên Anh', f: s => s.realm + 1, n: 4, gem: 60 }, { id: 'p12', t: 'Đạt Hóa Thần', f: s => s.realm + 1, n: 5, gem: 100 },
+];
+const ACH = [
+  { id: 'a1', t: 'Diệt 100 yêu thú', f: s => s.cnt.kills, n: 100, gem: 10 }, { id: 'a2', t: 'Diệt 1.000 yêu thú', f: s => s.cnt.kills, n: 1000, gem: 30 },
+  { id: 'a3', t: 'Luyện hóa 50 pháp bảo', f: s => s.cnt.smelt, n: 50, gem: 20 }, { id: 'a4', t: 'Mở rương 20 lần', f: s => s.cnt.gacha, n: 20, gem: 30 },
+  { id: 'a5', t: 'Hoàn thành 10 bí cảnh', f: s => s.cnt.dung, n: 10, gem: 30 },
+];
+const CHEST_AT = [60, 120, 200, 300];
+
+// ---------- helpers ----------
+const tune = new Proxy({}, { get: (_, k) => (CONFIG[k] ? CONFIG[k].value : undefined) });
+function fmt(n) {
+  n = Math.floor(n); if (n < 1000) return String(n);
+  const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx']; let i = -1, v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + u[i];
+}
+const f1 = n => (Math.round(n * 10) / 10).toString();
+const pick = a => a[Math.floor(rng() * a.length)];
+const today = () => new Date().toISOString().slice(0, 10);
+let state = null;
+
+function newState() {
+  return {
+    v: 1, name: 'Vô Danh Đạo Nhân', t: 0, ld: 0, gem: 60, tokB: 3, tokR: 1, tokBt: 0, tokRt: 0, freeT: 0,
+    realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false,
+    up: { atk: 0, def: 0, mind: 0, hp: 0 }, upMode: 1, bag: [], bagCap: tune.bagStart, eq: [{}, {}], setIdx: 0, autoSmelt: false,
+    cards: { s0: { lv: 1, sh: 0 } }, beast: null, skin: 's0', dung: { bossLv: 1 }, nid: 1,
+    cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0 },
+    dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
+    freebie: false, mail: { welcome: false }, seen: {},
+    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
+  };
+}
+let statsDirty = true, statsCache = null;
+function dirtyStats() { statsDirty = true; }
+function stats() {
+  if (!statsDirty && statsCache) return statsCache;
+  const S = state, F = {}, A = {}, add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  const set = S.eq[S.setIdx] || {};
+  for (const sl in set) { const it = set[sl]; if (!it) continue; add(F, it.main.k, it.main.v); it.subs.forEach(s => add(F, s.k, s.v)); }
+  for (const c of CARDS) {
+    const cs = S.cards[c.id]; if (!cs || cs.lv < 1) continue;
+    if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
+    for (const k in c.fx) add(A, k, c.fx[k] * cs.lv);
+  }
+  const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt), buff = S.buff > 0 ? tune.buffMul : 1;
+  const lin = n => (1 + tune.upAtkLin * n) * Math.pow(tune.upGrowth, n);
+  const st = {
+    atk: (tune.baseAtk + (F.atk || 0)) * lin(S.up.atk) * (1 + (A.atkP || 0) / 100) * rm * buff,
+    def: (tune.baseDef + (F.def || 0)) * lin(S.up.def) * (1 + (A.defP || 0) / 100) * rm,
+    hp: (tune.baseHp + (F.hp || 0)) * lin(S.up.hp) * (1 + (A.hpP || 0) / 100) * rm,
+    dodge: Math.min(60, tune.baseDodge + (F.dodge || 0) + (A.dodge || 0) + S.up.def * 0.15),
+    spd: Math.min(3, tune.baseSpd * (1 + ((F.spd || 0) + (A.spd || 0)) / 100)),
+    crit: Math.min(80, tune.baseCrit + (F.crit || 0) + (A.crit || 0) + S.up.mind * 0.1),
+    critDmg: tune.baseCritDmg + (F.critDmg || 0) + (A.critDmg || 0), ls: (F.ls || 0) + (A.ls || 0),
+    skill: (tune.skillMul + (A.skill || 0) / 100) * (1 + S.up.mind * tune.mindSkill), eAtk: {}, eRes: {},
+  };
+  ELEMS.forEach(e => {
+    st.eAtk[e] = (F[e + 'Atk'] || 0) + (A[e + 'Atk'] || 0) + S.up.mind * tune.mindElem;
+    st.eRes[e] = Math.min(80, (F[e + 'Res'] || 0) + (A[e + 'Res'] || 0) + S.up.def * 0.1);
+  });
+  statsCache = st; statsDirty = false; return st;
+}
+const upCost = k => Math.ceil(tune.upCostBase * UPS.find(u => u.k === k).m * Math.pow(tune.upCostG, state.up[k]));
+const expNeed = () => Math.round(tune.expNeedBase * Math.pow(tune.expNeedG, state.realm * 9 + state.tier - 1));
+const maxRealm = () => state.realm >= 4 && state.tier >= 9;
+const realmLabel = () => REALMS[state.realm] + ' (T' + state.tier + ')';
+function rewardAt(f, boss) { return tune.rewardBase * Math.pow(tune.rewardG, f - 1) * (boss ? tune.bossReward : 1); }
+
+// ---------- items ----------
+function rollRar(boost) {
+  const w = [60, 28 + boost * 4, 9 + boost * 3, 2.5 + boost * 1.5, 0.5 + boost * 0.5]; let r = rng() * w.reduce((a, b) => a + b), i = 0;
+  while (i < 4 && r >= w[i]) { r -= w[i]; i++; } return i;
+}
+function genItem(ilvl, boost, forceRar) {
+  const sl = pick(SLOTS), rar = forceRar != null ? forceRar : rollRar(boost || 0);
+  let k = sl.k, v;
+  if (k === 'elem') k = pick(ELEMS) + 'Atk';
+  v = sl.base * RMUL[rar] * (0.9 + rng() * 0.2) * (sl.flat ? Math.pow(tune.itemG, ilvl - 1) : 1);
+  const subs = [], pool = SUBS.filter(s => s[0] !== k);
+  for (let i = 0; i < rar && pool.length; i++) { const p = pool.splice(Math.floor(rng() * pool.length), 1)[0]; subs.push({ k: p[0], v: Math.round((p[1] + rng() * (p[2] - p[1])) * (1 + rar * 0.25) * 10) / 10 }); }
+  if (!FLATK[k]) v = Math.round(v * 10) / 10; else v = Math.round(v);
+  const it = { id: state.nid++, slot: sl.id, rar, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs };
+  it.power = itemPower(it); return it;
+}
+const itemPower = it => it.main.v * (1 + 0.12 * it.subs.length);
+const equipped = slot => state.eq[state.setIdx][slot] || null;
+const isBetter = it => { const e = equipped(it.slot); return !e || it.power > e.power; };
+const smeltValue = it => Math.ceil(tune.smeltBase * Math.pow(1.14, it.ilvl - 1) * (it.rar + 1));
+function addItem(it) {
+  const S = state;
+  if (!equipped(it.slot)) { S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); toast('Tự trang bị ' + it.name); return; }
+  if (S.opt.autoSmelt && !isBetter(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
+  if (S.bag.length >= S.bagCap) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); return; }
+  S.bag.push(it);
+}
+function equipItem(id) {
+  const S = state, i = S.bag.findIndex(x => x.id === id); if (i < 0) return;
+  const it = S.bag[i], old = S.eq[S.setIdx][it.slot]; S.bag.splice(i, 1); if (old) S.bag.push(old);
+  S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); sfx('ok');
+}
+function unequip(slot) {
+  const S = state, it = S.eq[S.setIdx][slot]; if (!it) return false;
+  if (S.bag.length >= S.bagCap) { toast('Túi đã đầy'); return false; }
+  delete S.eq[S.setIdx][slot]; S.bag.push(it); dirtyStats(); return true;
+}
+function smeltItem(id) {
+  const S = state, i = S.bag.findIndex(x => x.id === id); if (i < 0) return;
+  S.ld += smeltValue(S.bag[i]); S.bag.splice(i, 1); S.cnt.smelt++; S.dcnt.smelt++; sfx('ok');
+}
+function smeltAll() {
+  const S = state; let n = 0, v = 0;
+  S.bag = S.bag.filter(it => { if (isBetter(it)) return true; v += smeltValue(it); n++; return false; });
+  S.ld += v; S.cnt.smelt += n; S.dcnt.smelt += n; toast(n ? 'Luyện hóa ' + n + ' món: +' + fmt(v) + ' Linh Dịch' : 'Không có món thừa'); if (n) sfx('ok');
+}
+
+// ---------- cards ----------
+function gainCard(id, n) {
+  const cs = state.cards[id] || (state.cards[id] = { lv: 0, sh: 0 });
+  for (let i = 0; i < (n || 1); i++) { if (cs.lv === 0) cs.lv = 1; else cs.sh++; }
+  dirtyStats();
+}
+function upgradeCard(id) {
+  const cs = state.cards[id]; if (!cs || cs.lv < 1 || cs.lv >= 10) return;
+  if (cs.sh < cs.lv + 1) { toast('Chưa đủ mảnh'); return; }
+  cs.sh -= cs.lv + 1; cs.lv++; dirtyStats(); sfx('ok');
+}
+const unlockedCards = cat => CARDS.filter(c => (!cat || c.cat === cat) && c.realm <= state.realm && !c.free);
+
+// ---------- progression helpers ----------
+function upgrade(k) {
+  const S = state; let n = 0, lim = S.upMode === 0 ? 999 : S.upMode;
+  while (n < lim && S.ld >= upCost(k)) { S.ld -= upCost(k); S.up[k]++; n++; }
+  if (n) { S.cnt.ups += n; S.dcnt.ups += n; dirtyStats(); sfx('up'); }
+}
+function addTu(n) { state.tu = Math.min(CHEST_AT[3], state.tu + n); }
+function checkDay() {
+  const S = state, d = today(); if (S.day === d) return;
+  S.day = d; S.dcnt = { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0 }; S.dclaim = {}; S.tu = 0; S.chest = []; S.freebie = false;
+  S.tokB = Math.max(S.tokB, 3); S.tokR = Math.max(S.tokR, 1);
+}
+function questState() { // anything claimable? (red dot)
+  const S = state; let n = 0;
+  DAILY.forEach(q => { if (!S.dclaim[q.id] && S.dcnt[q.c] >= q.n) n++; });
+  const p = PATH.find(q => !S.pclaim[q.id]); if (p && p.f(S) >= p.n) n++;
+  ACH.forEach(q => { if (!S.aclaim[q.id] && q.f(S) >= q.n) n++; });
+  CHEST_AT.forEach((t, i) => { if (S.tu >= t && !S.chest.includes(i)) n++; });
+  return n;
+}
+
+// ---------- battle ----------
+const HX = 30, EX = 88, HY = 86;
+function newBattle() {
+  return { mode: 'main', phase: 'walk', pt: 0, time: 0, scroll: 0, hero: { hp: stats().hp, atkT: 0, hits: 0, dash: 0, flash: 0, dead: 0 }, en: null,
+    wave: 0, need: 1, slashes: [], parts: [], dmgs: [], drops: [], pet: { t: 0, a: 0 }, flash: 0, shake: 0, petFx: 0, ripple: 0, next: null };
+}
+function floorNeed() { return state.floor % tune.bossEvery === 0 ? 1 : tune.killsPerFloor; }
+function spawn() {
+  const S = state, B = S.b; let tpl, f = S.floor, hpm = 1, atkm = 1;
+  if (B.mode === 'main') { tpl = S.floor % tune.bossEvery === 0 ? BOSS : MOBS[(S.floor - 1 + S.fk) % 4]; }
+  else if (B.mode === 'trial') { tpl = MOBS[(B.wave + S.floor) % 4]; hpm = 0.9; }
+  else if (B.mode === 'boss') { tpl = BOSS; f = S.floor + (S.dung.bossLv - 1) * tune.trialStep + 3; }
+  else { tpl = KIEP; f = S.floor + 5; hpm = tune.kiepHp / tune.bossHp; atkm = tune.kiepAtk / tune.bossAtk; }
+  const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
+  const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
+  B.en = { kind: tpl.kind, name: tpl.name, elem: tpl.elem, boss, hp, max: hp, atk: tune.eAtk * Math.pow(tune.eAtkG, f - 1) * (boss ? tune.bossAtk : 1) * atkm,
+    int: boss ? tune.bossInt : tune.eInt, x: 150, y: ex.fy, atkT: 0, flash: 0, f };
+  S.seen[tpl.kind] = 1; B.phase = 'walk'; B.next = tpl.elem;
+}
+function peekElem() { // element of the next enemy, for the HUD icon
+  const B = state.b; if (B.en) return B.en.elem;
+  const S = state; if (B.mode === 'main') return S.floor % tune.bossEvery === 0 ? BOSS.elem : MOBS[(S.floor - 1 + S.fk) % 4].elem;
+  return B.mode === 'boss' ? BOSS.elem : B.mode === 'kiep' ? KIEP.elem : MOBS[(B.wave + S.floor) % 4].elem;
+}
+function dmgText(x, y, s, col, big) { if (state.opt.fx) state.b.dmgs.push({ x, y, s, col, t: 0, big }); }
+function burst(x, y, n, cols, sp) {
+  if (!state.opt.fx) return; const B = state.b;
+  for (let i = 0; i < n; i++) { const a = rng() * 6.28, v = (0.3 + rng()) * (sp || 30); B.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, life: 0.5 + rng() * 0.5, max: 1, s: rng() < 0.4 ? 3 : 2, col: pick(cols) }); }
+}
+function heroAttack(st) {
+  const S = state, B = S.b, h = B.hero, e = B.en; h.hits++; h.dash = 0.001;
+  let d = st.atk * (0.9 + rng() * 0.2); const crit = rng() * 100 < st.crit; if (crit) d *= st.critDmg / 100;
+  const skill = h.hits % tune.skillEvery === 0, ce = COUNTER[e.elem];
+  if (skill) d *= st.skill * (1 + st.eAtk[ce] / 100);
+  e.hp -= d; e.flash = 0.12;
+  B.slashes.push({ x: EX - 6, y: HY - 14, t: 0, dur: skill ? 0.36 : 0.26, col: skill ? ECOL[ce] : (crit ? '#ffe14d' : '#7fe9ff'), big: skill });
+  dmgText(EX + (rng() * 8 - 4), HY - 36, (skill ? '' : '') + fmt(d) + (crit ? '!' : ''), crit || skill ? '#ffb02e' : '#ffe14d', skill || crit);
+  if (st.ls > 0) h.hp = Math.min(st.hp, h.hp + d * st.ls / 100);
+  sfx(skill ? 'skill' : 'hit'); if (skill) B.shake = 0.25;
+}
+function enemyAttack(st) {
+  const B = state.b, h = B.hero, e = B.en; e.atkT = 0;
+  if (rng() * 100 < st.dodge) { dmgText(HX, HY - 40, 'Né', '#9be7ff'); return; }
+  const d = e.atk * (0.9 + rng() * 0.2) * (1 - st.def / (st.def + 3 * e.atk)) * (1 - st.eRes[e.elem] / 100);
+  h.hp -= d; h.flash = 0.15; dmgText(HX, HY - 40, '-' + fmt(d), '#ff6a5a'); sfx('hurt');
+}
+function killEnemy() {
+  const S = state, B = S.b, e = B.en, st = stats(); B.en = null; B.pt = 0; B.phase = 'walk';
+  burst(EX, e.y - 10, 22, ['#cfcfd8', '#9a9ab0', '#e8e8f0', ECOL[e.elem]], 40); sfx('kill');
+  S.cnt.kills++; S.dcnt.kills++; B.hero.hp = Math.min(st.hp, B.hero.hp + st.hp * tune.healKill);
+  let ld = 0;
+  if (B.mode === 'main') {
+    ld = rewardAt(e.f, e.boss); S.exp += tune.expKill + S.floor * tune.expFloorK + (e.boss ? 4 : 0);
+    if (rng() < (e.boss ? 1 : tune.dropChance)) addItem(genItem(S.floor, (e.boss ? 3 : 0) + S.floor / 40));
+    S.fk++;
+    if (S.fk >= floorNeed()) {
+      S.fk = 0; S.cnt.floors++; S.dcnt.floors++; addTu(0);
+      if (S.farmN > 0) S.farmN--;
+      if (!S.hold && S.farmN <= 0) { S.floor++; if (S.floor > S.best) S.best = S.floor; }
+      toast(e.boss ? 'Diệt Yêu Vương! Tầng ' + S.floor : 'Vượt ải: tầng ' + S.floor);
+    }
+  } else if (B.mode === 'trial') {
+    ld = rewardAt(S.floor, 0) * tune.trialMul; B.wave++;
+    if (B.wave >= tune.trialWaves) { S.cnt.dung++; S.dcnt.dung++; S.gem += 2; toast('Thí Luyện Đài hoàn thành +2 Tiên Thạch'); endMode(); }
+  } else if (B.mode === 'boss') {
+    ld = rewardAt(e.f, 1) * 3; const g = 8 + 3 * S.dung.bossLv; S.gem += g; S.dung.bossLv++; S.cnt.dung++; S.dcnt.dung++;
+    const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
+    toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
+  } else if (B.mode === 'kiep') {
+    S.realm++; S.tier = 1; S.exp = 0; S.cnt.tierUps++; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '!'); sfx('break');
+    if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
+  }
+  if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
+  else S.ld += ld;
+}
+function startMode(m) {
+  const S = state; S.b.mode = m; S.b.wave = 0; S.b.en = null; S.b.phase = 'walk'; S.b.pt = 0; S.b.hero.hp = stats().hp; S.b.hero.dead = 0;
+}
+function endMode() { const B = state.b; B.mode = 'main'; B.en = null; B.phase = 'walk'; B.pt = 0; B.hero.hp = Math.max(B.hero.hp, stats().hp * 0.5); }
+function failMode() { toast('Thất bại, quay về tu luyện'); endMode(); }
+function enter(m) {
+  const S = state, B = S.b; if (B.mode !== 'main') { toast('Đang trong bí cảnh'); return; }
+  if (m === 'trial') { if (S.tokB < 1) return toast('Hết Lệnh Bài Xanh'); S.tokB--; }
+  if (m === 'boss') { if (S.tokR < 1) return toast('Hết Lệnh Bài Đỏ'); S.tokR--; }
+  startMode(m); toast(m === 'trial' ? 'Vào Thí Luyện Đài' : 'Thử thách Yêu Vương!'); ui.popup = null;
+}
+function breakthrough() {
+  const S = state; if (S.exp < expNeed() || maxRealm() || S.b.mode !== 'main') return;
+  if (S.tier < 9) { S.tier++; S.exp = 0; S.cnt.tierUps++; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel()); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
+  else { startMode('kiep'); toast('Thiên Kiếp giáng xuống!'); }
+}
+function die() {
+  const S = state, B = S.b; B.phase = 'dead'; B.pt = 0; B.hero.hp = 0; sfx('die');
+  if (B.mode === 'main') { S.farmN = tune.farmClears; S.fk = 0; if (S.floor > 1) S.floor--; toast('Bại trận, lùi về tầng ' + S.floor); }
+  else failMode0 = true;
+}
+let failMode0 = false;
+
+function simStep(dt) {
+  const S = state, B = S.b, h = B.hero, st = stats(); B.time += dt; S.t += dt;
+  B.scroll += (B.phase === 'walk' ? 70 : 14) * dt; if (B.flash > 0) B.flash -= dt; if (B.shake > 0) B.shake -= dt;
+  if (S.buff > 0) { S.buff -= dt; if (S.buff <= 0) dirtyStats(); }
+  if (h.hp > st.hp) h.hp = st.hp;
+  // tokens + free gem timers
+  S.tokBt += dt; if (S.tokBt >= tune.tokBSec) { S.tokBt = 0; if (S.tokB < tune.tokBMax) S.tokB++; }
+  S.tokRt += dt; if (S.tokRt >= tune.tokRSec) { S.tokRt = 0; if (S.tokR < tune.tokRMax) S.tokR++; }
+  S.freeT += dt;
+  // effects
+  B.slashes = B.slashes.filter(f => (f.t += dt) < f.dur);
+  B.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 12 * dt; p.life -= dt; }); B.parts = B.parts.filter(p => p.life > 0);
+  B.dmgs.forEach(d => { d.t += dt; }); B.dmgs = B.dmgs.filter(d => d.t < 0.9);
+  const tx = 20, ty = 290;
+  B.drops.forEach(d => { d.t += dt; if (d.t < 0.35) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; } else { const k = Math.min(1, (d.t - 0.35) * 3.2); d.x += (tx - d.x) * k * 0.25 + (tx - d.x) * 0.02; d.y += (ty - d.y) * k * 0.25 + (ty - d.y) * 0.02; if (Math.abs(d.x - tx) + Math.abs(d.y - ty) < 14 || d.t > 2) d.done = 1; } });
+  B.drops.forEach(d => { if (d.done) { S.ld += d.amt; S.rateAcc += d.amt; B.ripple = 0.25; } }); B.drops = B.drops.filter(d => !d.done); if (B.ripple > 0) B.ripple -= dt;
+  S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.rateAcc = 0; S.rateT = 0; }
+  if (h.dash > 0) { h.dash += dt; if (h.dash > 0.28) h.dash = 0; } if (h.flash > 0) h.flash -= dt;
+  if (B.en && B.en.flash > 0) B.en.flash -= dt;
+  if (B.phase === 'dead') {
+    B.pt += dt; if (B.pt > 1.8) { h.hp = st.hp; B.phase = 'walk'; B.pt = 0; B.en = null; if (failMode0) { failMode0 = false; failMode(); } }
+    return;
+  }
+  if (B.phase === 'walk') {
+    B.pt += dt; h.hp = Math.min(st.hp, h.hp + st.hp * tune.regenWalk * dt);
+    if (!B.en && B.pt > 0.5) spawn();
+    if (B.en) { B.en.x -= 75 * dt; if (B.en.x <= EX) { B.en.x = EX; B.phase = 'fight'; h.atkT = 0.2; B.en.atkT = 0; } }
+    return;
+  }
+  const e = B.en; h.atkT += dt; e.atkT += dt;
+  if (h.atkT >= 1 / st.spd) { h.atkT = 0; heroAttack(st); }
+  if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) {
+    B.pet.t += dt; if (B.pet.t >= tune.petInt) { B.pet.t = 0; B.petFx = 0.3; const d = st.atk * (0.5 + 0.08 * S.cards[S.beast].lv) * (1 + st.eAtk[COUNTER[e.elem]] / 100);
+      e.hp -= d; e.flash = 0.1; dmgText(EX + 8, HY - 44, fmt(d), '#9bffb0'); B.slashes.push({ x: EX - 4, y: HY - 22, t: 0, dur: 0.3, col: '#9bffb0', big: false }); }
+  }
+  if (B.petFx > 0) B.petFx -= dt;
+  if (e.hp <= 0) { killEnemy(); return; }
+  if (e.atkT >= e.int) enemyAttack(st);
+  if (h.hp <= 0) die();
+}
+
+// ---------- save / load ----------
+function save() {
+  if (!state) return; state.lastSave = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state, (k, v) => (k === 'b' ? undefined : v))); } catch (e) { /* storage full or blocked */ }
+}
+function load() {
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
+  if (!raw) return null;
+  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; return Object.assign(newState(), s); } catch (e) { return null; }
+}
+function offlineGain(s) {
+  const dt = Math.min((Date.now() - s.lastSave) / 1000, tune.offlineCapH * 3600); if (dt < 60) return 0;
+  s.tokBt += dt; s.tokRt += dt;
+  s.tokB = Math.min(tune.tokBMax, s.tokB + Math.floor(s.tokBt / tune.tokBSec)); s.tokBt %= tune.tokBSec;
+  s.tokR = Math.min(tune.tokRMax, s.tokR + Math.floor(s.tokRt / tune.tokRSec)); s.tokRt %= tune.tokRSec;
+  const rate = s.rate > 0 ? s.rate : rewardAt(s.floor, 0) / 4;
+  const g = Math.floor(dt * rate * tune.offlineEff); s.ld += g; s.offline = { sec: dt, ld: g }; return g;
+}
+function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }

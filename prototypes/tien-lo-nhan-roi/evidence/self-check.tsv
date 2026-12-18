@@ -1,0 +1,82 @@
+time	2026-12-18 18:48:45
+keep	lines	0	pinned	0
+briefword	2D	shown	evidence/play.png
+briefword	Pixel-Art	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: pixel-art 2D sáng ở chiến đấu, UI nâu gỗ viền vàng; mọi hình vẽ bằng code, không emoji.	
+checklist	L2	unlisted	-	References: Idle RPG di động (bố cục chia đôi dọc).	
+checklist	L3	unlisted	-	View: 2D · Camera: tĩnh, nền cuộn ngang.	
+checklist	F1	unlisted	-	Chiến đấu tự động, VFX, x2, ngũ hành	
+checklist	F2	unlisted	-	HUD cảnh giới, tầng, thanh tiến trình, Linh Dịch, Tiên Thạch	
+checklist	F3	unlisted	-	6 tab chức năng	
+checklist	F4	unlisted	-	Popup Tình trạng và Menu	
+checklist	F5	unlisted	-	Tự lưu LocalStorage, thu nhập offline	
+checklist	S1	unlisted	-	chiến đấu auto · in the slice	
+checklist	S2	unlisted	-	nâng cấp căn cốt · in the slice	
+checklist	S3	unlisted	-	cảnh giới/đột phá · in the slice	
+checklist	S4	unlisted	-	túi + trang bị + luyện hóa · in the slice	
+checklist	S5	unlisted	-	nhiệm vụ Tiên Lộ · thin stand-in	
+checklist	S6	unlisted	-	thẻ Tâm Pháp/Linh Thú · thin stand-in	
+checklist	S7	unlisted	-	cửa hàng + gacha · thin stand-in	
+checklist	S8	unlisted	-	hầm ngục · thin stand-in	
+checklist	S9	unlisted	-	Menu/Cài đặt · thin stand-in	
+checklist	M1	unlisted	-	Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây mua nâng cấp Kiếm Ý đầu tiên.	
+checklist	C1	unlisted	-	Boss tầng 5 buộc phải nâng căn cốt.	
+checklist	C2	unlisted	-	Thua thì lùi một tầng.	
+checklist	C3	unlisted	-	Đột phá cảnh giới nhân sức mạnh.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+saved	play	301	localstorage	tienlo.save.v1
+digits	log	bold 9px sans-serif	tabular	0
+digits	log	bold 17px sans-serif	tabular	0
+digits	log	bold 13px sans-serif	tabular	0
+measure	step-time	play	0.019	1.200	522
+lane	play	stop	8.7	194
+uncaught	play	0
+text	play	canvas	735,156,814,166	15.2	21.00	inside	Phong Lang Yêu
+text	play	canvas	530,156,547,165	15.2	21.00	inside	100
+text	play	canvas	726,128,747,143	27.0	1.28	inside	28
+text	play	html	479,15,562,28	15.0	9.43	inside	Luyện Khí (T1)
+text	play	html	635,9,644,27	15.0	9.43	inside	1
+text	play	html	778,11,795,28	15.0	6.36	inside	x2
+text	play	html	475,286,539,302	15.0	8.48	inside	Tình trạng
+text	play	html	471,318,488,335	15.0	18.93	inside	18
+text	play	html	791,286,826,302	15.0	8.48	inside	Menu
+text	play	html	763,318,781,335	15.0	18.93	inside	60
+text	play	html	444,359,564,376	15.0	5.39	inside	Tu Luyện Căn Cốt
+text	play	html	715,361,729,375	15.0	9.43	inside	x1
+text	play	html	750,361,771,375	15.0	12.09	inside	x10
+text	play	html	793,361,826,375	15.0	12.09	inside	Tối đa
+text	play	html	494,388,545,405	15.0	15.68	inside	Kiếm Ý
+text	play	html	545,392,602,404	15.0	9.09	inside	/ Sức Mạnh
+text	play	html	494,405,570,417	15.0	11.27	inside	Tăng Công Kích
+text	play	html	494,418,569,431	15.0	15.55	inside	Công Kích 14
+text	play	html	703,402,731,419	15.0	18.84	inside	Lv.0
+text	play	html	788,402,806,419	15.0	9.43	inside	10
+text	play	html	494,447,569,464	15.0	15.68	inside	Thân Pháp
+text	play	html	569,451,614,463	15.0	9.09	inside	/ Lanh Lẹ
+text	play	html	494,464,626,476	15.0	11.27	inside	Tăng Phòng Thủ & Né tránh
+text	play	html	494,477,611,490	15.0	15.55	inside	Phòng Thủ 3 · Né 3%
+text	play	html	703,461,731,478	15.0	18.84	inside	Lv.0
+text	play	html	788,461,806,478	15.0	9.43	inside	12
+text	play	html	494,507,570,523	15.0	15.68	inside	Thần Thức
+text	play	html	570,510,610,522	15.0	9.09	inside	/ Trí Lực
+text	play	html	494,523,681,536	15.0	11.27	inside	Tăng sát thương công pháp & ngũ hành
+text	play	html	494,536,674,549	15.0	15.55	inside	Công pháp x2.2 · Ngũ hành +0%
+text	play	html	703,520,731,537	15.0	18.84	inside	Lv.0
+text	play	html	788,520,806,537	15.0	9.43	inside	13
+text	play	html	494,566,568,583	15.0	15.68	inside	Thể Phách
+text	play	html	568,569,615,582	15.0	9.09	inside	/ Thể Lực
+text	play	html	494,582,594,595	15.0	11.27	inside	Tăng Khí huyết tối đa
+text	play	html	494,595,572,609	15.0	15.55	inside	Khí huyết 100
+text	play	html	703,580,731,597	15.0	18.84	inside	Lv.0
+text	play	html	793,580,801,597	15.0	9.43	inside	9
+text	play	html	465,695,480,708	15.0	6.91	inside	Túi
+text	play	html	529,695,549,708	15.0	9.43	inside	Cấp
+text	play	html	596,695,616,708	15.0	6.91	inside	Thẻ
+text	play	html	647,695,698,708	15.0	6.91	inside	Hầm ngục
+text	play	html	716,695,764,708	15.0	6.91	inside	Nhiệm vụ
+text	play	html	782,695,831,708	15.0	6.91	inside	Cửa hàng
+screen	play	drawn
+shot	play	prototypes/tien-lo-nhan-roi/evidence/play.png
+responds	same	184

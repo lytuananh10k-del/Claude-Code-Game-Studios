@@ -1,0 +1,123 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-18 18:48:45"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: pixel-art 2D sáng ở chiến đấu, UI nâu gỗ viền vàng; mọi hình vẽ bằng code, không emoji."
+  - id: L2
+    result: pass
+    evidence: "art.js:4"
+    item: "References: Idle RPG di động (bố cục chia đôi dọc)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D · Camera: tĩnh, nền cuộn ngang."
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Chiến đấu tự động, VFX, x2, ngũ hành"
+  - id: F2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "HUD cảnh giới, tầng, thanh tiến trình, Linh Dịch, Tiên Thạch"
+  - id: F3
+    result: pass
+    evidence: "evidence/t_bag.png"
+    item: "6 tab chức năng"
+  - id: F4
+    result: pass
+    evidence: "evidence/t_status.png"
+    item: "Popup Tình trạng và Menu"
+  - id: F5
+    result: pass
+    evidence: "game.js:359"
+    item: "Tự lưu LocalStorage, thu nhập offline"
+  - id: S1
+    result: pass
+    evidence: "evidence/t_long.png"
+    item: "chiến đấu auto · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/t_a.png"
+    item: "nâng cấp căn cốt · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/t_long.png"
+    item: "cảnh giới/đột phá · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/t_status.png"
+    item: "túi + trang bị + luyện hóa · in the slice"
+  - id: S5
+    result: pass
+    evidence: "evidence/t_quest.png"
+    item: "nhiệm vụ Tiên Lộ · thin stand-in"
+  - id: S6
+    result: pass
+    evidence: "evidence/t_card.png"
+    item: "thẻ Tâm Pháp/Linh Thú · thin stand-in"
+  - id: S7
+    result: pass
+    evidence: "evidence/t_shop.png"
+    item: "cửa hàng + gacha · thin stand-in"
+  - id: S8
+    result: pass
+    evidence: "evidence/t_dung.png"
+    item: "hầm ngục · thin stand-in"
+  - id: S9
+    result: pass
+    evidence: "evidence/t_menu.png"
+    item: "Menu/Cài đặt · thin stand-in"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây mua nâng cấp Kiếm Ý đầu tiên."
+  - id: C1
+    result: pass
+    evidence: "game.js:226"
+    item: "Boss tầng 5 buộc phải nâng căn cốt."
+  - id: C2
+    result: pass
+    evidence: "game.js:310"
+    item: "Thua thì lùi một tầng."
+  - id: C3
+    result: pass
+    evidence: "game.js:104"
+    item: "Đột phá cảnh giới nhân sức mạnh."
+measures:
+  - id: step-time
+    value: 1.200
+    unit: ms
+    by: browser
+    detail: "mean 0.019 ms, slowest 1.200 ms, 522 steps"
