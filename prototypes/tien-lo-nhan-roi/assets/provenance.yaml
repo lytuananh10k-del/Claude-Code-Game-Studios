@@ -9,3 +9,15 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced; leave the line out otherwise
+
+- path: assets/hero.png
+  origin: you
+  tool: "sprite sheet supplied by the person (panda hero, idle row and run row), cut to 16 frames of 115x200 by a one-off script"
+  date: 2026-12-18
+  ships: true
+
+- path: hero-data.js
+  origin: code
+  tool: "base64 copy of assets/hero.png, made by a one-off script, so the page works from file://"
+  date: 2026-12-18
+  ships: true

@@ -273,7 +273,7 @@ function drawFigures(t) { // the figures scene: every enemy kind, unit and compa
   cells.forEach(([kind, id], i) => {
     const cx = 20 + (i % 3) * 40, cy = (Math.floor(i / 3)) * 53;
     R(cx - 19, cy + 2, 38, 48, 'rgba(0,0,0,0.28)');
-    if (kind === 'hero') drawHero(cx, cy + 42, t, id);
+    if (kind === 'hero') { /* the panda is drawn at full resolution by index.html */ }
     else if (kind === 'e') ENEMY_ART[id].draw(cx, cy + (id === 'bat' ? 44 : id === 'cloud' ? 46 : 42), t);
     else PET_ART[id](cx, cy + 26, t);
   });

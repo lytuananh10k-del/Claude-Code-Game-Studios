@@ -3,7 +3,7 @@
 ## In your words
 Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (Tiên Hiệp / Đô Thị Tu Tiên) màn hình dọc tỷ lệ 9:16 hoàn chỉnh, có thể chơi được ngay: nửa trên (48%) khu vực chiến đấu cuộn ngang, nửa dưới (52%) bảng điều khiển 6 tab (Túi, Cấp, Thẻ, Hầm ngục, Nhiệm vụ, Cửa Hàng); popup Tình trạng và Menu; cảnh giới Luyện Khí → Trúc Cơ → Kim Đan → Nguyên Anh → Hóa Thần; Linh Dịch và Tiên Thạch; nút x2; ngũ hành; sprite vẽ bằng code; tự lưu LocalStorage. (Bản đầy đủ nằm trong tin nhắn gốc của người dùng.)
 
-**Pitch:** Idle RPG pixel-art dọc 9:16: kiếm tu ngự phi kiếm tự động trảm yêu, đổi Linh Dịch lấy căn cốt, đột phá từ Luyện Khí lên Hóa Thần.
+**Pitch:** Idle RPG pixel-art dọc 9:16: gấu trúc tu tiên tự động trảm yêu, đổi Linh Dịch lấy căn cốt, đột phá từ Luyện Khí lên Hóa Thần.
 
 **Genre:** idle-incremental × auto-battle RPG
 
