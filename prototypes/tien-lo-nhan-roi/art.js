@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Pixel art drawn entirely in code: battle background, hero, enemies, companions, VFX, icons.
 'use strict';
-const LW = 120, LH = 102, PXS = 3;                 // battle buffer (x3 = 360 x 306)
+const LW = 120, DY = 40, LH = 102 + DY, PXS = 3;   // battle buffer (x3 = 360 x 426); DY: extra sky height above the floor
 const off = document.createElement('canvas'); off.width = LW; off.height = 214;
 const tmp = document.createElement('canvas'); tmp.width = LW; tmp.height = 214;
 const og = off.getContext('2d'), tg = tmp.getContext('2d');
@@ -25,20 +25,23 @@ function island(x, y, v) {
 }
 function drawBg(scroll, t) {
   G = og;
-  for (let y = 9; y < 71; y += 4) R(0, y, LW, 4, lerpC('#5db8f5', '#e2f5ff', (y - 9) / 62));
+  for (let y = 9; y < 71 + DY; y += 4) R(0, y, LW, 4, lerpC('#5db8f5', '#e2f5ff', (y - 9) / (62 + DY)));
   R(86, 18, 10, 10, '#fff6c8'); R(88, 16, 6, 14, '#fff6c8'); R(84, 20, 14, 6, '#fff6c8');
   const W2 = LW + 40;
-  [[10, 16, 1, 5], [70, 30, 1, 5], [40, 48, 1, 4]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 20, y, s, '#ffffff'));
-  [[20, 38, 1], [78, 50, 0]].forEach(([x, y, v]) => island(mod(x - scroll * 0.1, W2) - 22, y + Math.round(Math.sin(t * 1.2 + x) * 1.5), v));
-  [[0, 56, 2, 9], [55, 22, 2, 9], [95, 58, 2, 9]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 24, y, s, '#f4fbff'));
-  G.globalAlpha = 0.16; for (let k = 0; k < 4; k++) for (let i = 0; i < 40; i++) R(14 + k * 28 + i * 0.6, 12 + i, 5, 1, '#fff'); G.globalAlpha = 1;
+  [[10, 16, 1, 5], [70, 30, 1, 5], [40, 48, 1, 4], [95, 74, 1, 6], [20, 96, 1, 4]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 20, y, s, '#ffffff'));
+  [[20, 38, 1], [78, 50, 0], [48, 82, 0], [4, 100, 1]].forEach(([x, y, v]) => island(mod(x - scroll * 0.1, W2) - 22, y + Math.round(Math.sin(t * 1.2 + x) * 1.5), v));
+  [[0, 56, 2, 9], [55, 22, 2, 9], [95, 58, 2, 9], [30, 100, 2, 9]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 24, y, s, '#f4fbff'));
+  G.globalAlpha = 0.16; for (let k = 0; k < 4; k++) for (let i = 0; i < 40 + DY; i++) R(14 + k * 28 + i * 0.6, 12 + i, 5, 1, '#fff'); G.globalAlpha = 1;
   R(0, 0, LW, 9, '#3a2210'); R(0, 8, LW, 1, '#d4a017'); R(0, 0, LW, 1, '#5a3718');
-  R(0, 9, 3, 62, '#3a2210'); R(LW - 3, 9, 3, 62, '#3a2210'); R(3, 9, 1, 62, '#d4a017'); R(LW - 4, 9, 1, 62, '#d4a017');
-  R(59, 9, 2, 62, '#4a2c17'); R(58, 9, 1, 62, '#d4a017'); R(61, 9, 1, 62, '#d4a017');
+  R(0, 9, 3, 62 + DY, '#3a2210'); R(LW - 3, 9, 3, 62 + DY, '#3a2210'); R(3, 9, 1, 62 + DY, '#d4a017'); R(LW - 4, 9, 1, 62 + DY, '#d4a017');
+  R(59, 9, 2, 62 + DY, '#4a2c17'); R(58, 9, 1, 62 + DY, '#d4a017'); R(61, 9, 1, 62 + DY, '#d4a017');
+  G.save(); G.translate(0, DY);
   R(0, 70, LW, 3, '#4a2c17'); R(0, 70, LW, 1, '#d4a017');
   [14, 104].forEach((x, i) => {
+    G.save(); G.translate(0, -DY);
     const sw = Math.round(Math.sin(t * 1.4 + i) * 1); R(x + 3, 9, 1, 5, '#3a2210');
     R(x + sw, 14, 7, 8, '#d9342b'); R(x + sw, 14, 7, 1, '#f6c945'); R(x + sw, 21, 7, 1, '#f6c945'); R(x + 2 + sw, 16, 3, 4, '#ff8a5c'); R(x + 3 + sw, 22, 1, 4, '#f6c945');
+    G.restore();
   });
   R(0, 73, LW, 29, '#b27a40'); R(0, 73, LW, 1, '#e8c07a');
   [[78, 6, 30], [85, 9, 45], [94, 8, 60]].forEach(([y, h, sp], r) => {
@@ -50,6 +53,7 @@ function drawBg(scroll, t) {
     const x = mod(k * 52 - scroll * 0.6, 156) - 18;
     R(x, 64, 7, 6, '#3b7bb0'); R(x + 1, 64, 5, 1, '#8ec8f5'); R(x + 3, 58, 1, 6, '#2f9e4f'); R(x + 1, 60, 3, 2, '#43b862'); R(x + 4, 59, 3, 2, '#43b862');
   }
+  G.restore();
 }
 
 // ---------- hero ----------

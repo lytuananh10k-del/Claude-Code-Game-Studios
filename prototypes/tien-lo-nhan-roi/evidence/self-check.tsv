@@ -1,4 +1,4 @@
-time	2026-12-18 18:59:49
+time	2026-12-18 19:03:58
 keep	lines	0	pinned	0
 briefword	2D	shown	evidence/play.png
 briefword	Pixel-Art	shown	evidence/play.png
@@ -11,7 +11,7 @@ checklist	F3	pass	evidence/t_bag.png	6 tab chức năng	Đã chụp Túi, Cấp,
 checklist	F4	pass	evidence/t_status.png	Popup Tình trạng và Menu	Popup Tình trạng và Menu (t_menu.png) hiện trên nửa trên
 checklist	F5	pass	game.js:359	Tự lưu LocalStorage, thu nhập offline	Tự lưu localStorage (self-check dòng saved), offline trong game.js:offlineGain; chưa thử đóng và mở lại có thời gian trôi
 checklist	S1	pass	evidence/t_long.png	chiến đấu auto · in the slice	Chiến đấu auto chạy 600 giây không lỗi
-checklist	S2	pass	evidence/t_a.png	nâng cấp căn cốt · in the slice	Mua nâng cấp trừ Linh Dịch (chạy click:text)
+checklist	S2	pass	evidence/t_a.png	điểm căn cốt (nhận khi đột phá, cộng tay) · in the slice	Mua nâng cấp trừ Linh Dịch (chạy click:text)
 checklist	S3	pass	evidence/t_long.png	cảnh giới/đột phá · in the slice	Nút Đột phá! hiện khi đủ linh lực
 checklist	S4	pass	evidence/t_status.png	túi + trang bị + luyện hóa · in the slice	Trang bị tự mặc, túi, luyện hóa (game.js:addItem)
 checklist	S5	pass	evidence/t_quest.png	nhiệm vụ Tiên Lộ · thin stand-in	Thanh tu hành, rương mốc, ba bộ lọc
@@ -30,52 +30,54 @@ saved	play	301	localstorage	tienlo.save.v1
 digits	log	bold 9px sans-serif	tabular	0
 digits	log	bold 17px sans-serif	tabular	0
 digits	log	bold 13px sans-serif	tabular	0
-measure	step-time	play	0.018	1.800	522
-lane	play	stop	8.7	182
+measure	step-time	play	0.019	1.500	522
+lane	play	stop	8.7	188
 uncaught	play	0
-text	play	canvas	735,156,814,166	15.2	21.00	inside	Phong Lang Yêu
-text	play	canvas	530,156,547,165	15.2	21.00	inside	100
-text	play	canvas	726,128,747,143	27.0	1.28	inside	28
+text	play	canvas	735,291,814,301	15.2	21.00	inside	Phong Lang Yêu
+text	play	canvas	530,291,547,300	15.2	21.00	inside	100
+text	play	canvas	726,263,747,278	27.0	1.28	inside	28
 text	play	html	479,15,562,28	15.0	9.43	inside	Luyện Khí (T1)
 text	play	html	635,9,644,27	15.0	9.43	inside	1
 text	play	html	778,11,795,28	15.0	6.36	inside	x2
-text	play	html	475,286,539,302	15.0	8.48	inside	Tình trạng
-text	play	html	471,318,488,335	15.0	18.93	inside	18
-text	play	html	791,286,826,302	15.0	8.48	inside	Menu
-text	play	html	763,318,781,335	15.0	18.93	inside	60
-text	play	html	444,359,540,376	15.0	5.39	inside	Điểm căn cốt:
-text	play	html	540,359,549,376	15.0	7.00	inside	3
-text	play	html	652,361,667,375	15.0	9.43	inside	+1
-text	play	html	688,361,703,375	15.0	12.09	inside	+5
-text	play	html	724,361,743,375	15.0	12.09	inside	Hết
-text	play	html	765,361,826,375	15.0	12.09	inside	Phân bổ lại
-text	play	html	494,386,545,403	15.0	15.68	inside	Kiếm Ý
-text	play	html	545,390,602,402	15.0	9.09	inside	/ Sức Mạnh
-text	play	html	494,403,593,415	15.0	11.27	inside	+1 Công Kích / điểm
-text	play	html	494,416,618,429	15.0	15.55	inside	Hiện tại 14 · đã cộng 0
-text	play	html	778,400,796,417	15.0	9.43	inside	+1
-text	play	html	494,442,569,459	15.0	15.68	inside	Thân Pháp
-text	play	html	569,445,614,457	15.0	9.09	inside	/ Lanh Lẹ
-text	play	html	494,458,656,471	15.0	11.27	inside	+1 Phòng Thủ, +0.15% Né / điểm
-text	play	html	494,471,611,485	15.0	15.55	inside	Hiện tại 3 · đã cộng 0
-text	play	html	778,455,796,472	15.0	9.43	inside	+1
-text	play	html	494,497,570,514	15.0	15.68	inside	Thần Thức
-text	play	html	570,500,610,513	15.0	9.09	inside	/ Trí Lực
-text	play	html	494,514,689,526	15.0	11.27	inside	+0.8% ngũ hành, +4% công pháp / điểm
-text	play	html	494,526,628,540	15.0	15.55	inside	Hiện tại x2.2 · đã cộng 0
-text	play	html	778,511,796,528	15.0	9.43	inside	+1
-text	play	html	494,552,568,569	15.0	15.68	inside	Thể Phách
-text	play	html	568,556,615,568	15.0	9.09	inside	/ Thể Lực
-text	play	html	494,569,594,581	15.0	11.27	inside	+20 Khí huyết / điểm
-text	play	html	494,582,626,595	15.0	15.55	inside	Hiện tại 100 · đã cộng 0
-text	play	html	778,566,796,583	15.0	9.43	inside	+1
-text	play	html	451,614,822,644	15.0	5.07	inside	Mỗi lần đột phá tiểu cảnh giới nhận 5 điểm (qua cả một cảnh 
-text	play	html	465,695,480,708	15.0	6.91	inside	Túi
-text	play	html	529,695,549,708	15.0	9.43	inside	Cấp
-text	play	html	596,695,616,708	15.0	6.91	inside	Thẻ
-text	play	html	647,695,698,708	15.0	6.91	inside	Hầm ngục
-text	play	html	716,695,764,708	15.0	6.91	inside	Nhiệm vụ
-text	play	html	782,695,831,708	15.0	6.91	inside	Cửa hàng
+text	play	html	475,421,539,437	15.0	8.48	inside	Tình trạng
+text	play	html	471,453,488,470	15.0	18.93	inside	18
+text	play	html	791,421,826,437	15.0	8.48	inside	Menu
+text	play	html	763,453,781,470	15.0	18.93	inside	60
+text	play	html	444,492,540,509	15.0	5.39	inside	Điểm căn cốt:
+text	play	html	540,492,549,509	15.0	7.00	inside	3
+text	play	html	652,494,667,507	15.0	9.43	inside	+1
+text	play	html	688,494,703,507	15.0	12.09	inside	+5
+text	play	html	724,494,743,507	15.0	12.09	inside	Hết
+text	play	html	765,494,826,507	15.0	12.09	inside	Phân bổ lại
+text	play	html	494,521,545,538	15.0	15.68	inside	Kiếm Ý
+text	play	html	545,524,602,537	15.0	9.09	inside	/ Sức Mạnh
+text	play	html	494,538,593,550	15.0	11.27	inside	+1 Công Kích / điểm
+text	play	html	494,550,618,564	15.0	15.55	inside	Hiện tại 14 · đã cộng 0
+text	play	html	778,535,796,552	15.0	9.43	inside	+1
+text	play	html	494,580,568,597	15.0	15.68	inside	Thể Phách
+text	play	html	568,583,615,596	15.0	9.09	inside	/ Thể Lực
+text	play	html	494,597,594,609	15.0	11.27	inside	+20 Khí huyết / điểm
+text	play	html	494,610,626,623	15.0	15.55	inside	Hiện tại 100 · đã cộng 0
+text	play	html	778,594,796,611	15.0	9.43	inside	+1
+text	play	html	494,639,570,656	15.0	15.68	inside	Thần Thức
+text	play	html	570,643,610,655	15.0	9.09	inside	/ Trí Lực
+text	play	html	494,656,689,668	15.0	11.27	inside	+0.8% ngũ hành, +4% công pháp / điểm
+text	play	html	494,669,628,682	15.0	15.55	inside	Hiện tại x2.2 · đã cộng 0
+text	play	html	778,653,796,670	15.0	9.43	inside	+1
+text	play	html	494,699,569,715	15.0	15.68	inside	Thân Pháp
+text	play	html	569,702,614,714	15.0	9.09	inside	/ Lanh Lẹ
+text	play	html	494,715,656,728	15.0	11.27	outside	+1 Phòng Thủ, +0.15% Né / điểm
+text	play	html	494,728,611,741	15.0	15.55	outside	Hiện tại 3 · đã cộng 0
+text	play	html	778,712,796,729	15.0	9.43	outside	+1
+text	play	html	451,762,822,792	15.0	5.07	outside	Mỗi lần đột phá tiểu cảnh giới nhận 5 điểm (qua cả một cảnh 
+text	play	html	465,698,480,710	15.0	6.91	inside	Túi
+text	play	html	529,698,549,710	15.0	9.43	inside	Cấp
+text	play	html	596,698,616,710	15.0	6.91	inside	Thẻ
+text	play	html	647,698,698,710	15.0	6.91	inside	Hầm ngục
+text	play	html	716,698,764,710	15.0	6.91	inside	Nhiệm vụ
+text	play	html	782,698,831,710	15.0	6.91	inside	Cửa hàng
 screen	play	drawn
 shot	play	prototypes/tien-lo-nhan-roi/evidence/play.png
 responds	same	184
+overlap	play	Thân Pháp	Cấp
+overlap	play	/ Lanh Lẹ	Thẻ

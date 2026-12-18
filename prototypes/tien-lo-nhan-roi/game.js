@@ -291,7 +291,7 @@ function killEnemy() {
     S.realm++; S.tier = 1; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
   }
-  if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
+  if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14 + DY) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
   else S.ld += ld;
 }
 function startMode(m) {
@@ -332,7 +332,7 @@ function simStep(dt) {
   B.slashes = B.slashes.filter(f => (f.t += dt) < f.dur);
   B.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 12 * dt; p.life -= dt; }); B.parts = B.parts.filter(p => p.life > 0);
   B.dmgs.forEach(d => { d.t += dt; }); B.dmgs = B.dmgs.filter(d => d.t < 0.9);
-  const tx = 20, ty = 290;
+  const tx = 20, ty = 410;
   B.drops.forEach(d => { d.t += dt; if (d.t < 0.35) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; } else { const k = Math.min(1, (d.t - 0.35) * 3.2); d.x += (tx - d.x) * k * 0.25 + (tx - d.x) * 0.02; d.y += (ty - d.y) * k * 0.25 + (ty - d.y) * 0.02; if (Math.abs(d.x - tx) + Math.abs(d.y - ty) < 14 || d.t > 2) d.done = 1; } });
   B.drops.forEach(d => { if (d.done) { S.ld += d.amt; S.rateAcc += d.amt; B.ripple = 0.25; } }); B.drops = B.drops.filter(d => !d.done); if (B.ripple > 0) B.ripple -= dt;
   S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.rateAcc = 0; S.rateT = 0; }

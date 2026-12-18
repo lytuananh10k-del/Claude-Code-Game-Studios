@@ -39,16 +39,17 @@
   @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } to { box-shadow: 0 0 10px 4px rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } }
   #lock, #buff { top: 40px; font-size: 10px; font-weight: 800; background: rgba(42,22,8,.85); border: 1px solid #d4a017; padding: 2px 5px; color: #f6c945; }
   #lock { left: 5px; } #buff { right: 5px; color: #9bffb0; }
-  .low { position: absolute; bottom: 337px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
+  .low { position: absolute; bottom: 217px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
   #lowL { left: 4px; } #lowR { right: 4px; align-items: flex-end; }
   .lb { position: relative; height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background-color: #6b4423; background-image: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #d4a017; font-weight: 800; font-size: 11px; color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.25); }
   .lb .ic { width: 16px; height: 16px; }
   .cnt { display: flex; align-items: center; gap: 4px; height: 22px; min-width: 76px; padding: 0 8px 0 4px; background: rgba(26,14,6,.88); border: 2px solid #8b6914; font-weight: 800; font-size: 12px; color: #fff; text-shadow: 1px 1px 0 #000; }
   .cnt img { width: 16px; height: 16px; image-rendering: pixelated; } .cnt.pop { border-color: #7fe9ff; box-shadow: 0 0 8px #7fe9ff; }
   /* panel */
-  #panel { position: absolute; left: 0; top: 307px; width: 360px; height: 333px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
-  #content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 6px 3px; gap: 4px; }
-  #tabbar { height: 50px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; background: #2a1608; border-top: 2px solid #d4a017; }
+  #panel { position: absolute; left: 0; top: 427px; width: 360px; height: 213px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
+  #content { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d4a017 #2a1608; display: flex; flex-direction: column; padding: 4px 6px 3px; gap: 4px; }
+  #content > * { flex: none; } #content .scroll { overflow: visible; flex: none; } #content .hd { position: sticky; top: -4px; background: #6b4423; z-index: 2; } #content .row3, #content .subtabs { position: sticky; bottom: -3px; background: #6b4423; padding: 2px 0; z-index: 2; } #content .shop { flex: none; }
+  #tabbar { height: 46px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; background: #2a1608; border-top: 2px solid #d4a017; }
   .tab { position: relative; background-color: #6b4423; background-image: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #2a1608; box-shadow: inset 0 0 0 1px #b88a4a; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; gap: 1px; }
   .tab span { font-size: 9px; font-weight: 800; color: #f6e7c1; white-space: nowrap; } .tab.on { background-color: #f6c945; background-image: linear-gradient(#f6c945, #c58a1a); box-shadow: inset 0 0 0 1px #fff3b0; } .tab.on span { color: #3a2210; }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d4a017 #2a1608; }
@@ -193,6 +194,7 @@ const DROP_IMG = mapCanvas(MAPS.drop);
 function drawBattle() {
   const S = state, B = S.b, t = B.time, h = B.hero, dead = B.phase === 'dead';
   drawBg(B.scroll, t); G = og;
+  og.save(); og.translate(0, DY);
   R(HX - 10, 92, 20, 2, 'rgba(0,0,0,0.25)');
   if (B.en) { const e = B.en, ex = Math.round(e.x); R(ex - 12, e.y, 24, 2, 'rgba(0,0,0,0.25)'); const a = ENEMY_ART[e.kind]; if (e.flash > 0) flashed(a.draw, ex, e.y, t); else a.draw(ex, e.y, t); }
   const p = h.dash > 0 ? Math.min(1, h.dash / 0.28) : 0, hx = HX + Math.round(Math.sin(Math.PI * p) * 30), jump = Math.round(Math.sin(Math.PI * p) * 8), bob = Math.round(Math.sin(t * 3) * 1.5);
@@ -200,15 +202,16 @@ function drawBattle() {
   if (dead) { G.globalAlpha = Math.max(0.2, 1 - B.pt / 1.8); drawHero(hx, HY + Math.min(8, B.pt * 14), t, S.skin, 0); G.globalAlpha = 1; }
   else if (h.flash > 0) flashed(drawHero, hx, HY + bob, t, S.skin, jump); else drawHero(hx, HY + bob, t, S.skin, jump);
   B.slashes.forEach(drawSlash); B.parts.forEach(drawPart);
-  ctx.clearRect(0, 0, W, 307);
+  og.restore();
+  ctx.clearRect(0, 0, W, 427);
   const sh = B.shake > 0 && S.opt.fx ? Math.round(Math.sin(B.shake * 90) * 2) : 0;
   blit(LH, sh, 0);
-  if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, B.flash) + ')'; ctx.fillRect(0, 0, W, 307); }
+  if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, B.flash) + ')'; ctx.fillRect(0, 0, W, 427); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const hpBar = (cx, y, w, v, m, col, label) => { ctx.fillStyle = '#1a0e06'; ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 9); ctx.fillStyle = col; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 2); ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; ctx.strokeText(label, cx, y - 7); ctx.fillText(label, cx, y - 7); };
-  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(300, e.x * PXS), 150, 76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', e.name); }
-  hpBar(90, 150, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
-  B.dmgs.forEach(d => { const a = 1 - d.t / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = d.y * PXS - d.t * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
+  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(300, e.x * PXS), 150 + DY * PXS, 76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', e.name); }
+  hpBar(90, 150 + DY * PXS, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
+  B.dmgs.forEach(d => { const a = 1 - d.t / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = (d.y + DY) * PXS - d.t * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
   B.drops.forEach(d => { ctx.shadowColor = '#7fe9ff'; ctx.shadowBlur = 8; ctx.drawImage(DROP_IMG, d.x - 7, d.y - 7, 14, 14); }); ctx.shadowBlur = 0;
 }
 const scenes = {
