@@ -271,7 +271,7 @@ function renderLead() { // sim seconds the screen runs ahead of the last fixed s
   const m = scene === 'play' ? (state.fast ? tune.fastMul : 1) : scene === 'title' ? 1 : 0;
   return ALPHA * STEP * m;
 }
-const BATTLE_H = 350; // battle area height in the 640 px stage; the control panel below is 640 - BATTLE_H
+var BATTLE_H = 350; // battle area height in the 640 px stage; the control panel below is 640 - BATTLE_H
 function drawBattle() {
   const S = state, B = S.b, h = B.hero, dead = B.phase === 'dead', dtr = renderLead(), t = B.time + dtr;
   G = og; og.clearRect(0,0,LW,LH);

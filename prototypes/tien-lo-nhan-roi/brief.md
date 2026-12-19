@@ -21,6 +21,7 @@ After play: "Sao tôi độ kiếp mãi ko được"
 After play: "Tạo hệ thông trang bị theo từng đại cảnh giới. Và mỗi loại cảnh giới có 4 phẩm Trắng tím vàng kim cương (sức mạnh tùy chỉnh) tỉ lệ ví dụ đang ở trúc cơ trung kỳ tỉ lệ đồ trắng là 45% đồ tím là 50 vàng là 4 kim cương là 1%" · "Phần tỉ lệ rớt đồ tất cả đều như cảnh giới trúc cơ"
 After play: "Phần điều khiển cho cao lên khoảng 7% nữa"
 After play: "Cao thêm 5% nữa"
+After play: "Vẽ lại cảnh nền cho trăng thấp xuống"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.

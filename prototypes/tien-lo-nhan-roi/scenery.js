@@ -7,6 +7,9 @@ function landscape(title) {
   const c=document.createElement('canvas');
   c.width=180; c.height=title?320:213;
   const g=c.getContext('2d'), floor=title?224:170;
+  // the battle canvas is drawn at 2x and lifted (427 - BATTLE_H) px, and the HUD covers the stage's top 40 px:
+  // skyTop is the first canvas row a player sees, so the moon and branches sit below it
+  const skyTop=title?0:Math.max(0,(427-(window.BATTLE_H||427)+40)/2);
   let seed=411;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
   function box(x,y,w,h,color){
@@ -16,7 +19,7 @@ function landscape(title) {
   ['#091632','#27448a','#9566a0','#ffac92','#ffe5b9'].forEach((s,i)=>sky.addColorStop(i/4,s));
   box(0,0,180,c.height,sky);
   for(let i=0;i<125;i++) box(rand()*180,rand()*95,1,1,'#ffefd99c');
-  const mx=title?90:119,my=title?139:53,r=title?37:21;
+  const mx=title?90:119,my=title?139:Math.round(skyTop+32),r=title?37:21;
   const halo=g.createRadialGradient(mx,my,r-1,mx,my,r*2.4);
   halo.addColorStop(0,'#ffdf9fab');halo.addColorStop(1,'#ffcba200');
   box(0,0,180,floor,halo);
@@ -79,7 +82,7 @@ function landscape(title) {
   // Blossoming branches
   for(let side=0;side<2;side++){
     for(let i=0;i<51;i++){
-      const x=side?179-i:i,y=(title?8:23)+side*4+Math.sin(i/13)*8-i*.2;
+      const x=side?179-i:i,y=(title?8:Math.round(skyTop+4))+side*4+Math.sin(i/13)*8-i*.2;
       box(x,y,1,5-i*.08,'#201833');
       if(i%9<6)for(let j=0;j<12;j++)
         box(x+rand()*10-5,y+rand()*14-9,1+rand()*3,2,['#62244e','#ad3864','#e96287','#ffb4b5'][j%4]);
