@@ -29,7 +29,7 @@ function bgmStep(dt) { if (!state.opt.bgm) return; bgmT += dt; if (bgmT >= 0.5) 
 // ---------- tab views ----------
 function viewBag() {
   const S = state; let cells = '';
-  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + RSHORT[it.realm] + '</i>' + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
+  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
   for (let i = S.bag.length; i < S.bagCap; i++) cells += '<div class="cell e"></div>';
   return '<div class="hd"><span>Trữ Vật Giới</span><span class="cap">' + S.bag.length + '/' + S.bagCap + '</span></div>' + bar(S.bag.length / S.bagCap, '#5ccf6a') +
     '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.smelt ? 'on' : '') + '" data-a="autoSm">Tự luyện hóa: ' + (SMELT_MODES.find(m => m[0] === (S.opt.smelt || 0)) || SMELT_MODES[0])[1] + '</button>' +
@@ -124,9 +124,9 @@ function statRows() {
 }
 function popStatus() {
   const S = state; let slots = '';
-  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' : '') + '</div>'; });
+  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') : '') + '</div>'; });
   return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Công / Kháng ngũ hành ở dưới</div>' + statRows() + '</div>' +
-    '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div></div></div>';
+    '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div><button class="btn enall" data-a="enhall">Cường hóa đều</button></div></div>';
 }
 function tog(k, label) { return '<button class="tg ' + (state.opt[k] ? 'on' : '') + '" data-a="opt:' + k + '"><span>' + label + '</span><i>' + (state.opt[k] ? 'Bật' : 'Tắt') + '</i></button>'; }
 function popMenu() {
@@ -136,16 +136,21 @@ function popMenu() {
     '<div class="ig">' + ig.map(i => '<button class="ib" data-a="popup:' + i[2] + '">' + ic(i[0], 'big') + '<small>' + i[1] + '</small>' + (i[2] === 'mail' && !S.mail.welcome ? '<b class="dot"></b>' : '') + '</button>').join('') + '</div></div>';
 }
 function statLine(k, v) { const pct = !FLATK[k]; return LABEL[k] + ' +' + (pct ? f1(v) + '%' : fmt(v)); }
+/** One item: stats with cường hóa, the swap preview against the worn item, and its buttons. */
 function popItem() {
-  const S = state; let it = S.bag.find(x => x.id === ui.sel), eqd = false;
-  if (!it) { SLOTS.forEach(sl => { const e = S.eq[S.setIdx][sl.id]; if (e && e.id === ui.sel) { it = e; eqd = true; } }); }
-  if (!it) return '';
-  const cur = eqd ? null : equipped(it.slot);
+  const S = state, it = findItem(ui.sel); if (!it) return '';
+  const eqd = S.eq[S.setIdx][it.slot] === it, cur = eqd ? null : equipped(it.slot), e = it.enh || 0, max = tune.enhMax;
+  const pctK = !FLATK[it.main.k], show = v => pctK ? f1(v) + '%' : fmt(v);
   let cmp = '';
-  if (S.opt.cmp && cur) { const d = it.main.v - cur.main.v, ok = it.power >= cur.power; cmp = '<div class="cmp ' + (ok ? 'good' : 'bad') + '">So với đang mặc: ' + (ok ? 'Mạnh hơn' : 'Yếu hơn') + ' (' + (d >= 0 ? '+' : '') + (FLATK[it.main.k] ? fmt(d) : f1(d)) + ')</div>'; }
-  else if (S.opt.cmp && !eqd) cmp = '<div class="cmp good">Ô trang bị đang trống</div>';
-  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + '</div></div>' +
-    '<div class="main">' + statLine(it.main.k, it.main.v) + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp +
+  if (S.opt.cmp && cur) {
+    const ne = enhAfter(it, cur), d = mainV(it, ne) - mainV(cur), ok = itemPower(it, ne) >= itemPower(cur);
+    cmp = '<div class="cmp ' + (ok ? 'good' : 'bad') + '">So với đang mặc: ' + (ok ? 'Mạnh hơn' : 'Yếu hơn') + ' (' + (d >= 0 ? '+' : '-') + show(Math.abs(d)) + ')</div>';
+    if (ne > e) cmp += '<div class="cmp good">Thay vào: nhận +' + ne + ' cường hóa từ món đang mặc (món cũ về +0)</div>';
+  } else if (S.opt.cmp && !eqd) cmp = '<div class="cmp good">Ô trang bị đang trống</div>';
+  const enh = '<div class="enh"><span>Cường hóa <b>+' + e + '</b> / ' + max + '</span>' + (e < max ? '<span>' + LABEL[it.main.k] + ' ' + show(mainV(it)) + ' → <b>' + show(mainV(it, e + 1)) + '</b></span>' : '<span>Đã tối đa</span>') + '</div>';
+  const enhBtns = e < max ? '<div class="row3"><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enh:' + it.id + '">Cường hóa +' + (e + 1) + ' ' + ic('drop', 's') + fmt(enhCost(it)) + '</button><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enhmax:' + it.id + '">Tối đa</button></div>' : '';
+  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + (e ? ' +' + e : '') + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + (eqd ? ' · đang mặc' : '') + '</div></div>' +
+    '<div class="main">' + statLine(it.main.k, mainV(it)) + (e ? ' <small>(gốc ' + show(it.main.v) + ')</small>' : '') + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp + enh + enhBtns +
     '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
 }
 const FXL = { hpP: 'Sinh Lực', atkP: 'Tấn Công', defP: 'Phòng Ngự', skill: 'S.Thương Công Pháp' };
@@ -247,7 +252,8 @@ function act(a) {
   else if (k === 'brk') breakthrough(); else if (k === 'status') openPopup('status'); else if (k === 'menu') openPopup('menu');
   else if (k === 'close') ui.popup = null; else if (k === 'popup') openPopup(v);
   else if (k === 'upg') upgrade(v); else if (k === 'respec') respec(); else if (k === 'upmode') S.upMode = +v;
-  else if (k === 'item') { ui.sel = +v; openPopup('item'); } else if (k === 'equip') { equipItem(+v); ui.popup = null; }
+  else if (k === 'item') { ui.sel = +v; openPopup('item'); } else if (k === 'enh') enhance(findItem(+v)); else if (k === 'enhmax') enhanceMax(findItem(+v)); else if (k === 'enhall') enhanceAll();
+  else if (k === 'wall') wallRetry(true); else if (k === 'equip') { equipItem(+v); ui.popup = null; }
   else if (k === 'smelt') { smeltItem(+v); ui.popup = null; } else if (k === 'smeltAll') smeltAll();
   else if (k === 'autoSm') { const i = SMELT_MODES.findIndex(m => m[0] === (S.opt.smelt || 0)); S.opt.smelt = SMELT_MODES[(i + 1) % SMELT_MODES.length][0]; }
   else if (k === 'bagExp') { if (S.gem >= tune.bagCost) { S.gem -= tune.bagCost; S.bagCap += tune.bagStep; sfx('ok'); } else toast('Không đủ Tiên Thạch'); }
@@ -290,7 +296,9 @@ function uiFrame(dt) {
   $('#efill').style.width = Math.min(1, S.exp / en) * 100 + '%';
   setText('#fast', 'x' + (S.fast ? tune.fastMul : 1)); $('#fast').className = S.fast ? 'on' : '';
   const el = peekElem(); if (ui.cache.el !== el) { ui.cache.el = el; $('#elem').src = ICON[el]; $('#elem').title = EN[el]; }
-  $('#lock').hidden = !S.hold; $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
+  $('#lock').hidden = !S.hold;
+  const wall = !!S.wallF && B.mode === 'main'; $('#wall').hidden = !wall;
+  if (wall) setText('#wall', 'Đang tích lũy, cần mạnh hơn để qua tầng ' + S.wallF + '\nSức mạnh ' + Math.floor(wallProg() * 100) + '% · tự thử lại sau ' + Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) / 60) + ':' + String(Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) % 60)).padStart(2, '0') + ' · chạm để thử ngay'); $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
   const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' + fmt(breakCost()) : 'Độ Thiên Kiếp! ' + (S.kiepPaid ? '(thử lại)' : fmt(breakCost()))));
   $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
   $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';

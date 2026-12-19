@@ -52,12 +52,16 @@ window.CONFIG = {
   tuviBase: V(1000000, 1000, 100000000, 1000), // tu vi for all 9 breakthroughs of Luyện Khí (to Trúc Cơ)
   tuviRealmMul: V(10, 2, 30, 0.5),    // each đại cảnh giới needs this x the one before (Trúc Cơ 10M, Kim Đan 100M...)
   tuviTierG: V(1.8, 1, 3, 0.05),      // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before
-  expKillBase: V(34, 1, 10000, 1),    // tu vi per kill on floor 1
+  expKillBase: V(27, 1, 10000, 1),    // tu vi per kill on floor 1 (lowered from 34 when cường hóa came in, to keep Hóa Thần at day 7-8)
   expFloorG: V(1.06, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
   bossExp: V(5, 1, 30, 0.5),          // a boss kill gives this x tu vi
   realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tiểu cảnh giới gained
   realmJump: V(1.5, 1, 5, 0.05),      // all hero stats x again per đại cảnh giới gained
   farmClears: V(2, 0, 6, 1),          // floors farmed after a defeat
+  // --- tự cày khi gặp tường: after losing on one floor this many times in a row, the hero settles a floor lower
+  wallLosses: V(2, 1, 10, 1),         // defeats in a row on one floor that make it a wall
+  wallGain: V(0.05, 0, 0.5, 0.01),    // retry the wall once power √(damage x toughness) has grown this much
+  wallRetrySec: V(300, 30, 3600, 30), // or after this many seconds of building up, whichever comes first
   healKill: V(0.15, 0, 0.5, 0.01),     // heal % of max HP per kill
   regenWalk: V(0.08, 0, 0.5, 0.01),   // heal % of max HP per second between fights
   // --- loot
@@ -75,6 +79,14 @@ window.CONFIG = {
   dropHau0: V(38, 0, 100, 0.5), dropHau1: V(55, 0, 100, 0.5), dropHau2: V(5.5, 0, 100, 0.5), dropHau3: V(1.5, 0, 100, 0.5),     // Hậu kỳ (T7-9)
   bossRolls: V(2, 1, 5, 1),           // a boss rolls the phẩm this many times and keeps the best
   smeltBase: V(8, 1, 100, 1),         // Linh Dịch from smelting, base
+  // --- cường hóa: each item has its own level, paid with Linh Dịch
+  enhMax: V(15, 1, 30, 1),            // highest cường hóa level
+  enhPer: V(0.06, 0, 0.3, 0.01),      // Tấn Công / Phòng Ngự / Sinh Lực main stat x (1 + this x level)
+  enhPctPer: V(0.03, 0, 0.3, 0.01),   // the same for % main stats (Né, Bạo kích, ngũ hành), lower so they stay under their caps
+  enhBase: V(10, 1, 500, 1),          // Linh Dịch for +0 -> +1, in kills' worth on the floor the item dropped on
+  enhG: V(1.45, 1, 2, 0.05),          // each level costs this x the one before (+14 -> +15 is ~180x the first level)
+  enhKeep: V(0.7, 0, 1, 0.05),        // share of the old item's level a new item takes over when it replaces it
+  enhRefund: V(0.5, 0, 1, 0.05),      // share of the Linh Dịch spent on cường hóa that smelting gives back
   bagStart: V(50, 10, 200, 10),       // starting bag slots
   bagStep: V(10, 5, 50, 5),           // slots per expansion
   bagCost: V(20, 5, 200, 5),          // Tiên Thạch per expansion

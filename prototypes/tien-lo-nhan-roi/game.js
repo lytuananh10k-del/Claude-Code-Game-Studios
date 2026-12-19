@@ -107,10 +107,10 @@ let state = null;
 function newState() {
   return {
     v: 1, name: 'Vô Danh Đạo Nhân', t: 0, ld: 0, gem: 60, tokB: 3, tokR: 1, tokBt: 0, tokRt: 0, freeT: 0,
-    realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false,
+    realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false, wallF: 0, wallN: 0, wallAt: 0, wallT: 0, wallPow: 0,
     up: { atk: 0, def: 0, mind: 0, hp: 0 }, pts: tune.startPts, upMode: 1, bag: [], bagCap: tune.bagStart, eq: [{}, {}], setIdx: 0, autoSmelt: false,
     cards: { s0: { lv: 1, sh: 0 } }, beast: null, skin: 's0', dung: { bossLv: 1 }, nid: 1,
-    cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0 },
+    cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0, enh: 0 },
     dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
     freebie: false, mail: { welcome: false }, seen: {},
     opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0, smelt: 0 }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
@@ -122,7 +122,7 @@ function stats() {
   if (!statsDirty && statsCache) return statsCache;
   const S = state, F = {}, A = {}, add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
   const set = S.eq[S.setIdx] || {};
-  for (const sl in set) { const it = set[sl]; if (!it) continue; add(F, it.main.k, it.main.v); it.subs.forEach(s => add(F, s.k, s.v)); }
+  for (const sl in set) { const it = set[sl]; if (!it) continue; add(F, it.main.k, mainV(it)); it.subs.forEach(s => add(F, s.k, s.v)); }
   for (const c of CARDS) {
     const cs = S.cards[c.id]; if (!cs || cs.lv < 1) continue;
     if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
@@ -177,20 +177,60 @@ function genItem(ilvl, rolls, minRar) { // ilvl: the floor, kept only for the sm
   const subs = [], pool = SUBS.filter(s => s[0] !== k);
   for (let i = 0; i < rar && pool.length; i++) { const p = pool.splice(Math.floor(rng() * pool.length), 1)[0]; subs.push({ k: p[0], v: Math.round((p[1] + rng() * (p[2] - p[1])) * (1 + rar * 0.35) * 10) / 10 }); }
   if (!FLATK[k]) v = Math.round(v * 10) / 10; else v = Math.round(v);
-  const it = { id: state.nid++, slot: sl.id, rar, realm, ky, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs };
-  it.power = itemPower(it); return it;
+  return { id: state.nid++, slot: sl.id, rar, realm, ky, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs, enh: 0 };
 }
-const itemPower = it => it.main.v * (1 + 0.12 * it.subs.length);
+/** Main-stat multiplier at cường hóa level e (the item's own level when e is left out). */
+const enhMul = (it, e) => 1 + (FLATK[it.main.k] ? tune.enhPer : tune.enhPctPer) * (e ?? it.enh ?? 0);
+/** The main stat with cường hóa. */
+const mainV = (it, e) => it.main.v * enhMul(it, e);
+/** One number to compare items of a slot: main stat with cường hóa, plus a share per sub stat. */
+const itemPower = (it, e) => mainV(it, e) * (1 + 0.12 * it.subs.length);
 const equipped = slot => state.eq[state.setIdx][slot] || null;
-const isBetter = it => { const e = equipped(it.slot); return !e || it.power > e.power; };
-const smeltValue = it => Math.ceil(tune.smeltBase * Math.pow(1.14, it.ilvl - 1) * [1, 2, 4, 8][it.rar]);
+/** The level an item has once it replaces old: its own, or the share it takes over from old, whichever is higher. */
+const enhAfter = (it, old) => Math.max(it.enh || 0, old ? Math.floor((old.enh || 0) * tune.enhKeep) : 0);
+/** Would equipping it make the slot stronger, counting the cường hóa it would take over? */
+const isBetter = it => { const e = equipped(it.slot); return !e || itemPower(it, enhAfter(it, e)) > itemPower(e); };
+/** Linh Dịch for one cường hóa level, from +e to +e+1: kills' worth on the item's own floor, so it follows income. */
+const enhCostAt = (it, e) => Math.ceil(tune.enhBase * rewardAt(it.ilvl, 0) * Math.pow(tune.enhG, e));
+const enhCost = it => enhCostAt(it, it.enh || 0);
+const enhSpent = it => { let n = 0; for (let e = 0; e < (it.enh || 0); e++) n += enhCostAt(it, e); return n; };
+const smeltValue = it => Math.ceil(tune.smeltBase * Math.pow(1.14, it.ilvl - 1) * [1, 2, 4, 8][it.rar] + enhSpent(it) * tune.enhRefund);
+/** An item by id, in the bag or in either equipment set. */
+function findItem(id) {
+  const S = state; let it = S.bag.find(x => x.id === id);
+  if (!it) S.eq.forEach(set => { for (const sl in set) if (set[sl] && set[sl].id === id) it = set[sl]; });
+  return it || null;
+}
+/** Raise one item by a cường hóa level with Linh Dịch. Returns whether it went up. */
+function enhance(it, quiet) {
+  const S = state; if (!it || (it.enh || 0) >= tune.enhMax) return false;
+  const c = enhCost(it); if (S.ld < c) { if (!quiet) toast('Chưa đủ Linh Dịch'); return false; }
+  S.ld -= c; it.enh = (it.enh || 0) + 1; S.cnt.enh = (S.cnt.enh || 0) + 1; dirtyStats(); if (!quiet) sfx('up'); return true;
+}
+/** As many levels on one item as the Linh Dịch pays for. */
+function enhanceMax(it) {
+  let n = 0; while (enhance(it, true)) n++;
+  if (n) { sfx('up'); toast('Cường hóa ' + it.name + ' lên +' + it.enh); } else toast((it.enh || 0) >= tune.enhMax ? 'Đã tối đa' : 'Chưa đủ Linh Dịch');
+}
+/** One tap for the whole set: the cheapest level first, so the set rises evenly, keeping the next breakthrough's Linh Dịch. */
+function enhanceAll() {
+  const S = state, set = S.eq[S.setIdx], keep = breakCost(); let n = 0;
+  for (;;) {
+    let best = null, bc = 0;
+    for (const sl in set) { const it = set[sl]; if (!it || (it.enh || 0) >= tune.enhMax) continue; const c = enhCost(it); if (!best || c < bc) { best = it; bc = c; } }
+    if (!best || S.ld - bc < keep) break;
+    enhance(best, true); n++;
+  }
+  if (n) { sfx('up'); toast('Cường hóa ' + n + ' lần'); } else toast('Chưa đủ Linh Dịch (giữ lại ' + fmt(keep) + ' để đột phá)');
+  return n;
+}
 const gearTag = it => REALMS[it.realm] + ' ' + KY[it.ky] + ' · Phẩm ' + RARS[it.rar];
 function addItem(it) {
   const S = state;
   if (!equipped(it.slot)) { S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); toast('Tự trang bị ' + it.name); return; }
   if (it.rar < (S.opt.smelt || 0) && !isBetter(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
   if (S.bag.length >= S.bagCap) { // a full bag smelts its weakest non-upgrade to make room, never an upgrade
-    let w = -1; S.bag.forEach((b, i) => { if (!isBetter(b) && (w < 0 || b.power < S.bag[w].power)) w = i; });
+    let w = -1; S.bag.forEach((b, i) => { if (!isBetter(b) && (w < 0 || itemPower(b) < itemPower(S.bag[w]))) w = i; });
     const out = isBetter(it) && w >= 0 ? S.bag.splice(w, 1)[0] : isBetter(it) ? null : it;
     if (out) { S.ld += smeltValue(out); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); if (out === it) return; } else { toast('Túi đầy'); return; }
   }
@@ -198,7 +238,11 @@ function addItem(it) {
 }
 function equipItem(id) {
   const S = state, i = S.bag.findIndex(x => x.id === id); if (i < 0) return;
-  const it = S.bag[i], old = S.eq[S.setIdx][it.slot]; S.bag.splice(i, 1); if (old) S.bag.push(old);
+  const it = S.bag[i], old = S.eq[S.setIdx][it.slot]; S.bag.splice(i, 1);
+  if (old) { // the new item takes over a share of the old one's cường hóa; the old one goes back to +0
+    const e = enhAfter(it, old); if (e > (it.enh || 0)) { it.enh = e; old.enh = 0; toast('Chuyển cường hóa: ' + it.name + ' +' + e); }
+    S.bag.push(old);
+  }
   S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); sfx('ok');
 }
 function unequip(slot) {
@@ -327,7 +371,7 @@ function killEnemy() {
     if (S.fk >= floorNeed()) {
       S.fk = 0; S.cnt.floors++; S.dcnt.floors++; addTu(0);
       if (S.farmN > 0) S.farmN--;
-      if (!S.hold && S.farmN <= 0) { S.floor++; if (S.floor > S.best) S.best = S.floor; }
+      if (!S.hold && S.farmN <= 0 && !(S.wallF && S.floor + 1 >= S.wallF)) { S.floor++; if (S.floor > S.best) S.best = S.floor; if (S.floor > (S.wallAt || 0)) S.wallN = 0; }
       toast(e.boss ? 'Diệt Yêu Vương! Tầng ' + S.floor : 'Vượt ải: tầng ' + S.floor);
     }
   } else if (B.mode === 'trial') {
@@ -366,10 +410,28 @@ function breakthrough() {
 }
 function die() {
   const S = state, B = S.b; B.phase = 'dead'; B.pt = 0; B.hero.hp = 0; sfx('die');
-  if (B.mode === 'main') { S.farmN = tune.farmClears; S.fk = 0; if (S.floor > 1) S.floor--; toast('Bại trận, lùi về tầng ' + S.floor); }
+  if (B.mode === 'main') {
+    const f = S.floor; S.wallN = S.wallAt === f ? (S.wallN || 0) + 1 : 1; S.wallAt = f;
+    S.farmN = tune.farmClears; S.fk = 0; if (S.floor > 1) S.floor--;
+    if (S.wallN >= tune.wallLosses || S.wallF) { S.wallF = f; S.wallPow = heroPower(f); S.wallT = 0; toast('Gặp tường ở tầng ' + f + ': tự cày tầng ' + S.floor + ' để mạnh lên'); }
+    else toast('Bại trận, lùi về tầng ' + S.floor);
+  }
   else { if (B.mode === 'kiep') S.kiepFails = (S.kiepFails || 0) + 1; failMode0 = true; }
 }
 let failMode0 = false;
+/** One number for how strong the hero is against floor f: √(damage per second x health it can take there). */
+function heroPower(f) {
+  const st = stats(), ea = tune.eAtk * Math.pow(tune.eAtkG, f - 1), take = tune.defK * ea / (st.def + tune.defK * ea);
+  const dps = st.atk * st.spd * (1 + st.crit / 100 * (st.critDmg / 100 - 1)) * (1 + (st.skill - 1) / tune.skillEvery);
+  return Math.sqrt(dps * st.hp / take / Math.max(0.05, 1 - st.dodge / 100));
+}
+/** Share of the power the hero needs before it tries the wall again. */
+const wallProg = () => state.wallF ? Math.min(1, heroPower(state.wallF) / (state.wallPow * (1 + tune.wallGain))) : 1;
+/** Leave the build-up floor and try the wall again: on a timer, once stronger, or on a tap. */
+function wallRetry(manual) {
+  const S = state; if (!S.wallF) return;
+  toast((manual ? 'Thử lại' : 'Đã mạnh hơn: thử lại') + ' tầng ' + S.wallF); S.wallF = 0; S.wallT = 0; S.farmN = 0;
+}
 
 function simStep(dt) {
   const S = state, B = S.b, h = B.hero, st = stats(); B.time += dt; S.t += dt;
@@ -390,6 +452,7 @@ function simStep(dt) {
   S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.expRate = (S.expRate || 0) * 0.5 + ((S.expAcc || 0) / S.rateT) * 0.5; S.rateAcc = 0; S.expAcc = 0; S.rateT = 0; }
   if (h.dash > 0) { h.dash += dt; if (h.dash > 0.28) h.dash = 0; } if (h.flash > 0) h.flash -= dt;
   if (B.en && B.en.flash > 0) B.en.flash -= dt;
+  if (S.wallF && B.mode === 'main') { S.wallT = (S.wallT || 0) + dt; if (S.wallT >= tune.wallRetrySec || wallProg() >= 1) wallRetry(); }
   if (B.phase === 'dead') {
     B.pt += dt; if (B.pt > 1.8) { h.hp = st.hp; B.phase = 'walk'; B.pt = 0; B.en = null; if (failMode0) { failMode0 = false; failMode(); } }
     return;
@@ -418,7 +481,7 @@ function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state, (k, v) => (k === 'b' ? undefined : v))); } catch (e) { /* storage full or blocked */ }
 }
 function migrateGear(o) { // old saves: 5 phẩm without bậc become the 4 phẩm at the hero's realm; stats are kept
-  const q = [0, 0, 1, 2, 3], fix = it => { if (it && it.realm === undefined) { it.rar = q[it.rar] ?? 0; it.realm = o.realm; it.ky = kyOf(o.tier); it.power = itemPower(it); } };
+  const q = [0, 0, 1, 2, 3], fix = it => { if (it && it.realm === undefined) { it.rar = q[it.rar] ?? 0; it.realm = o.realm; it.ky = kyOf(o.tier); } };
   o.bag.forEach(fix); o.eq.forEach(set => Object.values(set).forEach(fix));
   if (o.opt.smelt === undefined) o.opt.smelt = o.opt.autoSmelt ? 4 : 0;
 }

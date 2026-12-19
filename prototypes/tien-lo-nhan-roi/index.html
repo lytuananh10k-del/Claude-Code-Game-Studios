@@ -39,6 +39,7 @@
   @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } to { box-shadow: 0 0 10px 4px rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } }
   #lock, #buff { top: 40px; font-size: 10px; font-weight: 800; background: rgba(42,22,8,.85); border: 1px solid #d4a017; padding: 2px 5px; color: #f6c945; }
   #lock { left: 5px; } #buff { right: 5px; color: #9bffb0; }
+  #wall { left: 50%; top: 100px; transform: translateX(-50%); z-index: 3; white-space: pre; text-align: center; font-size: 9px; line-height: 12px; font-weight: 800; background: rgba(42,22,8,.85); border: 1px solid #d4a017; padding: 2px 8px; color: #ffb02e; }
   .low { position: absolute; bottom: 294px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
   #lowL { left: 4px; } #lowR { right: 4px; align-items: flex-end; }
   .lb { position: relative; height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background-color: #6b4423; background-image: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #d4a017; font-weight: 800; font-size: 11px; color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.25); }
@@ -91,7 +92,10 @@
   .tv { font-size: 10px; font-weight: 800; color: #9be7ff; padding: 1px 2px; }
   .tgs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .tg { display: flex; justify-content: space-between; background: #3a2210; border: 2px solid #2a1608; padding: 6px; font-size: 10px; font-weight: 800; } .tg i { font-style: normal; color: #f08a8a; } .tg.on i { color: #9bffb0; }
   .ig { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: auto; } .ib { position: relative; background: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #2a1608; box-shadow: inset 0 0 0 1px #b88a4a; padding: 5px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; } .ib small { font-size: 8px; font-weight: 800; color: #fff; }
-  .itm { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1; } .ih { display: flex; gap: 8px; align-items: center; font-size: 11px; color: #d8c79a; } .main { font-size: 14px; font-weight: 900; color: #fff; } .sub { font-size: 11px; color: #9bd8ff; } .cmp { font-size: 11px; font-weight: 800; } .cmp.good { color: #9bffb0; } .cmp.bad { color: #ff9a8a; } .itm .row3 { margin-top: auto; }
+  .itm { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1; } .ih { display: flex; gap: 8px; align-items: center; font-size: 11px; color: #d8c79a; } .main { font-size: 14px; font-weight: 900; color: #fff; } .sub { font-size: 11px; color: #9bd8ff; } .cmp { font-size: 11px; font-weight: 800; } .cmp.good { color: #9bffb0; } .cmp.bad { color: #ff9a8a; } .itm .enh { margin-top: auto; }
+  .enh { display: flex; justify-content: space-between; font-size: 11px; color: #d8c79a; border-top: 1px solid #8b6914; padding-top: 4px; } .enh b { color: #9bffb0; } .main small { font-size: 10px; color: #b8a77a; font-weight: 700; }
+  .enl { position: absolute; left: 2px; bottom: 0; font-size: 8px; font-style: normal; font-weight: 900; color: #9bffb0; text-shadow: 1px 1px 0 #000; } .eq .enl { left: auto; right: 2px; top: 10px; bottom: auto; }
+  .enall { font-size: 10px; padding: 3px 2px; }
   .info { padding: 8px; } .res { background: rgba(26,14,6,.6); border-left: 3px solid #f6c945; margin-bottom: 3px; padding: 4px 8px; font-size: 11px; font-weight: 700; }
   .dx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .dxi { background: #3a2210; border: 2px solid #8b6914; display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 9px; } .dxi .ic { width: 52px; height: 52px; } .dxi.unk .ic { filter: brightness(0); } .rk { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 6px; background: rgba(26,14,6,.5); margin-bottom: 2px; } .rk.me { background: #6b4a12; color: #ffe9a8; font-weight: 800; }
   #toast { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 15; background: rgba(26,14,6,.92); border: 2px solid #d4a017; padding: 5px 12px; font-size: 11px; font-weight: 800; color: #ffe9a8; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; } #toast.show { opacity: 1; }
@@ -115,7 +119,7 @@
     <button id="bExit" data-a="exit"></button><div id="realm"></div>
     <div id="center"><div class="mbar" title="Tiến độ tầng"><i id="kfill"></i></div><div id="badge" data-a="hold" title="Chạm để khóa tầng"></div><div class="mbar" title="Linh lực đột phá"><i id="efill"></i></div></div>
     <button id="fast" data-a="fast"></button><img id="elem" alt="">
-    <div id="lock" hidden>Khóa tầng</div><div id="buff" hidden></div>
+    <div id="lock" hidden>Khóa tầng</div><div id="buff" hidden></div><button id="wall" data-a="wall" hidden></button>
     <button id="brk" class="btn" data-a="brk" hidden></button>
   </div>
   <div class="low" id="lowL"><button class="lb" id="bStatus" data-a="status"></button><div class="cnt" id="ldBox"><img id="ldIc" alt=""><span id="ldv">0</span></div></div>
