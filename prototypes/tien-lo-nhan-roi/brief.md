@@ -31,6 +31,7 @@ After play: "Cho quái to hơn nhân vật 1 chút hoặc bằng"
 After play: "Phần chào mừng trở lại nhìn khó chịu quá"
 After play: "Làm tới phần dùng linh dịch để nâng cấp các thẻ" · chọn "Hai đường riêng" và "Giữ Lv.10"
 After play: "Khi ấn vào thẻ sẽ hiện tất cả thông tin thẻ đó"
+After play: "Hãy test và xem tất cả các chỉ số cần thiết thì chỉnh lại toàn bộ chỉ số trong game"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -64,6 +65,12 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Chỉ số: mỗi tiểu cảnh giới x1,12, mỗi đại cảnh giới thêm x1,5
 - [x] Thẻ hai đường: Linh Dịch nâng Lv.1→10 (800, mỗi cấp x2, thẻ cảnh giới sau x30); mảnh thẻ đột phá sao ★1→★5 (★n cần 2n mảnh), mỗi sao +20% hiệu lực thẻ
 - [x] Chạm thẻ mở bảng thông tin: loại, cảnh giới, Lv, sao, từng hiệu ứng hiện tại và cấp sau, đòn linh thú, giá Linh Dịch, mảnh, cách nhận thẻ; nút Nâng cấp, Lên sao, Triệu hồi/Mặc
+- [x] Cân bằng toàn bộ (bot chơi thử 9–14 ngày, tools/balance-audit.js): Hóa Thần ngày 7–9 với 3 buổi x 30 phút, ngày 8–10 với 15 phút, ngày 5–6 với 80 phút; đại cảnh giới dài dần (Luyện Khí 2 buổi, Trúc Cơ 3, Kim Đan 5, Nguyên Anh ~10)
+- [x] Quái: máu và công cùng tăng x1,14 mỗi tầng nên một con quái luôn mất 3–5 giây, boss 10–17 giây; quái đánh nhẹ (3), boss x2,6 là chốt chặn; diệt quái hồi 15% máu
+- [x] Điểm căn cốt mạnh x5 mỗi đại cảnh giới (Luyện Khí 1 công / 20 máu mỗi điểm, Trúc Cơ 5 / 100...), giữ ~1/3 sức mạnh so với trang bị; Thần Thức +0,4% ngũ hành, +1,5% công pháp mỗi điểm; phòng thủ có tác dụng thật (hệ số 0,3)
+- [x] Thiên Kiếp máu x5,5, công x2; mỗi lần thất bại kiếp sau yếu đi 8% (tối đa một nửa), không ai kẹt
+- [x] Bí cảnh: Lệnh Bài Xanh 30 phút, Đỏ 60 phút; Thí Luyện Đài cho cả tu vi x2,5; Yêu Vương là thang leo (cấp L = boss tầng 5L), Tiên Thạch 5 + 1/cấp
+- [x] Tiên Thạch ~7–9 lần mở rương mỗi ngày (quà miễn phí 30 phút); thẻ nâng 2.000 Linh Dịch, mỗi cấp x2,2, thẻ mỗi cảnh giới lên max trong cảnh giới đó
 - [x] Quái thường bằng hoặc nhỉnh hơn nhân vật (cỡ 136, nhân vật cao 124), thanh máu nằm trên đầu theo cỡ quái; boss 172; chỉnh trong config (mobSize, bossSize)
 
 ## Your systems

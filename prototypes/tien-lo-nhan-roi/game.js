@@ -56,7 +56,7 @@ const CARDS = [
   { id: 'kq2', cat: 'kq', name: 'Liệt Hỏa Kiếm', realm: 0, fx: { fireAtk: 6 }, d: 'Công Hỏa +6%/cấp' },
   { id: 'kq3', cat: 'kq', name: 'Hàn Băng Kiếm', realm: 1, fx: { waterAtk: 6 }, d: 'Công Thủy +6%/cấp' },
   { id: 'kq4', cat: 'kq', name: 'Cuồng Phong Kiếm', realm: 2, fx: { windAtk: 6, spd: 1.5 }, d: 'Công Phong +6%, Công tốc +1.5%/cấp' },
-  { id: 'lt1', cat: 'lt', name: 'Hồ Ly Chín Đuôi', realm: 0, fx: { dodge: 1.5, crit: 0.8 }, d: 'Né +1.5%, Bạo kích +0.8%/cấp' },
+  { id: 'lt1', cat: 'lt', name: 'Hồ Ly Chín Đuôi', realm: 0, fx: { dodge: 0.8, crit: 0.8 }, d: 'Né +0.8%, Bạo kích +0.8%/cấp' },
   { id: 'lt2', cat: 'lt', name: 'Thanh Long', realm: 1, fx: { atkP: 3, windAtk: 3 }, d: 'Tấn công +3%, Công Phong +3%/cấp' },
   { id: 'lt3', cat: 'lt', name: 'Hạc Tiên', realm: 2, fx: { ls: 0.8, hpP: 2 }, d: 'Hút huyết +0.8%, Sinh lực +2%/cấp' },
   { id: 's0', cat: 'hh', name: 'Bạch Y Kiếm Tu', realm: 0, fx: {}, d: 'Đạo bào khởi đầu', free: 1 },
@@ -128,11 +128,11 @@ function stats() {
     if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
     const pw = cardPow(cs); for (const k in c.fx) add(A, k, c.fx[k] * pw);
   }
-  const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
+  const pm = ptMul(), tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
   const st = {
-    atk: (tune.baseAtk + (F.atk || 0) + S.up.atk * tune.ptAtk) * (1 + (A.atkP || 0) / 100) * rm * buff,
-    def: (tune.baseDef + (F.def || 0) + S.up.def * tune.ptDef) * (1 + (A.defP || 0) / 100) * rm,
-    hp: (tune.baseHp + (F.hp || 0) + S.up.hp * tune.ptHp) * (1 + (A.hpP || 0) / 100) * rm,
+    atk: (tune.baseAtk + (F.atk || 0) + S.up.atk * tune.ptAtk * pm) * (1 + (A.atkP || 0) / 100) * rm * buff,
+    def: (tune.baseDef + (F.def || 0) + S.up.def * tune.ptDef * pm) * (1 + (A.defP || 0) / 100) * rm,
+    hp: (tune.baseHp + (F.hp || 0) + S.up.hp * tune.ptHp * pm) * (1 + (A.hpP || 0) / 100) * rm,
     dodge: Math.min(60, tune.baseDodge + (F.dodge || 0) + (A.dodge || 0) + S.up.def * 0.15),
     spd: Math.min(3, tune.baseSpd * (1 + ((F.spd || 0) + (A.spd || 0)) / 100)),
     crit: Math.min(80, tune.baseCrit + (F.crit || 0) + (A.crit || 0) + S.up.mind * 0.1),
@@ -145,6 +145,8 @@ function stats() {
   });
   statsCache = st; statsDirty = false; return st;
 }
+/** Căn cốt flat value per point grows per đại cảnh giới, so points stay worth about a third of gear. */
+const ptMul = () => Math.pow(tune.ptRealmMul, state.realm);
 const breakCost = () => Math.ceil(rewardAt(state.floor, 0) * tune.breakCost);
 // Tu vi for the next breakthrough: the realm's total (tuviBase x tuviRealmMul^realm) split over its 9 breakthroughs,
 // each tuviTierG x the one before, so the 9 shares add up to the total.
@@ -277,8 +279,8 @@ function spawn() {
   const S = state, B = S.b; let tpl, f = S.floor, hpm = 1, atkm = 1;
   if (B.mode === 'main') { tpl = gateEnemy(S); }
   else if (B.mode === 'trial') { tpl = MOBS[(B.wave + S.floor) % 4]; hpm = 0.9; }
-  else if (B.mode === 'boss') { tpl = BOSS; f = S.floor + (S.dung.bossLv - 1) * tune.trialStep + 3; }
-  else { tpl = KIEP; f = Math.max(1, S.best - tune.kiepFloorOff); hpm = tune.kiepHp / tune.bossHp; atkm = tune.kiepAtk / tune.bossAtk; } // measured against the best floor reached, not the floor the hero is farming
+  else if (B.mode === 'boss') { tpl = BOSS; f = S.dung.bossLv * tune.trialStep; } // a ladder: level L is the boss of floor L x trialStep
+  else { tpl = KIEP; f = Math.max(1, S.best - tune.kiepFloorOff); const weak = kiepWeak(); hpm = tune.kiepHp / tune.bossHp * weak; atkm = tune.kiepAtk / tune.bossAtk * weak; } // measured against the best floor reached, not the floor the hero is farming
   const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
   const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
   B.en = { kind: tpl.kind, name: tpl.name, elem: tpl.elem, boss, hp, max: hp, atk: tune.eAtk * Math.pow(tune.eAtkG, f - 1) * (boss ? tune.bossAtk : 1) * atkm,
@@ -309,7 +311,7 @@ function heroAttack(st) {
 function enemyAttack(st) {
   const B = state.b, h = B.hero, e = B.en; e.atkT = 0;
   if (rng() * 100 < st.dodge) { dmgText(HX, HY - 49, 'Né', '#9be7ff'); return; }
-  const d = e.atk * (0.9 + rng() * 0.2) * (1 - st.def / (st.def + 3 * e.atk)) * (1 - st.eRes[e.elem] / 100);
+  const d = e.atk * (0.9 + rng() * 0.2) * (1 - st.def / (st.def + tune.defK * e.atk)) * (1 - st.eRes[e.elem] / 100);
   if(state.opt.fx) B.slashes.push({enemy:e.kind,t:0,dur:.38});
   h.hp -= d; h.flash = 0.15; dmgText(HX, HY - 49, '-' + fmt(d), '#ff6a5a'); sfx('hurt');
 }
@@ -329,24 +331,26 @@ function killEnemy() {
       toast(e.boss ? 'Diệt Yêu Vương! Tầng ' + S.floor : 'Vượt ải: tầng ' + S.floor);
     }
   } else if (B.mode === 'trial') {
-    ld = rewardAt(S.floor, 0) * tune.trialMul; B.wave++;
+    ld = rewardAt(S.floor, 0) * tune.trialMul; const xp = expAt(S.floor, 0) * tune.trialMul; S.exp += xp; S.expAcc = (S.expAcc || 0) + xp; B.wave++;
     if (B.wave >= tune.trialWaves) { S.cnt.dung++; S.dcnt.dung++; S.gem += 2; toast('Thí Luyện Đài hoàn thành +2 Tiên Thạch'); endMode(); }
   } else if (B.mode === 'boss') {
-    ld = rewardAt(e.f, 1) * 3; const g = 8 + 3 * S.dung.bossLv; S.gem += g; S.dung.bossLv++; S.cnt.dung++; S.dcnt.dung++;
+    ld = rewardAt(e.f, 1) * 3; const g = Math.round(tune.bossGem + tune.bossGemLv * S.dung.bossLv); S.gem += g; S.dung.bossLv++; S.cnt.dung++; S.dcnt.dung++;
     const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
     toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
   } else if (B.mode === 'kiep') {
-    S.exp = Math.max(0, S.exp - expNeed()); S.realm++; S.tier = 1; S.kiepPaid = false; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
+    S.exp = Math.max(0, S.exp - expNeed()); S.realm++; S.tier = 1; S.kiepPaid = false; S.kiepFails = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
   }
   if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14 + DY) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
   else S.ld += ld;
 }
+/** Each failed Thiên Kiếp makes the next one weaker (health and attack), down to half; a win resets it. */
+const kiepWeak = () => Math.max(0.5, 1 - tune.kiepPity * (state.kiepFails || 0));
 function startMode(m) {
   const S = state; S.b.mode = m; S.b.wave = 0; S.b.en = null; S.b.phase = 'walk'; S.b.pt = 0; S.b.hero.hp = stats().hp; S.b.hero.dead = 0;
 }
 function endMode() { const B = state.b; B.mode = 'main'; B.en = null; B.phase = 'walk'; B.pt = 0; B.hero.hp = Math.max(B.hero.hp, stats().hp * 0.5); }
-function failMode() { toast('Thất bại, quay về tu luyện'); endMode(); }
+function failMode() { toast(state.b.mode === 'kiep' ? 'Độ kiếp thất bại: lần sau Thiên Kiếp yếu đi ' + Math.round((1 - kiepWeak()) * 100) + '% (thử lại miễn phí)' : 'Thất bại, quay về tu luyện'); endMode(); }
 function enter(m) {
   const S = state, B = S.b; if (B.mode !== 'main') { toast('Đang trong bí cảnh'); return; }
   if (m === 'trial') { if (S.tokB < 1) return toast('Hết Lệnh Bài Xanh'); S.tokB--; }
@@ -363,7 +367,7 @@ function breakthrough() {
 function die() {
   const S = state, B = S.b; B.phase = 'dead'; B.pt = 0; B.hero.hp = 0; sfx('die');
   if (B.mode === 'main') { S.farmN = tune.farmClears; S.fk = 0; if (S.floor > 1) S.floor--; toast('Bại trận, lùi về tầng ' + S.floor); }
-  else failMode0 = true;
+  else { if (B.mode === 'kiep') S.kiepFails = (S.kiepFails || 0) + 1; failMode0 = true; }
 }
 let failMode0 = false;
 

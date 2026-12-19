@@ -37,7 +37,7 @@ function viewBag() {
 }
 function viewUp() {
   const S = state, st = stats(); const modes = [[1, '+1'], [5, '+5'], [0, 'Hết']];
-  const per = { atk: '+' + tune.ptAtk + ' Công Kích / điểm', def: '+' + tune.ptDef + ' Phòng Thủ, +0.15% Né / điểm', mind: '+' + tune.mindElem + '% ngũ hành, +' + Math.round(tune.mindSkill * 100) + '% công pháp / điểm', hp: '+' + tune.ptHp + ' Khí huyết / điểm' };
+  const pm = ptMul(), per = { atk: '+' + fmt(tune.ptAtk * pm) + ' Công Kích / điểm', def: '+' + fmt(tune.ptDef * pm) + ' Phòng Thủ, +0.15% Né / điểm', mind: '+' + tune.mindElem + '% ngũ hành, +' + f1(tune.mindSkill * 100) + '% công pháp / điểm', hp: '+' + fmt(tune.ptHp * pm) + ' Khí huyết / điểm' };
   const cur = { atk: fmt(st.atk), def: fmt(st.def), mind: 'x' + f1(st.skill), hp: fmt(st.hp) };
   let h = '<div class="tv">Tu vi ' + fmt(S.exp) + ' / ' + fmt(expNeed()) + '</div>';
   h += '<div class="hd"><span>Điểm căn cốt: <b style="color:#9bffb0">' + S.pts + '</b></span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '<button class="mini" data-a="respec">Phân bổ lại</button></span></div>';
@@ -45,7 +45,7 @@ function viewUp() {
     h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + per[u.k] + '</span><em>Hiện tại ' + cur[u.k] + ' · đã cộng ' + S.up[u.k] + '</em></div>' +
       '<button class="btn buy ' + (S.pts > 0 ? '' : 'dis') + '" data-a="upg:' + u.k + '">' + (S.upMode === 1 ? '+1' : S.upMode === 5 ? '+5' : 'Hết') + '</button></div>';
   });
-  return h + '<div class="note">Mỗi lần đột phá tiểu cảnh giới nhận ' + tune.ptsPerTier + ' điểm (qua cả một cảnh giới thêm ' + tune.ptsRealmBonus + ').</div>';
+  return h + '<div class="note">Mỗi lần đột phá tiểu cảnh giới nhận ' + tune.ptsPerTier + ' điểm (qua cả một cảnh giới thêm ' + tune.ptsRealmBonus + '). Mỗi đại cảnh giới, mỗi điểm Kiếm Ý, Thể Phách, Thân Pháp mạnh x' + tune.ptRealmMul + '.</div>';
 }
 function cardIcon(c) { return ICON[c.id] || ICON[c.cat]; }
 function viewCards() {
@@ -63,8 +63,8 @@ function viewDung() {
   const S = state, row = (icn, name, d, btn) => '<div class="drow">' + ic(icn, 'big') + '<div class="ut"><b>' + name + '</b><span>' + d + '</span></div>' + btn + '</div>';
   const busy = S.b.mode !== 'main';
   let h = '<div class="hd"><span>Bí Cảnh</span></div>';
-  h += row('dungeon', 'Thí Luyện Đài', 'Sân huấn luyện: diệt ' + tune.trialWaves + ' lính, Linh Dịch x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
-  h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Hạ Yêu Vương: Tiên Thạch + mảnh thẻ', '<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>');
+  h += row('dungeon', 'Thí Luyện Đài', 'Diệt ' + tune.trialWaves + ' lính: Linh Dịch và tu vi x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
+  h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Yêu Vương tầng ' + S.dung.bossLv * tune.trialStep + ': Tiên Thạch + mảnh thẻ', '<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>');
   h += row(S.realm >= 2 ? 'trophy' : 'lock', 'Trấn Yêu Tháp', S.realm >= 2 ? 'Tầng cao nhất ' + S.best + ' · Hạng #' + rankOf() : 'Mở ở Kim Đan', '<button class="btn ' + (S.realm >= 2 ? '' : 'dis') + '" data-a="popup:rank">Xếp hạng</button>');
   h += row(S.realm >= 3 ? 'sword' : 'lock', 'Luận Kiếm Đài', S.realm >= 3 ? 'Đấu trường tu sĩ: sắp mở' : 'Mở ở Nguyên Anh', '<button class="btn dis">Sắp mở</button>');
   const t1 = Math.max(0, Math.ceil(tune.tokBSec - S.tokBt)), t2 = Math.max(0, Math.ceil(tune.tokRSec - S.tokRt));

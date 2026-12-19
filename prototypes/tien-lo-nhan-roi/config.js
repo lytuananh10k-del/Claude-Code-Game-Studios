@@ -15,6 +15,7 @@ window.CONFIG = {
   baseCrit: V(5, 0, 50, 1),           // crit chance %
   baseCritDmg: V(150, 100, 300, 5),   // crit damage %
   baseDodge: V(3, 0, 40, 1),          // dodge %
+  defK: V(0.3, 0.05, 5, 0.05),        // damage taken x (1 - def / (def + defK x enemy attack))
   // --- căn cốt upgrades
   startPts: V(3, 0, 20, 1),           // căn cốt points at the start
   ptsPerTier: V(5, 1, 30, 1),         // points for each tiểu cảnh giới breakthrough
@@ -22,25 +23,27 @@ window.CONFIG = {
   ptAtk: V(1, 0.1, 20, 0.1),          // attack per Kiếm Ý point
   ptHp: V(20, 1, 200, 1),             // health per Thể Phách point
   ptDef: V(1, 0.1, 20, 0.1),          // defence per Thân Pháp point
+  ptRealmMul: V(5, 1, 10, 0.5),       // Kiếm Ý / Thể Phách / Thân Pháp flat value per point x per đại cảnh giới (keeps points worth ~1/3 of gear)
   breakCost: V(30, 0, 200, 5),        // breakthrough Linh Dịch cost, in kills' worth at the current floor
-  mindElem: V(0.8, 0, 5, 0.1),        // element attack % per Thần Thức level
-  mindSkill: V(0.04, 0, 0.3, 0.01),   // skill damage per Thần Thức level
+  mindElem: V(0.4, 0, 5, 0.1),        // element attack % per Thần Thức level
+  mindSkill: V(0.015, 0, 0.3, 0.005),  // skill damage per Thần Thức level
   skillEvery: V(4, 2, 10, 1),         // every Nth hit is a công pháp strike
   skillMul: V(2.2, 1, 6, 0.1),        // skill strike damage x attack
   // --- enemies
-  eHp: V(30, 5, 300, 1),              // floor 1 enemy health
-  eHpG: V(1.15, 1.05, 1.3, 0.01),     // health growth per floor
-  eAtk: V(5, 1, 50, 1),               // floor 1 enemy attack
-  eAtkG: V(1.13, 1.05, 1.3, 0.01),    // attack growth per floor
+  eHp: V(24, 5, 300, 1),              // floor 1 enemy health
+  eHpG: V(1.14, 1.05, 1.3, 0.01),     // health growth per floor
+  eAtk: V(3, 1, 50, 1),               // floor 1 enemy attack
+  eAtkG: V(1.14, 1.05, 1.3, 0.01),    // attack growth per floor
   eInt: V(1.5, 0.5, 4, 0.1),          // seconds between enemy attacks
   bossHp: V(4, 1, 20, 0.5),           // boss health multiplier
-  bossAtk: V(1.6, 1, 6, 0.1),         // boss attack multiplier
+  bossAtk: V(2.6, 1, 6, 0.1),         // boss attack multiplier
   bossInt: V(1.2, 0.5, 3, 0.1),       // seconds between boss attacks
   killsPerFloor: V(5, 1, 15, 1),      // enemies per floor
   bossEvery: V(5, 2, 20, 1),          // every Nth floor is a boss
   kiepFloorOff: V(5, -10, 20, 1),     // Thiên Kiếp fights at the best floor reached minus this
-  kiepHp: V(4.5, 1, 30, 0.5),           // Thiên Kiếp health multiplier
-  kiepAtk: V(1.6, 1, 8, 0.1),         // Thiên Kiếp attack multiplier
+  kiepHp: V(5.5, 1, 30, 0.5),           // Thiên Kiếp health multiplier
+  kiepAtk: V(2, 1, 8, 0.1),           // Thiên Kiếp attack multiplier
+  kiepPity: V(0.08, 0, 0.3, 0.01),    // each failed Thiên Kiếp makes the next this much weaker, down to half
   // --- rewards and growth
   rewardBase: V(6, 1, 60, 1),         // Linh Dịch per floor-1 kill
   rewardG: V(1.14, 1.03, 1.3, 0.01),  // reward growth per floor
@@ -50,12 +53,12 @@ window.CONFIG = {
   tuviRealmMul: V(10, 2, 30, 0.5),    // each đại cảnh giới needs this x the one before (Trúc Cơ 10M, Kim Đan 100M...)
   tuviTierG: V(1.8, 1, 3, 0.05),      // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before
   expKillBase: V(34, 1, 10000, 1),    // tu vi per kill on floor 1
-  expFloorG: V(1.08, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
+  expFloorG: V(1.06, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
   bossExp: V(5, 1, 30, 0.5),          // a boss kill gives this x tu vi
   realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tiểu cảnh giới gained
   realmJump: V(1.5, 1, 5, 0.05),      // all hero stats x again per đại cảnh giới gained
   farmClears: V(2, 0, 6, 1),          // floors farmed after a defeat
-  healKill: V(0.1, 0, 0.5, 0.01),     // heal % of max HP per kill
+  healKill: V(0.15, 0, 0.5, 0.01),     // heal % of max HP per kill
   regenWalk: V(0.08, 0, 0.5, 0.01),   // heal % of max HP per second between fights
   // --- loot
   dropChance: V(0.14, 0, 1, 0.01),    // equipment drop chance per kill
@@ -76,22 +79,24 @@ window.CONFIG = {
   bagStep: V(10, 5, 50, 5),           // slots per expansion
   bagCost: V(20, 5, 200, 5),          // Tiên Thạch per expansion
   // --- dungeons, tokens, shop
-  tokBSec: V(120, 10, 1800, 10),      // seconds per blue token
-  tokRSec: V(600, 30, 7200, 30),      // seconds per red token
+  tokBSec: V(1800, 10, 7200, 10),     // seconds per blue token
+  tokRSec: V(3600, 30, 14400, 30),    // seconds per red token
   tokBMax: V(5, 1, 20, 1),
   tokRMax: V(3, 1, 10, 1),
   trialWaves: V(12, 3, 40, 1),        // enemies in Thí Luyện Đài
-  trialMul: V(2.5, 1, 10, 0.5),       // trial Linh Dịch multiplier
-  trialStep: V(3, 0, 10, 1),          // floors per Yêu Vương level
+  trialMul: V(2.5, 1, 10, 0.5),       // trial Linh Dịch and tu vi per kill x
+  bossGem: V(5, 0, 50, 1),            // Tiên Thạch for beating Yêu Vương level 1
+  bossGemLv: V(1, 0, 10, 0.5),        // extra Tiên Thạch per Yêu Vương level
+  trialStep: V(5, 1, 20, 1),          // Yêu Vương level L fights a boss of floor L x this
   petInt: V(3.5, 1, 10, 0.5),         // seconds between linh thú strikes
   gachaCost: V(30, 5, 200, 5),        // Tiên Thạch per pull
-  freeGemSec: V(600, 30, 3600, 30),   // seconds between free Tiên Thạch
+  freeGemSec: V(1800, 30, 7200, 30),  // seconds between free Tiên Thạch
   freeGem: V(5, 1, 50, 1),            // free Tiên Thạch amount
   buffSec: V(180, 30, 1200, 30),      // đan dược duration
   buffMul: V(1.5, 1, 4, 0.1),         // đan dược attack multiplier
   // --- cards: Linh Dịch raises Lv (max 10), shards raise stars
-  cardLdBase: V(800, 10, 100000, 10), // Linh Dịch for Lv.1 -> 2 of a Luyện Khí card
-  cardLdG: V(2, 1.1, 4, 0.05),        // each level costs this x the one before
+  cardLdBase: V(2000, 10, 100000, 10), // Linh Dịch for Lv.1 -> 2 of a Luyện Khí card
+  cardLdG: V(2.2, 1.1, 4, 0.05),        // each level costs this x the one before
   cardRealmMul: V(30, 2, 100, 1),     // a card of a later đại cảnh giới costs this x per realm
   cardStarMax: V(5, 0, 10, 1),        // most stars a card can reach
   cardStarShard: V(2, 1, 20, 1),      // shards for star n = n x this
