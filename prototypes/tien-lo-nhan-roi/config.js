@@ -55,7 +55,18 @@ window.CONFIG = {
   regenWalk: V(0.08, 0, 0.5, 0.01),   // heal % of max HP per second between fights
   // --- loot
   dropChance: V(0.14, 0, 1, 0.01),    // equipment drop chance per kill
-  itemG: V(1.115, 1.03, 1.3, 0.005),  // item stat growth per item level
+  // --- equipment: bậc = đại cảnh giới, phẩm = Trắng / Tím / Vàng / Kim Cương
+  gearRealmMul: V(6, 1, 10, 0.1),     // main stat x per đại cảnh giới (Luyện Khí 1, Trúc Cơ x this, ...)
+  gearKyMul: V(2, 1, 3, 0.05),        // main stat x per kỳ inside a đại cảnh giới (Sơ 1, Trung x this, Hậu x this²)
+  qMul0: V(1, 0.1, 10, 0.1),          // Trắng main stat x
+  qMul1: V(1.6, 0.1, 10, 0.1),        // Tím main stat x
+  qMul2: V(2.5, 0.1, 10, 0.1),        // Vàng main stat x
+  qMul3: V(4, 0.1, 20, 0.1),          // Kim Cương main stat x
+  // drop chance % of Trắng / Tím / Vàng / Kim Cương, the same in every đại cảnh giới (the Trúc Cơ rows)
+  dropSo0: V(55, 0, 100, 0.5), dropSo1: V(41, 0, 100, 0.5), dropSo2: V(3.5, 0, 100, 0.5), dropSo3: V(0.5, 0, 100, 0.5),       // Sơ kỳ (T1-3)
+  dropTrung0: V(45, 0, 100, 0.5), dropTrung1: V(50, 0, 100, 0.5), dropTrung2: V(4, 0, 100, 0.5), dropTrung3: V(1, 0, 100, 0.5), // Trung kỳ (T4-6)
+  dropHau0: V(38, 0, 100, 0.5), dropHau1: V(55, 0, 100, 0.5), dropHau2: V(5.5, 0, 100, 0.5), dropHau3: V(1.5, 0, 100, 0.5),     // Hậu kỳ (T7-9)
+  bossRolls: V(2, 1, 5, 1),           // a boss rolls the phẩm this many times and keeps the best
   smeltBase: V(8, 1, 100, 1),         // Linh Dịch from smelting, base
   bagStart: V(50, 10, 200, 10),       // starting bag slots
   bagStep: V(10, 5, 50, 5),           // slots per expansion

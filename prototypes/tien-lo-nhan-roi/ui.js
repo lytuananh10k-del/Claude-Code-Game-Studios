@@ -29,10 +29,10 @@ function bgmStep(dt) { if (!state.opt.bgm) return; bgmT += dt; if (bgmT >= 0.5) 
 // ---------- tab views ----------
 function viewBag() {
   const S = state; let cells = '';
-  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + it.ilvl + '</i>' + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
+  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + RSHORT[it.realm] + '</i>' + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
   for (let i = S.bag.length; i < S.bagCap; i++) cells += '<div class="cell e"></div>';
   return '<div class="hd"><span>Trữ Vật Giới</span><span class="cap">' + S.bag.length + '/' + S.bagCap + '</span></div>' + bar(S.bag.length / S.bagCap, '#5ccf6a') +
-    '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.autoSmelt ? 'on' : '') + '" data-a="autoSm">Tự động luyện hóa: ' + (S.opt.autoSmelt ? 'Bật' : 'Tắt') + '</button>' +
+    '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.smelt ? 'on' : '') + '" data-a="autoSm">Tự luyện hóa: ' + (SMELT_MODES.find(m => m[0] === (S.opt.smelt || 0)) || SMELT_MODES[0])[1] + '</button>' +
     '<button class="btn" data-a="smeltAll">Luyện hóa hết</button><button class="btn" data-a="bagExp">Mở rộng túi ' + ic('gem', 's') + tune.bagCost + '</button></div>';
 }
 function viewUp() {
@@ -104,8 +104,8 @@ function viewShop() {
     r += item('tokenR', 'Lệnh Bài Đỏ x1', 'Thử thách Yêu Vương', g(25), 'buy:tr', S.gem < 25);
     r += item('pill', 'Đan Dược Tăng Lực', 'Công kích x' + tune.buffMul + ' trong ' + tune.buffSec / 60 + ' phút', g(10), 'buy:pill', S.gem < 10);
   } else if (ui.shop === 'pack') {
-    r += item('bao', 'Túi Trang Bị Linh', '5 pháp bảo từ phẩm Linh', g(25), 'buy:p1', S.gem < 25);
-    r += item('phap', 'Túi Trang Bị Huyền', '3 pháp bảo từ phẩm Huyền', g(45), 'buy:p2', S.gem < 45);
+    r += item('bao', 'Túi Trang Bị Tím', '5 trang bị ' + REALMS[S.realm] + ' từ phẩm Tím', g(25), 'buy:p1', S.gem < 25);
+    r += item('phap', 'Túi Trang Bị Vàng', '3 trang bị ' + REALMS[S.realm] + ' từ phẩm Vàng', g(45), 'buy:p2', S.gem < 45);
     r += item('tokens', 'Gói Lệnh Bài', 'Xanh x3 + Đỏ x1', g(40), 'buy:p3', S.gem < 40);
     r += item('bag', 'Mở rộng túi', '+' + tune.bagStep + ' ô chứa', g(tune.bagCost), 'buy:bag', S.gem < tune.bagCost);
   } else if (ui.shop === 'gacha') {
@@ -131,7 +131,7 @@ function statRows() {
 }
 function popStatus() {
   const S = state; let slots = '';
-  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + it.ilvl + '</i>' : '') + '</div>'; });
+  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' : '') + '</div>'; });
   return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Công / Kháng ngũ hành ở dưới</div>' + statRows() + '</div>' +
     '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div></div></div>';
 }
@@ -151,7 +151,7 @@ function popItem() {
   let cmp = '';
   if (S.opt.cmp && cur) { const d = it.main.v - cur.main.v, ok = it.power >= cur.power; cmp = '<div class="cmp ' + (ok ? 'good' : 'bad') + '">So với đang mặc: ' + (ok ? 'Mạnh hơn' : 'Yếu hơn') + ' (' + (d >= 0 ? '+' : '') + (FLATK[it.main.k] ? fmt(d) : f1(d)) + ')</div>'; }
   else if (S.opt.cmp && !eqd) cmp = '<div class="cmp good">Ô trang bị đang trống</div>';
-  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + RARS[it.rar] + ' phẩm · Cấp ' + it.ilvl + '<br>' + SLOT[it.slot].name + '</div></div>' +
+  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + '</div></div>' +
     '<div class="main">' + statLine(it.main.k, it.main.v) + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp +
     '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
 }
@@ -178,8 +178,8 @@ function buy(id) {
   else if (id === 'ld') { if (spend(15)) S.ld += Math.max(300, Math.ceil(rewardAt(S.floor, 0) * 60)); }
   else if (id === 'tb') { if (spend(12)) S.tokB += 3; } else if (id === 'tr') { if (spend(25)) S.tokR += 1; }
   else if (id === 'pill') { if (spend(10)) { S.buff = tune.buffSec; dirtyStats(); } }
-  else if (id === 'p1') { if (spend(25)) { for (let i = 0; i < 5; i++) addItem(genItem(S.floor, 0, Math.max(1, rollRar(2)))); } }
-  else if (id === 'p2') { if (spend(45)) { for (let i = 0; i < 3; i++) addItem(genItem(S.floor, 0, Math.max(2, rollRar(4)))); } }
+  else if (id === 'p1') { if (spend(25)) { for (let i = 0; i < 5; i++) addItem(genItem(S.floor, 2, 1)); } }
+  else if (id === 'p2') { if (spend(45)) { for (let i = 0; i < 3; i++) addItem(genItem(S.floor, 2, 2)); } }
   else if (id === 'p3') { if (spend(40)) { S.tokB += 3; S.tokR += 1; } }
   else if (id === 'bag') { if (spend(tune.bagCost)) S.bagCap += tune.bagStep; }
   else if (id === 'gem') { if (S.freeT >= tune.freeGemSec) { S.freeT = 0; S.gem += tune.freeGem; sfx('ok'); } }
@@ -208,7 +208,7 @@ function act(a) {
   else if (k === 'upg') upgrade(v); else if (k === 'respec') respec(); else if (k === 'upmode') S.upMode = +v;
   else if (k === 'item') { ui.sel = +v; openPopup('item'); } else if (k === 'equip') { equipItem(+v); ui.popup = null; }
   else if (k === 'smelt') { smeltItem(+v); ui.popup = null; } else if (k === 'smeltAll') smeltAll();
-  else if (k === 'autoSm') S.opt.autoSmelt = !S.opt.autoSmelt;
+  else if (k === 'autoSm') { const i = SMELT_MODES.findIndex(m => m[0] === (S.opt.smelt || 0)); S.opt.smelt = SMELT_MODES[(i + 1) % SMELT_MODES.length][0]; }
   else if (k === 'bagExp') { if (S.gem >= tune.bagCost) { S.gem -= tune.bagCost; S.bagCap += tune.bagStep; sfx('ok'); } else toast('Không đủ Tiên Thạch'); }
   else if (k === 'eqslot') { const it = S.eq[S.setIdx][v]; if (it) { ui.sel = it.id; openPopup('item'); } }
   else if (k === 'unequip') { unequip(v); ui.popup = 'status'; } else if (k === 'set') { S.setIdx = +v; dirtyStats(); }
@@ -243,7 +243,7 @@ function uiFrame(dt) {
   if (ui.toastT > 0) { ui.toastT -= dt; if (ui.toastT <= 0) $('#toast').className = ''; }
   if (!show) return;
   const need = B.mode === 'main' ? floorNeed() : B.mode === 'trial' ? tune.trialWaves : 1, en = expNeed();
-  setText('#realm', realmLabel()); setText('#ldv', fmt(S.ld)); setText('#gemv', fmt(S.gem));
+  setText('#realm', REALMS[S.realm] + ' · T' + S.tier + '\n' + KY[kyOf(S.tier)]); setText('#ldv', fmt(S.ld)); setText('#gemv', fmt(S.gem));
   setText('#badge', B.mode === 'main' ? String(S.floor) : B.mode === 'trial' ? 'Đài' : B.mode === 'boss' ? 'Vương' : 'Kiếp');
   $('#kfill').style.width = (B.mode === 'main' ? S.fk / need : B.mode === 'trial' ? B.wave / need : 0) * 100 + '%';
   $('#efill').style.width = Math.min(1, S.exp / en) * 100 + '%';

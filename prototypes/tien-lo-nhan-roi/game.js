@@ -7,9 +7,11 @@ const ELEMS = ['fire', 'water', 'earth', 'wind'];
 const EN = { fire: 'Hỏa', water: 'Thủy', earth: 'Thổ', wind: 'Phong' };
 const ECOL = { fire: '#f08a2a', water: '#4aa3f0', earth: '#c9a063', wind: '#7fe9a8' };
 const COUNTER = { fire: 'water', water: 'earth', earth: 'wind', wind: 'fire' }; // who beats key
-const RARS = ['Phàm', 'Linh', 'Huyền', 'Địa', 'Thiên'];
-const RCOL = ['#cfcfcf', '#5ccf6a', '#4aa3f0', '#b36bff', '#ffb02e'];
-const RMUL = [1, 1.5, 2.3, 3.5, 5.5];
+const RARS = ['Trắng', 'Tím', 'Vàng', 'Kim Cương']; // phẩm
+const RCOL = ['#e8e8e8', '#b36bff', '#ffc93a', '#5ff3ff'];
+const KY = ['Sơ Kỳ', 'Trung Kỳ', 'Hậu Kỳ'];
+const RSHORT = ['LK', 'TC', 'KĐ', 'NA', 'HT'];
+const SMELT_MODES = [[0, 'Tắt'], [1, 'Dưới Tím'], [2, 'Dưới Vàng'], [4, 'Đồ kém hơn']]; // smelt a non-upgrade below this phẩm
 const SAVE_KEY = 'tienlo.save.v1';
 const SLOTS = [
   { id: 'kiem', name: 'Phi Kiếm', k: 'atk', base: 5, flat: 1 }, { id: 'quan', name: 'Đạo Quán', k: 'def', base: 3, flat: 1 },
@@ -111,7 +113,7 @@ function newState() {
     cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0 },
     dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
     freebie: false, mail: { welcome: false }, seen: {},
-    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0 }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
+    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0, smelt: 0 }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
   };
 }
 let statsDirty = true, statsCache = null;
@@ -146,34 +148,43 @@ function stats() {
 const breakCost = () => Math.ceil(rewardAt(state.floor, 0) * tune.breakCost);
 const expNeed = () => Math.round(tune.expNeedBase * Math.pow(tune.expNeedG, state.realm * 9 + state.tier - 1));
 const maxRealm = () => state.realm >= 4 && state.tier >= 9;
-const realmLabel = () => REALMS[state.realm] + ' (T' + state.tier + ')';
+const kyOf = tier => Math.min(2, Math.floor((tier - 1) / 3));
+const realmLabel = () => REALMS[state.realm] + ' ' + KY[kyOf(state.tier)] + ' (T' + state.tier + ')';
 function rewardAt(f, boss) { return tune.rewardBase * Math.pow(tune.rewardG, f - 1) * (boss ? tune.bossReward : 1); }
 
 // ---------- items ----------
-function rollRar(boost) {
-  const w = [60, 28 + boost * 4, 9 + boost * 3, 2.5 + boost * 1.5, 0.5 + boost * 0.5]; let r = rng() * w.reduce((a, b) => a + b), i = 0;
-  while (i < 4 && r >= w[i]) { r -= w[i]; i++; } return i;
+function rollRar(rolls) { // phẩm from the drop table of the hero's kỳ; several rolls keep the best
+  const ky = ['So', 'Trung', 'Hau'][kyOf(state.tier)], w = [0, 1, 2, 3].map(q => Math.max(0, tune['drop' + ky + q]));
+  let best = 0;
+  for (let n = 0; n < (rolls || 1); n++) { let r = rng() * w.reduce((a, b) => a + b), i = 0; while (i < 3 && r >= w[i]) { r -= w[i]; i++; } best = Math.max(best, i); }
+  return best;
 }
-function genItem(ilvl, boost, forceRar) {
-  const sl = pick(SLOTS), rar = forceRar != null ? forceRar : rollRar(boost || 0);
+const gearMul = (realm, ky) => Math.pow(tune.gearRealmMul, realm) * Math.pow(tune.gearKyMul, ky);
+function genItem(ilvl, rolls, minRar) { // ilvl: the floor, kept only for the smelt value
+  const sl = pick(SLOTS), rar = Math.max(minRar || 0, rollRar(rolls)), realm = state.realm, ky = kyOf(state.tier);
   let k = sl.k, v;
   if (k === 'elem') k = pick(ELEMS) + 'Atk';
-  v = sl.base * RMUL[rar] * (0.9 + rng() * 0.2) * (sl.flat ? Math.pow(tune.itemG, ilvl - 1) : 1);
+  v = sl.base * tune['qMul' + rar] * (0.9 + rng() * 0.2) * (sl.flat ? gearMul(realm, ky) : 1);
   const subs = [], pool = SUBS.filter(s => s[0] !== k);
-  for (let i = 0; i < rar && pool.length; i++) { const p = pool.splice(Math.floor(rng() * pool.length), 1)[0]; subs.push({ k: p[0], v: Math.round((p[1] + rng() * (p[2] - p[1])) * (1 + rar * 0.25) * 10) / 10 }); }
+  for (let i = 0; i < rar && pool.length; i++) { const p = pool.splice(Math.floor(rng() * pool.length), 1)[0]; subs.push({ k: p[0], v: Math.round((p[1] + rng() * (p[2] - p[1])) * (1 + rar * 0.35) * 10) / 10 }); }
   if (!FLATK[k]) v = Math.round(v * 10) / 10; else v = Math.round(v);
-  const it = { id: state.nid++, slot: sl.id, rar, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs };
+  const it = { id: state.nid++, slot: sl.id, rar, realm, ky, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs };
   it.power = itemPower(it); return it;
 }
 const itemPower = it => it.main.v * (1 + 0.12 * it.subs.length);
 const equipped = slot => state.eq[state.setIdx][slot] || null;
 const isBetter = it => { const e = equipped(it.slot); return !e || it.power > e.power; };
-const smeltValue = it => Math.ceil(tune.smeltBase * Math.pow(1.14, it.ilvl - 1) * (it.rar + 1));
+const smeltValue = it => Math.ceil(tune.smeltBase * Math.pow(1.14, it.ilvl - 1) * [1, 2, 4, 8][it.rar]);
+const gearTag = it => REALMS[it.realm] + ' ' + KY[it.ky] + ' · Phẩm ' + RARS[it.rar];
 function addItem(it) {
   const S = state;
   if (!equipped(it.slot)) { S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); toast('Tự trang bị ' + it.name); return; }
-  if (S.opt.autoSmelt && !isBetter(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
-  if (S.bag.length >= S.bagCap) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); return; }
+  if (it.rar < (S.opt.smelt || 0) && !isBetter(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
+  if (S.bag.length >= S.bagCap) { // a full bag smelts its weakest non-upgrade to make room, never an upgrade
+    let w = -1; S.bag.forEach((b, i) => { if (!isBetter(b) && (w < 0 || b.power < S.bag[w].power)) w = i; });
+    const out = isBetter(it) && w >= 0 ? S.bag.splice(w, 1)[0] : isBetter(it) ? null : it;
+    if (out) { S.ld += smeltValue(out); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); if (out === it) return; } else { toast('Túi đầy'); return; }
+  }
   S.bag.push(it);
 }
 function equipItem(id) {
@@ -288,7 +299,7 @@ function killEnemy() {
   let ld = 0;
   if (B.mode === 'main') {
     ld = rewardAt(e.f, e.boss); S.exp += tune.expKill + S.floor * tune.expFloorK + (e.boss ? 4 : 0);
-    if (rng() < (e.boss ? 1 : tune.dropChance)) addItem(genItem(S.floor, (e.boss ? 3 : 0) + S.floor / 40));
+    if (rng() < (e.boss ? 1 : tune.dropChance)) addItem(genItem(S.floor, e.boss ? tune.bossRolls : 1));
     S.fk++;
     if (S.fk >= floorNeed()) {
       S.fk = 0; S.cnt.floors++; S.dcnt.floors++; addTu(0);
@@ -381,10 +392,15 @@ function save() {
   if (!state) return; state.lastSave = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state, (k, v) => (k === 'b' ? undefined : v))); } catch (e) { /* storage full or blocked */ }
 }
+function migrateGear(o) { // old saves: 5 phẩm without bậc become the 4 phẩm at the hero's realm; stats are kept
+  const q = [0, 0, 1, 2, 3], fix = it => { if (it && it.realm === undefined) { it.rar = q[it.rar] ?? 0; it.realm = o.realm; it.ky = kyOf(o.tier); it.power = itemPower(it); } };
+  o.bag.forEach(fix); o.eq.forEach(set => Object.values(set).forEach(fix));
+  if (o.opt.smelt === undefined) o.opt.smelt = o.opt.autoSmelt ? 4 : 0;
+}
 function load() {
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
   if (!raw) return null;
-  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const o = Object.assign(newState(), s); if (o.pts === undefined) { o.up = { atk: 0, def: 0, mind: 0, hp: 0 }; o.pts = (o.realm * 9 + o.tier - 1) * tune.ptsPerTier + tune.startPts; } if (!o.dcnt.tierUps) o.dcnt.tierUps = 0; return o; } catch (e) { return null; }
+  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const o = Object.assign(newState(), s); if (o.pts === undefined) { o.up = { atk: 0, def: 0, mind: 0, hp: 0 }; o.pts = (o.realm * 9 + o.tier - 1) * tune.ptsPerTier + tune.startPts; } if (!o.dcnt.tierUps) o.dcnt.tierUps = 0; migrateGear(o); return o; } catch (e) { return null; }
 }
 function offlineGain(s) {
   const dt = Math.min((Date.now() - s.lastSave) / 1000, tune.offlineCapH * 3600); if (dt < 60) return 0;

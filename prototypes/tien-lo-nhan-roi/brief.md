@@ -18,6 +18,7 @@ Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (T
 After play: "Tôi muốn nâng đồ họa game lên 90 FPS"
 After play: (bản Trần Ai do bạn sửa, gửi qua Tran-Ai-Source.zip, lấy làm bản chính)
 After play: "Sao tôi độ kiếp mãi ko được"
+After play: "Tạo hệ thông trang bị theo từng đại cảnh giới. Và mỗi loại cảnh giới có 4 phẩm Trắng tím vàng kim cương (sức mạnh tùy chỉnh) tỉ lệ ví dụ đang ở trúc cơ trung kỳ tỉ lệ đồ trắng là 45% đồ tím là 50 vàng là 4 kim cương là 1%" · "Phần tỉ lệ rớt đồ tất cả đều như cảnh giới trúc cơ"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -42,6 +43,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] 6 tab chức năng
 - [x] Popup Tình trạng và Menu
 - [x] Tự lưu LocalStorage, thu nhập offline
+- [x] Trang bị theo đại cảnh giới (bậc LK/TC/KĐ/NA/HT, mạnh hơn theo kỳ Sơ/Trung/Hậu), 4 phẩm Trắng/Tím/Vàng/Kim Cương; tỉ lệ rơi theo kỳ, giống nhau ở mọi cảnh giới (Sơ 55/41/3,5/0,5 · Trung 45/50/4/1 · Hậu 38/55/5,5/1,5); boss tung 2 lần; tự luyện hóa theo phẩm
 - [x] Quái thường là 4 loại lính; cứ mỗi tầng boss là một linh thú khác nhau (Trần Ai)
 - [x] Hiệu ứng chiêu thức theo ngũ hành, ấn chú, đòn của quái và linh thú (Trần Ai)
 - [x] build.py dựng một file HTML cho điện thoại
