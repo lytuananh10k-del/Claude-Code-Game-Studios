@@ -29,6 +29,7 @@ window.CONFIG = {
   mindSkill: V(0.015, 0, 0.3, 0.005),  // skill damage per Thần Thức level
   skillEvery: V(4, 2, 10, 1),         // every Nth hit is a công pháp strike
   skillMul: V(2.2, 1, 6, 0.1),        // skill strike damage x attack
+  firstHit: V(0.8, 0.1, 2, 0.05),     // seconds from meeting an enemy to the first punch or cut, whatever the weapon's speed
   // --- enemies
   eHp: V(24, 5, 300, 1),              // floor 1 enemy health
   eHpG: V(1.14, 1.05, 1.3, 0.01),     // health growth per floor
@@ -79,6 +80,21 @@ window.CONFIG = {
   dropHau0: V(38, 0, 100, 0.5), dropHau1: V(55, 0, 100, 0.5), dropHau2: V(5.5, 0, 100, 0.5), dropHau3: V(1.5, 0, 100, 0.5),     // Hậu kỳ (T7-9)
   bossRolls: V(2, 1, 5, 1),           // a boss rolls the phẩm this many times and keeps the best
   smeltBase: V(8, 1, 100, 1),         // Linh Dịch from smelting, base
+  // --- vũ khí: the Vũ Khí slot drops as Quyền, Song Đao or Súng at random; bare hands fight as Quyền
+  wQuyenSpd: V(1, 0.3, 3, 0.05),      // Quyền attack speed x (medium)
+  wQuyenDmg: V(0.85, 0.1, 3, 0.05),   // Quyền damage per punch x
+  wQuyenCombo: V(0.05, 0, 0.3, 0.01), // Liên hoàn: each punch in a row on one enemy adds this much damage
+  wQuyenComboMax: V(0.5, 0, 3, 0.05), // ... up to this much; a dodge always answers with a punch
+  wDaoSpd: V(0.6, 0.2, 3, 0.05),      // Song Đao attack speed x (slow: two cuts each attack)
+  wDaoDmg: V(0.92, 0.1, 3, 0.01),     // Song Đao damage per cut x
+  wDaoCrit: V(10, 0, 50, 1),          // Song Đao crit chance +
+  wDaoBleed: V(0.6, 0, 3, 0.05),      // a crit cut makes the enemy bleed this x its damage ...
+  wDaoBleedSec: V(3, 0.5, 10, 0.5),   // ... over this many seconds
+  wSungSpd: V(1.6, 0.3, 4, 0.05),     // Súng attack speed x (fastest)
+  wSungDmg: V(0.45, 0.1, 3, 0.01),    // Súng damage per shot x
+  wSungEvery: V(3, 2, 10, 1),         // every Nth shot is a ngũ hành bullet (its công pháp)
+  wSungElem: V(1.5, 1, 4, 0.05),      // ngũ hành bonus x on those bullets
+  wSungRange: V(104, 88, 150, 1),     // Súng starts shooting when the enemy walks in this close (battle px, hero at 30, melee at 88)
   // --- cường hóa: each item has its own level, paid with Linh Dịch
   enhMax: V(15, 1, 30, 1),            // highest cường hóa level
   enhPer: V(0.06, 0, 0.3, 0.01),      // Tấn Công / Phòng Ngự / Sinh Lực main stat x (1 + this x level)

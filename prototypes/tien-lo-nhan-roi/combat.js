@@ -138,6 +138,8 @@ function cast(f){
         glow(230-140*u,332+(id==='water'?18*Math.sin(u*9):-35*Math.sin(u*Math.PI)),23-i,col);
       }
     }
+  }else if(f.wt&&castWeapon(f,p,q,x,y,col)){
+    // weapons.js drew it
   }else if(f.big){
     seal(x,y,62+18*p,p*2,col);
     const count={water:5,earth:3,fire:7,wind:6}[f.element];

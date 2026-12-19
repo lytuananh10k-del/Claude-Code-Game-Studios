@@ -33,6 +33,7 @@ After play: "Làm tới phần dùng linh dịch để nâng cấp các thẻ" �
 After play: "Khi ấn vào thẻ sẽ hiện tất cả thông tin thẻ đó"
 After play: "Hãy test và xem tất cả các chỉ số cần thiết thì chỉnh lại toàn bộ chỉ số trong game"
 After play: "Nhóm 1" (cường hóa trang bị bằng Linh Dịch, Phi Thăng, tự cày khi gặp tường) · cường hóa chọn "Theo món đồ"; Phi Thăng chờ trả lời
+After play: "Đề xuất làm 3 loại vũ khí khác nhau" · chọn "Quyền, song dao (dao chặt thịt) và súng"; "Quyền tốc độ trung bình, Song dao chậm hơn vì chém 2 lần 1 đòn, Súng nhanh nhất"; rơi ngẫu nhiên, bỏ Phi Kiếm, hình tạm vẽ bằng code
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -76,6 +77,12 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Cường hóa theo món đồ +0→+15 bằng Linh Dịch: chỉ số chính +6%/cấp (chỉ số % +3%/cấp); giá = 10 con quái ở tầng rơi đồ, mỗi cấp x1,45; thay đồ thì món mới nhận 70% cấp của món cũ (món cũ về +0); luyện hóa trả lại 50% Linh Dịch đã cường hóa; nút "Cường hóa đều" trong Tình trạng giữ lại phí đột phá
 - [x] Tự cày khi gặp tường: thua 2 lần liền ở một tầng thì ở lại tầng dưới tích lũy, tự thử lại khi sức mạnh tăng 5% (đột phá, đồ, cường hóa, điểm) hoặc sau 5 phút; HUD "Đang tích lũy, cần mạnh hơn để qua tầng X", chạm để thử ngay; số lần chết mỗi buổi giảm từ 30–50 xuống 7–15
 - [x] Cân bằng lại với cường hóa (tu vi mỗi con quái 27): Hóa Thần vẫn ngày 7–8 với 3 buổi x 30 phút, 9–10 với 15 phút, 5–6 với 80 phút
+- [x] Ô Vũ Khí thay Phi Kiếm, rơi ngẫu nhiên 1 trong 3 loại; tay không đánh như Quyền; mỗi loại giữ lại món mạnh nhất (không bị tự luyện hóa) để đổi lối đánh sau; đồ cũ Phi Kiếm thành Quyền Sáo
+- [x] Quyền: tốc độ trung bình (x1), mỗi đòn x0,85; liên hoàn +5%/đòn liên tiếp (tối đa +50%); né được thì phản đòn
+- [x] Song Đao (dao chặt thịt): chậm (x0,6), mỗi đòn chém 2 nhát x0,92; +10% bạo kích, nhát bạo kích gây chảy máu 3 giây
+- [x] Súng: nhanh nhất (x1,6), mỗi phát x0,45; bắn ngay khi quái vào tầm; cứ 3 phát có 1 đạn ngũ hành x1,5
+- [x] Mọi vũ khí cận chiến ra đòn đầu sau 0,8 giây; bot thử từng loại: cả 3 lên Hóa Thần ngày 7–8 (30 phút x3)
+- [x] Biểu tượng, vũ khí cầm tay và hiệu ứng đòn của 3 loại là hình tạm vẽ bằng code (weapons.js), chờ bạn vẽ lại
 - [ ] Phi Thăng (chờ chọn giữ lại những gì)
 
 ## Your systems

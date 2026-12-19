@@ -26,10 +26,21 @@ function sfx(n) {
 }
 function bgmStep(dt) { if (!state.opt.bgm) return; bgmT += dt; if (bgmT >= 0.5) { bgmT = 0; tone(NOTES[bgmI++ % NOTES.length] / 2, 0.45, 'triangle', 0.05); } }
 
+/** An item's icon: weapons by their kind. */
+const itemIcon = it => it.slot === 'kiem' ? (it.wt || 'quyen') : it.slot;
+const pctN = v => f1(v * 100).replace('.', ',');
+/** What a weapon kind does, from the live config. */
+function weaponText(wt) {
+  const x = v => 'x' + String(Math.round(v * 100) / 100);
+  if (wt === 'quyen') return 'Tốc đánh trung bình (' + x(tune.wQuyenSpd) + '), mỗi đòn ' + x(tune.wQuyenDmg) + '. Liên hoàn: mỗi đòn liên tiếp vào một con +' + pctN(tune.wQuyenCombo) + '% (tối đa +' + pctN(tune.wQuyenComboMax) + '%). Né được thì phản đòn ngay.';
+  if (wt === 'dao') return 'Đánh chậm (' + x(tune.wDaoSpd) + '), mỗi đòn chém 2 nhát ' + x(tune.wDaoDmg) + '. +' + tune.wDaoCrit + '% bạo kích; nhát bạo kích làm quái chảy máu ' + tune.wDaoBleedSec + ' giây.';
+  return 'Đánh nhanh nhất (' + x(tune.wSungSpd) + '), mỗi phát ' + x(tune.wSungDmg) + ', bắn ngay khi quái tới gần. Cứ ' + tune.wSungEvery + ' phát có 1 đạn ngũ hành ' + x(tune.wSungElem) + '.';
+}
+
 // ---------- tab views ----------
 function viewBag() {
   const S = state; let cells = '';
-  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(it.slot) + '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
+  S.bag.forEach(it => { cells += '<div class="cell" data-a="item:' + it.id + '" style="border-color:' + RCOL[it.rar] + '">' + ic(itemIcon(it)) + '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') + (isBetter(it) ? '<b class="upm"></b>' : '') + '</div>'; });
   for (let i = S.bag.length; i < S.bagCap; i++) cells += '<div class="cell e"></div>';
   return '<div class="hd"><span>Trữ Vật Giới</span><span class="cap">' + S.bag.length + '/' + S.bagCap + '</span></div>' + bar(S.bag.length / S.bagCap, '#5ccf6a') +
     '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.smelt ? 'on' : '') + '" data-a="autoSm">Tự luyện hóa: ' + (SMELT_MODES.find(m => m[0] === (S.opt.smelt || 0)) || SMELT_MODES[0])[1] + '</button>' +
@@ -124,8 +135,8 @@ function statRows() {
 }
 function popStatus() {
   const S = state; let slots = '';
-  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? 'kiem' : sl.id) + '<small>' + sl.name + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') : '') + '</div>'; });
-  return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Công / Kháng ngũ hành ở dưới</div>' + statRows() + '</div>' +
+  SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? (it && it.wt) || 'quyen' : sl.id) + '<small>' + (sl.id === 'kiem' && it ? WEAPONS[it.wt || 'quyen'].name : sl.name) + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') : '') + '</div>'; });
+  return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Lối đánh: <b>' + WEAPONS[weaponType()].name + (equipped('kiem') ? '' : ' (tay không)') + '</b></div>' + statRows() + '</div>' +
     '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div><button class="btn enall" data-a="enhall">Cường hóa đều</button></div></div>';
 }
 function tog(k, label) { return '<button class="tg ' + (state.opt[k] ? 'on' : '') + '" data-a="opt:' + k + '"><span>' + label + '</span><i>' + (state.opt[k] ? 'Bật' : 'Tắt') + '</i></button>'; }
@@ -146,11 +157,12 @@ function popItem() {
     const ne = enhAfter(it, cur), d = mainV(it, ne) - mainV(cur), ok = itemPower(it, ne) >= itemPower(cur);
     cmp = '<div class="cmp ' + (ok ? 'good' : 'bad') + '">So với đang mặc: ' + (ok ? 'Mạnh hơn' : 'Yếu hơn') + ' (' + (d >= 0 ? '+' : '-') + show(Math.abs(d)) + ')</div>';
     if (ne > e) cmp += '<div class="cmp good">Thay vào: nhận +' + ne + ' cường hóa từ món đang mặc (món cũ về +0)</div>';
+    if (it.slot === 'kiem' && (cur.wt || 'quyen') !== it.wt) cmp += '<div class="cmp wtc">Đổi lối đánh: ' + WEAPONS[cur.wt || 'quyen'].name + ' → ' + WEAPONS[it.wt].name + '</div>';
   } else if (S.opt.cmp && !eqd) cmp = '<div class="cmp good">Ô trang bị đang trống</div>';
   const enh = '<div class="enh"><span>Cường hóa <b>+' + e + '</b> / ' + max + '</span>' + (e < max ? '<span>' + LABEL[it.main.k] + ' ' + show(mainV(it)) + ' → <b>' + show(mainV(it, e + 1)) + '</b></span>' : '<span>Đã tối đa</span>') + '</div>';
   const enhBtns = e < max ? '<div class="row3"><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enh:' + it.id + '">Cường hóa +' + (e + 1) + ' ' + ic('drop', 's') + fmt(enhCost(it)) + '</button><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enhmax:' + it.id + '">Tối đa</button></div>' : '';
-  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + (e ? ' +' + e : '') + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(it.slot, 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + (eqd ? ' · đang mặc' : '') + '</div></div>' +
-    '<div class="main">' + statLine(it.main.k, mainV(it)) + (e ? ' <small>(gốc ' + show(it.main.v) + ')</small>' : '') + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp + enh + enhBtns +
+  return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + (e ? ' +' + e : '') + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(itemIcon(it), 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + (eqd ? ' · đang mặc' : '') + '</div></div>' +
+    (it.slot === 'kiem' ? '<div class="wtd"><b>' + WEAPONS[it.wt || 'quyen'].name + ':</b> ' + weaponText(it.wt || 'quyen') + '</div>' : '') + '<div class="main">' + statLine(it.main.k, mainV(it)) + (e ? ' <small>(gốc ' + show(it.main.v) + ')</small>' : '') + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp + enh + enhBtns +
     '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
 }
 const FXL = { hpP: 'Sinh Lực', atkP: 'Tấn Công', defP: 'Phòng Ngự', skill: 'S.Thương Công Pháp' };

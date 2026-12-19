@@ -2,14 +2,15 @@
 // Balance audit: a bot plays N days (3 sessions/day with x2, offline between) and prints per-session
 // combat and economy numbers as JSON. Usage: node tools/balance-audit.js "$PWD" '{"expKillBase":30}' 30 9 even
 // Args: game folder, config overrides (JSON), minutes per session, days, căn cốt split (bal|atk|hp|def|mind|even),
-// seconds between "Cường hóa đều" taps (0 = never cường hóa), random seed.
+// seconds between "Cường hóa đều" taps (0 = never cường hóa), random seed, weapon kind to force (quyen|dao|sung).
 // Realistic-player audit: 3 sessions/day with x2, offline between; logs combat + economy per session.
 const { chromium } = require('playwright');
 (async () => {
-  const dir = process.argv[2], ovs = process.argv[3] || '{}', sesMin = +(process.argv[4] || 30), days = +(process.argv[5] || 9), split = process.argv[6] || 'bal', enhEvery = +(process.argv[7] ?? 60), seed = +(process.argv[8] || 1);
+  const dir = process.argv[2], ovs = process.argv[3] || '{}', sesMin = +(process.argv[4] || 30), days = +(process.argv[5] || 9), split = process.argv[6] || 'bal', enhEvery = +(process.argv[7] ?? 60), seed = +(process.argv[8] || 1), wtForce = process.argv[9] || '';
   const b = await chromium.launch(); const p = await b.newPage();
   await p.goto('file://' + dir + '/index.html?fresh=1&manual=1&seed=' + seed); await p.waitForTimeout(500);
-  const r = await p.evaluate(([ovs, sesMin, days, split, enhEvery]) => {
+  const r = await p.evaluate(([ovs, sesMin, days, split, enhEvery, wtForce]) => {
+    if (wtForce) { const _g = window.genItem; window.genItem = function (...a) { const it = _g(...a); if (it.slot === 'kiem') it.wt = wtForce; return it; }; }
     let tick = 0;
     const ov = JSON.parse(ovs); for (const k in ov) CONFIG[k].value = ov[k];
     game.press("Enter"); game.step(1, false); window.toast = () => {}; window.sfx = () => {}; window.openPopup = () => {};
@@ -70,10 +71,10 @@ const { chromium } = require('playwright');
           gearAtk: Math.round(gearAtk), gearHp: Math.round(gearHp), q: q.join('/'),
           up: [S.up.atk, S.up.hp, S.up.def, S.up.mind].join('/'),
           ldIncome: Math.round((S.ld + M.ldSpentBreak + M.ldSpentCard + M.ldSpentEnh - ld0) / secs * 2), ldBank: Math.round(S.ld), gem: S.gem, breakCost: Math.round(breakCost()),
-          cards, enh: eq.map(it => it.enh || 0).join(','), wallPct: Math.round(100 * wallSec / secs), retries: M.retries - r0, expRate: Math.round(S.expRate), need: expNeed(), exp: Math.round(S.exp), bossLv: S.dung.bossLv });
+          wt: st.wt, cards, enh: eq.map(it => it.enh || 0).join(','), wallPct: Math.round(100 * wallSec / secs), retries: M.retries - r0, expRate: Math.round(S.expRate), need: expNeed(), exp: Math.round(S.exp), bossLv: S.dung.bossLv });
       }
     }
     return { reach, M, gemIn, rows, deathsTotal: deaths, dDeaths };
-  }, [ovs, sesMin, days, split, enhEvery]);
+  }, [ovs, sesMin, days, split, enhEvery, wtForce]);
   console.log(JSON.stringify(r)); await b.close();
 })();

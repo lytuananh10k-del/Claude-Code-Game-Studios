@@ -14,12 +14,19 @@ const RSHORT = ['LK', 'TC', 'KĐ', 'NA', 'HT'];
 const SMELT_MODES = [[0, 'Tắt'], [1, 'Dưới Tím'], [2, 'Dưới Vàng'], [4, 'Đồ kém hơn']]; // smelt a non-upgrade below this phẩm
 const SAVE_KEY = 'tienlo.save.v1';
 const SLOTS = [
-  { id: 'kiem', name: 'Phi Kiếm', k: 'atk', base: 5, flat: 1 }, { id: 'quan', name: 'Đạo Quán', k: 'def', base: 3, flat: 1 },
+  { id: 'kiem', name: 'Vũ Khí', k: 'atk', base: 5, flat: 1 }, { id: 'quan', name: 'Đạo Quán', k: 'def', base: 3, flat: 1 },
   { id: 'bao', name: 'Đạo Bào', k: 'hp', base: 30, flat: 1 }, { id: 'uyen', name: 'Hộ Uyển', k: 'atk', base: 3, flat: 1 },
   { id: 'van', name: 'Vân Lý', k: 'dodge', base: 2, flat: 0 }, { id: 'gioi', name: 'Trữ Vật Giới', k: 'hp', base: 20, flat: 1 },
   { id: 'boi', name: 'Ngọc Bội', k: 'crit', base: 2, flat: 0 }, { id: 'phap', name: 'Pháp Bảo', k: 'elem', base: 6, flat: 0 },
 ];
 const SLOT = {}; SLOTS.forEach(s => SLOT[s.id] = s);
+/** The three weapon kinds of the Vũ Khí slot; each one names its config keys. Bare hands fight as Quyền. */
+const WEAPONS = {
+  quyen: { name: 'Quyền', item: 'Quyền Sáo', spd: 'wQuyenSpd', dmg: 'wQuyenDmg', hits: 1 },
+  dao: { name: 'Song Đao', item: 'Song Đao', spd: 'wDaoSpd', dmg: 'wDaoDmg', hits: 2 },
+  sung: { name: 'Súng', item: 'Linh Súng', spd: 'wSungSpd', dmg: 'wSungDmg', hits: 1 },
+};
+const WT = Object.keys(WEAPONS);
 const LABEL = { atk: 'Tấn Công', def: 'Phòng Ngự', hp: 'Sinh Lực', dodge: 'Né', spd: 'Công Tốc', crit: 'Tỷ Lệ Bạo Kích', critDmg: 'S.Thương Bạo Kích', ls: 'Hút Huyết' };
 ELEMS.forEach(e => { LABEL[e + 'Atk'] = 'Công ' + EN[e]; LABEL[e + 'Res'] = 'Kháng ' + EN[e]; });
 const FLATK = { atk: 1, def: 1, hp: 1 };
@@ -128,14 +135,14 @@ function stats() {
     if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
     const pw = cardPow(cs); for (const k in c.fx) add(A, k, c.fx[k] * pw);
   }
-  const pm = ptMul(), tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
+  const wt = weaponType(), pm = ptMul(), tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
   const st = {
     atk: (tune.baseAtk + (F.atk || 0) + S.up.atk * tune.ptAtk * pm) * (1 + (A.atkP || 0) / 100) * rm * buff,
     def: (tune.baseDef + (F.def || 0) + S.up.def * tune.ptDef * pm) * (1 + (A.defP || 0) / 100) * rm,
     hp: (tune.baseHp + (F.hp || 0) + S.up.hp * tune.ptHp * pm) * (1 + (A.hpP || 0) / 100) * rm,
     dodge: Math.min(60, tune.baseDodge + (F.dodge || 0) + (A.dodge || 0) + S.up.def * 0.15),
-    spd: Math.min(3, tune.baseSpd * (1 + ((F.spd || 0) + (A.spd || 0)) / 100)),
-    crit: Math.min(80, tune.baseCrit + (F.crit || 0) + (A.crit || 0) + S.up.mind * 0.1),
+    spd: Math.min(3, tune.baseSpd * (1 + ((F.spd || 0) + (A.spd || 0)) / 100)) * tune[WEAPONS[wt].spd],
+    crit: Math.min(80, tune.baseCrit + (F.crit || 0) + (A.crit || 0) + S.up.mind * 0.1 + (wt === 'dao' ? tune.wDaoCrit : 0)), wt,
     critDmg: tune.baseCritDmg + (F.critDmg || 0) + (A.critDmg || 0), ls: (F.ls || 0) + (A.ls || 0),
     skill: (tune.skillMul + (A.skill || 0) / 100) * (1 + S.up.mind * tune.mindSkill), eAtk: {}, eRes: {},
   };
@@ -177,7 +184,8 @@ function genItem(ilvl, rolls, minRar) { // ilvl: the floor, kept only for the sm
   const subs = [], pool = SUBS.filter(s => s[0] !== k);
   for (let i = 0; i < rar && pool.length; i++) { const p = pool.splice(Math.floor(rng() * pool.length), 1)[0]; subs.push({ k: p[0], v: Math.round((p[1] + rng() * (p[2] - p[1])) * (1 + rar * 0.35) * 10) / 10 }); }
   if (!FLATK[k]) v = Math.round(v * 10) / 10; else v = Math.round(v);
-  return { id: state.nid++, slot: sl.id, rar, realm, ky, ilvl, name: sl.name + ' ' + pick(ADJ), main: { k, v }, subs, enh: 0 };
+  const wt = sl.id === 'kiem' ? pick(WT) : undefined;
+  return { id: state.nid++, slot: sl.id, wt, rar, realm, ky, ilvl, name: (wt ? WEAPONS[wt].item : sl.name) + ' ' + pick(ADJ), main: { k, v }, subs, enh: 0 };
 }
 /** Main-stat multiplier at cường hóa level e (the item's own level when e is left out). */
 const enhMul = (it, e) => 1 + (FLATK[it.main.k] ? tune.enhPer : tune.enhPctPer) * (e ?? it.enh ?? 0);
@@ -190,6 +198,16 @@ const equipped = slot => state.eq[state.setIdx][slot] || null;
 const enhAfter = (it, old) => Math.max(it.enh || 0, old ? Math.floor((old.enh || 0) * tune.enhKeep) : 0);
 /** Would equipping it make the slot stronger, counting the cường hóa it would take over? */
 const isBetter = it => { const e = equipped(it.slot); return !e || itemPower(it, enhAfter(it, e)) > itemPower(e); };
+/** The weapon kind the hero fights with: the worn weapon's, or Quyền with bare hands. */
+const weaponType = () => { const w = equipped('kiem'); return (w && w.wt) || 'quyen'; };
+/** Is it the strongest weapon of its kind the hero owns? Those are never smelted, so a lối đánh can be picked up again. */
+function bestOfKind(it) {
+  if (it.slot !== 'kiem') return false; const S = state, p = itemPower(it);
+  const all = S.bag.concat(S.eq.flatMap(set => set.kiem ? [set.kiem] : []));
+  return !all.some(o => o !== it && o.slot === 'kiem' && o.wt === it.wt && (itemPower(o) > p || (itemPower(o) === p && o.id < it.id)));
+}
+/** Kept out of every automatic smelt: an upgrade, or the best weapon of its kind. */
+const keepItem = it => isBetter(it) || bestOfKind(it);
 /** Linh Dịch for one cường hóa level, from +e to +e+1: kills' worth on the item's own floor, so it follows income. */
 const enhCostAt = (it, e) => Math.ceil(tune.enhBase * rewardAt(it.ilvl, 0) * Math.pow(tune.enhG, e));
 const enhCost = it => enhCostAt(it, it.enh || 0);
@@ -228,10 +246,10 @@ const gearTag = it => REALMS[it.realm] + ' ' + KY[it.ky] + ' · Phẩm ' + RARS[
 function addItem(it) {
   const S = state;
   if (!equipped(it.slot)) { S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); toast('Tự trang bị ' + it.name); return; }
-  if (it.rar < (S.opt.smelt || 0) && !isBetter(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
+  if (it.rar < (S.opt.smelt || 0) && !keepItem(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
   if (S.bag.length >= S.bagCap) { // a full bag smelts its weakest non-upgrade to make room, never an upgrade
-    let w = -1; S.bag.forEach((b, i) => { if (!isBetter(b) && (w < 0 || itemPower(b) < itemPower(S.bag[w]))) w = i; });
-    const out = isBetter(it) && w >= 0 ? S.bag.splice(w, 1)[0] : isBetter(it) ? null : it;
+    let w = -1; S.bag.forEach((b, i) => { if (!keepItem(b) && (w < 0 || itemPower(b) < itemPower(S.bag[w]))) w = i; });
+    const keep = keepItem(it), out = keep && w >= 0 ? S.bag.splice(w, 1)[0] : keep ? null : it;
     if (out) { S.ld += smeltValue(out); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); if (out === it) return; } else { toast('Túi đầy'); return; }
   }
   S.bag.push(it);
@@ -256,7 +274,8 @@ function smeltItem(id) {
 }
 function smeltAll() {
   const S = state; let n = 0, v = 0;
-  S.bag = S.bag.filter(it => { if (isBetter(it)) return true; v += smeltValue(it); n++; return false; });
+  const keep = new Set(S.bag.filter(keepItem)); // decided before any goes, so the best of each kind stays
+  S.bag = S.bag.filter(it => { if (keep.has(it)) return true; v += smeltValue(it); n++; return false; });
   S.ld += v; S.cnt.smelt += n; S.dcnt.smelt += n; toast(n ? 'Luyện hóa ' + n + ' món: +' + fmt(v) + ' Linh Dịch' : 'Không có món thừa'); if (n) sfx('ok');
 }
 
@@ -328,7 +347,8 @@ function spawn() {
   const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
   const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
   B.en = { kind: tpl.kind, name: tpl.name, elem: tpl.elem, boss, hp, max: hp, atk: tune.eAtk * Math.pow(tune.eAtkG, f - 1) * (boss ? tune.bossAtk : 1) * atkm,
-    int: boss ? tune.bossInt : tune.eInt, x: 150, y: ex?.fy ?? 92, atkT: 0, flash: 0, f };
+    int: boss ? tune.bossInt : tune.eInt, x: 150, y: ex?.fy ?? 92, atkT: 0, flash: 0, f, bleedT: 0, bleedDps: 0, bleedShow: 0 };
+  B.combo = 0;
   S.seen[tpl.kind] = 1; B.phase = 'walk'; B.next = tpl.elem;
 }
 function peekElem() { // element of the next enemy, for the HUD icon
@@ -341,20 +361,28 @@ function burst(x, y, n, cols, sp) {
   if (!state.opt.fx) return; const B = state.b;
   for (let i = 0; i < n; i++) { const a = rng() * 6.28, v = (0.3 + rng()) * (sp || 30); B.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, life: 0.5 + rng() * 0.5, max: 1, s: rng() < 0.4 ? 3 : 2, col: pick(cols) }); }
 }
-function heroAttack(st) {
-  const S = state, B = S.b, h = B.hero, e = B.en; h.hits++; h.dash = 0.001;
-  let d = st.atk * (0.9 + rng() * 0.2); const crit = rng() * 100 < st.crit; if (crit) d *= st.critDmg / 100;
-  const skill = h.hits % tune.skillEvery === 0, ce = COUNTER[e.elem];
-  if (skill) d *= st.skill * (1 + st.eAtk[ce] / 100);
-  e.hp -= d; e.flash = 0.12;
-  B.slashes.push({ x: EX - 6, y: HY - 14, t: 0, dur: skill ? 0.55 : 0.32, col: skill ? ECOL[ce] : (crit ? '#ffe14d' : '#7fe9ff'), big: skill, element:ce, flip:h.hits%2 });
-  dmgText(EX + (rng() * 8 - 4), HY - 53, (skill ? '' : '') + fmt(d) + (crit ? '!' : ''), crit || skill ? '#ffb02e' : '#ffe14d', skill || crit);
-  if (st.ls > 0) h.hp = Math.min(st.hp, h.hp + d * st.ls / 100);
-  sfx(skill ? 'skill' : 'hit'); if (skill) B.shake = 0.25;
+/** One attack of the worn weapon: a punch, two cleaver cuts, or a shot. counter: a Quyền answer to a dodge. */
+function heroAttack(st, counter) {
+  const S = state, B = S.b, h = B.hero, e = B.en, wt = st.wt, W = WEAPONS[wt]; h.hits++; if (wt !== 'sung') h.dash = 0.001;
+  const every = wt === 'sung' ? tune.wSungEvery : tune.skillEvery, skill = h.hits % every === 0, ce = COUNTER[e.elem];
+  let combo = 1; if (wt === 'quyen') { combo = 1 + Math.min(tune.wQuyenComboMax, B.combo * tune.wQuyenCombo); B.combo++; }
+  let anyCrit = false;
+  for (let c = 0; c < W.hits; c++) {
+    let d = st.atk * tune[W.dmg] * combo * (0.9 + rng() * 0.2); const crit = rng() * 100 < st.crit; if (crit) { d *= st.critDmg / 100; anyCrit = true; }
+    if (skill) d *= st.skill * (1 + st.eAtk[ce] * (wt === 'sung' ? tune.wSungElem : 1) / 100);
+    e.hp -= d; e.flash = 0.12;
+    if (wt === 'dao' && crit) { const left = (e.bleedT || 0) * (e.bleedDps || 0); e.bleedT = tune.wDaoBleedSec; e.bleedDps = (left + d * tune.wDaoBleed) / tune.wDaoBleedSec; }
+    dmgText((wt === 'sung' ? e.x : EX) + (rng() * 8 - 4) + c * 9, HY - 53 - c * 7, fmt(d) + (crit ? '!' : ''), crit || skill ? '#ffb02e' : '#ffe14d', skill || crit);
+    if (st.ls > 0) h.hp = Math.min(st.hp, h.hp + d * st.ls / 100);
+  }
+  if (counter) dmgText(HX + 6, HY - 62, 'Phản đòn', '#9bffb0');
+  else if (wt === 'quyen' && B.combo > 1 && B.combo % 5 === 0) dmgText(HX + 4, HY - 62, 'Liên hoàn x' + B.combo, '#ffb02e');
+  B.slashes.push({ x: EX - 6, y: HY - 14, t: 0, dur: skill ? 0.55 : wt === 'sung' ? 0.22 : 0.32, col: skill ? ECOL[ce] : (anyCrit ? '#ffe14d' : wt === 'dao' ? '#ff8a7a' : '#7fe9ff'), big: skill, element: ce, flip: h.hits % 2, wt, tx: e.x });
+  sfx(skill ? 'skill' : 'hit'); if (skill || wt === 'dao') B.shake = skill ? 0.25 : 0.1;
 }
 function enemyAttack(st) {
   const B = state.b, h = B.hero, e = B.en; e.atkT = 0;
-  if (rng() * 100 < st.dodge) { dmgText(HX, HY - 49, 'Né', '#9be7ff'); return; }
+  if (rng() * 100 < st.dodge) { dmgText(HX, HY - 49, 'Né', '#9be7ff'); if (st.wt === 'quyen') heroAttack(st, true); return; }
   const d = e.atk * (0.9 + rng() * 0.2) * (1 - st.def / (st.def + tune.defK * e.atk)) * (1 - st.eRes[e.elem] / 100);
   if(state.opt.fx) B.slashes.push({enemy:e.kind,t:0,dur:.38});
   h.hp -= d; h.flash = 0.15; dmgText(HX, HY - 49, '-' + fmt(d), '#ff6a5a'); sfx('hurt');
@@ -422,7 +450,8 @@ let failMode0 = false;
 /** One number for how strong the hero is against floor f: √(damage per second x health it can take there). */
 function heroPower(f) {
   const st = stats(), ea = tune.eAtk * Math.pow(tune.eAtkG, f - 1), take = tune.defK * ea / (st.def + tune.defK * ea);
-  const dps = st.atk * st.spd * (1 + st.crit / 100 * (st.critDmg / 100 - 1)) * (1 + (st.skill - 1) / tune.skillEvery);
+  const W = WEAPONS[st.wt], every = st.wt === 'sung' ? tune.wSungEvery : tune.skillEvery;
+  const dps = st.atk * tune[W.dmg] * W.hits * st.spd * (1 + st.crit / 100 * (st.critDmg / 100 - 1)) * (1 + (st.skill - 1) / every);
   return Math.sqrt(dps * st.hp / take / Math.max(0.05, 1 - st.dodge / 100));
 }
 /** Share of the power the hero needs before it tries the wall again. */
@@ -460,7 +489,11 @@ function simStep(dt) {
   if (B.phase === 'walk') {
     B.pt += dt; h.hp = Math.min(st.hp, h.hp + st.hp * tune.regenWalk * dt);
     if (!B.en && B.pt > 0.5) spawn();
-    if (B.en) { B.en.px = B.en.x; B.en.x -= 75 * dt; if (B.en.x <= EX) { B.en.x = EX; B.phase = 'fight'; h.atkT = 0.2; B.en.atkT = 0; } }
+    if (B.en) {
+      B.en.px = B.en.x; B.en.x -= 75 * dt;
+      if (st.wt === 'sung' && B.en.x <= tune.wSungRange) { if (!B.en.seen) { B.en.seen = 1; h.atkT = 1 / st.spd; } h.atkT += dt; if (h.atkT >= 1 / st.spd) { h.atkT = 0; heroAttack(st); if (B.en.hp <= 0) { killEnemy(); return; } } }
+      if (B.en.x <= EX) { B.en.x = EX; B.phase = 'fight'; if (st.wt !== 'sung') h.atkT = Math.max(0, 1 / st.spd - tune.firstHit); B.en.atkT = 0; } // every melee weapon opens after firstHit seconds, a slow one too
+    }
     return;
   }
   const e = B.en; e.px = e.x; h.atkT += dt; e.atkT += dt;
@@ -470,8 +503,12 @@ function simStep(dt) {
       e.hp -= d; e.flash = 0.1; dmgText(EX + 8, HY - 60, fmt(d), '#9bffb0'); B.slashes.push({ x: EX - 4, y: HY - 22, t: 0, dur: 0.3, col: '#9bffb0', big: false, pet:S.beast }); }
   }
   if (B.petFx > 0) B.petFx -= dt;
+  if (e.bleedT > 0) { // Song Đao bleed, shown twice a second
+    const k = Math.min(dt, e.bleedT), d = e.bleedDps * k; e.hp -= d; e.bleedT -= k; e.bleedShow += d;
+    if (e.bleedShow > 0 && (e.bleedT <= 0 || Math.floor((e.bleedT + k) * 2) !== Math.floor(e.bleedT * 2))) { dmgText(EX + 10, HY - 40, fmt(e.bleedShow), '#ff4a4a'); e.bleedShow = 0; }
+  }
   if (e.hp <= 0) { killEnemy(); return; }
-  if (e.atkT >= e.int) enemyAttack(st);
+  if (e.atkT >= e.int) { enemyAttack(st); if (B.en && B.en.hp <= 0) { killEnemy(); return; } }
   if (h.hp <= 0) die();
 }
 
@@ -483,6 +520,8 @@ function save() {
 function migrateGear(o) { // old saves: 5 phẩm without bậc become the 4 phẩm at the hero's realm; stats are kept
   const q = [0, 0, 1, 2, 3], fix = it => { if (it && it.realm === undefined) { it.rar = q[it.rar] ?? 0; it.realm = o.realm; it.ky = kyOf(o.tier); } };
   o.bag.forEach(fix); o.eq.forEach(set => Object.values(set).forEach(fix));
+  const wep = it => { if (it && it.slot === 'kiem' && !it.wt) { it.wt = 'quyen'; it.name = it.name.replace('Phi Kiếm', 'Quyền Sáo'); } }; // Phi Kiếm is gone
+  o.bag.forEach(wep); o.eq.forEach(set => wep(set.kiem));
   if (o.opt.smelt === undefined) o.opt.smelt = o.opt.autoSmelt ? 4 : 0;
 }
 function load() {
