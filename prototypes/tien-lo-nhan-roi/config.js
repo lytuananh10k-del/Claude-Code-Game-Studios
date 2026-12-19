@@ -89,7 +89,7 @@ window.CONFIG = {
   freeGem: V(5, 1, 50, 1),            // free Tiên Thạch amount
   buffSec: V(180, 30, 1200, 30),      // đan dược duration
   buffMul: V(1.5, 1, 4, 0.1),         // đan dược attack multiplier
-  mobSize: V(110, 60, 200, 2),       // drawn size of a normal enemy, battle px (the hero is 124 tall)
+  mobSize: V(136, 60, 200, 2),       // drawn size of a normal enemy, battle px (the hero is 124 tall)
   bossSize: V(172, 80, 260, 2),      // drawn size of a boss
   fastMul: V(2, 1, 5, 1),             // x2 button speed
   offlineCapH: V(8, 1, 48, 1),        // hours of offline earnings
