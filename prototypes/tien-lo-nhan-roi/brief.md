@@ -30,6 +30,7 @@ After play: "Tỉ lệ quái nhỏ và nhân vật chênh lệch lớn quá"
 After play: "Cho quái to hơn nhân vật 1 chút hoặc bằng"
 After play: "Phần chào mừng trở lại nhìn khó chịu quá"
 After play: "Làm tới phần dùng linh dịch để nâng cấp các thẻ" · chọn "Hai đường riêng" và "Giữ Lv.10"
+After play: "Khi ấn vào thẻ sẽ hiện tất cả thông tin thẻ đó"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -62,6 +63,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Tu vi: Luyện Khí cần 1 triệu, mỗi đại cảnh giới x10 (Trúc Cơ 10 triệu, Kim Đan 100 triệu...), chia cho 9 tiểu cảnh giới tăng dần x1,8; tu vi mỗi con quái x1,08 theo tầng, boss x5; dư tu vi chuyển sang cấp sau; x2 nhân đôi cả tu vi; offline nhận tu vi theo tốc độ giết quái; tab Cấp hiện tu vi
 - [x] Chỉ số: mỗi tiểu cảnh giới x1,12, mỗi đại cảnh giới thêm x1,5
 - [x] Thẻ hai đường: Linh Dịch nâng Lv.1→10 (800, mỗi cấp x2, thẻ cảnh giới sau x30); mảnh thẻ đột phá sao ★1→★5 (★n cần 2n mảnh), mỗi sao +20% hiệu lực thẻ
+- [x] Chạm thẻ mở bảng thông tin: loại, cảnh giới, Lv, sao, từng hiệu ứng hiện tại và cấp sau, đòn linh thú, giá Linh Dịch, mảnh, cách nhận thẻ; nút Nâng cấp, Lên sao, Triệu hồi/Mặc
 - [x] Quái thường bằng hoặc nhỉnh hơn nhân vật (cỡ 136, nhân vật cao 124), thanh máu nằm trên đầu theo cỡ quái; boss 172; chỉnh trong config (mobSize, bossSize)
 
 ## Your systems

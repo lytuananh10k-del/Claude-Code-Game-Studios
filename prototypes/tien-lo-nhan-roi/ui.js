@@ -56,20 +56,7 @@ function viewCards() {
       (lock ? 'Cần ' + REALMS[c.realm] : cs ? 'Lv.' + cs.lv + (c.free ? '' : ' · <i class="star">★' + (cs.st || 0) + '</i>') : 'Chưa có') + '</span></div>';
   });
   h += '</div>';
-  const c = CARD[ui.card] || CARDS.find(x => x.cat === ui.cat), cs = S.cards[c.id]; ui.card = ui.card || null;
-  const pw = cs && cs.lv > 0 && !c.free ? ' <span class="cpw">(hiệu lực x' + (Math.round(cardPow(cs) * 10) / 10) + ')</span>' : '';
-  h += '<div class="cinfo"><div><b>' + c.name + '</b>' + pw + '<br><span>' + c.d + '</span></div>';
-  if (cs && cs.lv > 0) {
-    h += '<div class="cb">';
-    if (!c.free) {
-      h += '<button class="btn cbtn ' + (canUpCard(c.id) ? '' : 'dis') + '" data-a="cup:' + c.id + '">' + (cs.lv < CARD_MAX ? 'Lv.' + (cs.lv + 1) + '<small>' + ic('drop', 's') + fmt(cardCost(c.id)) + '</small>' : 'Lv. Max') + '</button>';
-      h += '<button class="btn cbtn ' + (canStarCard(c.id) ? '' : 'dis') + '" data-a="cstar:' + c.id + '">' + ((cs.st || 0) < tune.cardStarMax ? '★' + ((cs.st || 0) + 1) + '<small>' + cs.sh + '/' + starCost(c.id) + ' mảnh</small>' : '★ Max') + '</button>';
-    }
-    if (c.cat === 'lt') h += '<button class="btn" data-a="cuse:' + c.id + '">' + (S.beast === c.id ? 'Thu hồi' : 'Triệu hồi') + '</button>';
-    if (c.cat === 'hh') h += '<button class="btn ' + (S.skin === c.id ? 'dis' : '') + '" data-a="cuse:' + c.id + '">Mặc</button>';
-    h += '</div>';
-  } else h += '<div class="cb"><span>' + (c.realm > S.realm ? 'Mở khóa ở ' + REALMS[c.realm] : 'Mở rương để nhận') + '</span></div>';
-  return h + '</div>';
+  return h + '<div class="note">Chạm vào thẻ để xem thông tin và nâng cấp.</div>';
 }
 function rankOf() { return Math.max(1, 1200 - state.best * 9 - state.realm * 40); }
 function viewDung() {
@@ -161,10 +148,53 @@ function popItem() {
     '<div class="main">' + statLine(it.main.k, it.main.v) + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp +
     '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
 }
+const FXL = { hpP: 'Sinh Lực', atkP: 'Tấn Công', defP: 'Phòng Ngự', skill: 'S.Thương Công Pháp' };
+const fxName = k => FXL[k] || LABEL[k] || k;
+const pctS = v => '+' + (Math.round(v * 10) / 10) + '%';
+/** Full card sheet: what it does now and next, its level and stars, and every action. */
+function popCard() {
+  const S = state, c = CARD[ui.card]; if (!c) { ui.popup = null; return ''; }
+  const cs = S.cards[c.id], own = !!(cs && cs.lv > 0), lock = c.realm > S.realm, st = own ? (cs.st || 0) : 0, smax = tune.cardStarMax;
+  const cat = CATS.find(x => x[0] === c.cat)[1], pw = own ? cardPow(cs) : 0;
+  const nextPw = own && cs.lv < CARD_MAX ? (cs.lv + 1) * (1 + tune.cardStarBonus * st) : 0;
+  const starPw = own && st < smax ? cs.lv * (1 + tune.cardStarBonus * (st + 1)) : 0;
+  const stars = c.free ? '' : '<div class="cdst">' + Array.from({ length: smax }, (_, i) => '<i class="' + (i < st ? 'on' : '') + '">★</i>').join('') + '</div>';
+  let h = '<div class="cd"><div class="ph"><span>' + c.name + '</span><button class="x" data-a="close">' + ic('x') + '</button></div>';
+  h += '<div class="cdh"><div class="cdi"><img src="' + cardIcon(c) + '" alt=""></div><div class="cdm"><div class="cdc">' + cat + ' · ' + REALMS[c.realm] + '</div>'
+    + '<div class="cdl">' + (own ? 'Lv.' + cs.lv + ' / ' + (c.free ? 1 : CARD_MAX) : lock ? 'Mở khóa ở ' + REALMS[c.realm] : 'Chưa có') + '</div>' + stars + '</div></div>';
+  h += '<div class="cdb">';
+  const fx = Object.keys(c.fx);
+  if (!fx.length) h += '<div class="cdr"><span>' + c.d + '</span></div>';
+  else {
+    h += '<div class="cdt">Hiệu ứng</div>';
+    fx.forEach(k => {
+      const v = c.fx[k];
+      h += '<div class="cdr"><span>' + fxName(k) + '</span>' + (own ? '<b>' + pctS(v * pw) : '<b class="dim">Lv.1 ' + pctS(v)) + '</b>' + (nextPw ? '<em>→ ' + pctS(v * nextPw) + '</em>' : '') + '</div>';
+    });
+    if (c.cat === 'lt') h += '<div class="cdr"><span>Linh thú xuất kích</span>' + (own ? '<b>' : '<b class="dim">Lv.1 ') + Math.round((0.5 + 0.08 * (own ? pw : 1)) * 100) + '% công</b>' + (nextPw ? '<em>→ ' + Math.round((0.5 + 0.08 * nextPw) * 100) + '%</em>' : '') + '</div>'
+      + '<div class="cdn">Đánh mỗi ' + tune.petInt + ' giây khi được triệu hồi.</div>';
+    h += '<div class="cdn">Mỗi cấp: ' + c.d.replace(/\/cấp$/, '') + '. Mỗi sao: +' + Math.round(tune.cardStarBonus * 100) + '% hiệu lực.' + (own ? ' Hiệu lực hiện tại x' + (Math.round(pw * 10) / 10) + '.' : '') + '</div>';
+  }
+  if (own && !c.free) {
+    h += '<div class="cdt">Bồi dưỡng</div>';
+    h += '<div class="cdr"><span>Nâng cấp (Linh Dịch)</span><b>' + (cs.lv < CARD_MAX ? ic('drop', 's') + fmt(cardCost(c.id)) : 'Tối đa') + '</b></div>';
+    h += '<div class="cdr"><span>Đột phá sao (mảnh thẻ)</span><b>' + (st < smax ? cs.sh + ' / ' + starCost(c.id) : 'Tối đa') + '</b>' + (starPw ? '<em>→ x' + (Math.round(starPw * 10) / 10) + '</em>' : '') + '</div>';
+    h += '<div class="cdn">Mảnh có từ thẻ trùng khi mở rương và từ Thử Thách Yêu Vương.</div>';
+  } else if (!own) h += '<div class="cdn">' + (lock ? 'Đạt ' + REALMS[c.realm] + ' để mở. ' : '') + 'Nhận thẻ từ ' + (c.cat === 'tp' || c.cat === 'kq' ? 'Rương Công Pháp' : 'Rương Linh Thú') + ' trong Cửa hàng.</div>';
+  h += '</div><div class="cdf">';
+  if (own && !c.free) {
+    h += '<button class="btn cbtn ' + (canUpCard(c.id) ? '' : 'dis') + '" data-a="cup:' + c.id + '">' + (cs.lv < CARD_MAX ? 'Nâng Lv.' + (cs.lv + 1) + '<small>' + ic('drop', 's') + fmt(cardCost(c.id)) + '</small>' : 'Lv. Max') + '</button>';
+    h += '<button class="btn cbtn ' + (canStarCard(c.id) ? '' : 'dis') + '" data-a="cstar:' + c.id + '">' + (st < smax ? 'Lên ★' + (st + 1) + '<small>' + cs.sh + '/' + starCost(c.id) + ' mảnh</small>' : '★ Max') + '</button>';
+  }
+  if (own && c.cat === 'lt') h += '<button class="btn cbtn" data-a="cuse:' + c.id + '">' + (S.beast === c.id ? 'Thu hồi' : 'Triệu hồi') + '</button>';
+  if (own && c.cat === 'hh') h += '<button class="btn cbtn ' + (S.skin === c.id ? 'dis' : '') + '" data-a="cuse:' + c.id + '">' + (S.skin === c.id ? 'Đang mặc' : 'Mặc') + '</button>';
+  if (!own) h += '<button class="btn cbtn" data-a="close">Đóng</button>';
+  return h + '</div></div>';
+}
 function popInfo(title, body) { return '<div class="ph"><span>' + title + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="info scroll">' + body + '</div>'; }
 function popupHTML() {
   const S = state, p = ui.popup; if (!p) return '';
-  if (p === 'status') return popStatus(); if (p === 'menu') return popMenu(); if (p === 'item') return popItem();
+  if (p === 'status') return popStatus(); if (p === 'menu') return popMenu(); if (p === 'item') return popItem(); if (p === 'card') return popCard();
   if (p === 'pull') return popInfo('Kết quả mở rương', ui.pull.map(x => '<div class="res">' + x + '</div>').join(''));
   if (p === 'win') return popInfo('Hóa Thần!', '<div class="note big">Chúc mừng đạo hữu đã đạt cảnh giới Hóa Thần. Tiếp tục leo tháp để tìm cực hạn.</div>');
   if (p === 'offline') { // welcome-back card: time away and what it earned
@@ -223,7 +253,7 @@ function act(a) {
   else if (k === 'bagExp') { if (S.gem >= tune.bagCost) { S.gem -= tune.bagCost; S.bagCap += tune.bagStep; sfx('ok'); } else toast('Không đủ Tiên Thạch'); }
   else if (k === 'eqslot') { const it = S.eq[S.setIdx][v]; if (it) { ui.sel = it.id; openPopup('item'); } }
   else if (k === 'unequip') { unequip(v); ui.popup = 'status'; } else if (k === 'set') { S.setIdx = +v; dirtyStats(); }
-  else if (k === 'ccat') { ui.cat = v; ui.card = null; } else if (k === 'card') ui.card = v;
+  else if (k === 'ccat') { ui.cat = v; ui.card = null; } else if (k === 'card') { ui.card = v; openPopup('card'); }
   else if (k === 'cup') upgradeCard(v); else if (k === 'cstar') starCard(v); else if (k === 'cuse') { const c = CARD[v]; if (c.cat === 'lt') S.beast = S.beast === v ? null : v; else S.skin = v; dirtyStats(); sfx('ok'); }
   else if (k === 'dung') enter(v); else if (k === 'qf') ui.qf = v;
   else if (k === 'qd' || k === 'qp' || k === 'qa') {
