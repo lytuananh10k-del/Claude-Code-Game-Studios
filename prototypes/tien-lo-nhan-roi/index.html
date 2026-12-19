@@ -39,14 +39,14 @@
   @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } to { box-shadow: 0 0 10px 4px rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } }
   #lock, #buff { top: 40px; font-size: 10px; font-weight: 800; background: rgba(42,22,8,.85); border: 1px solid #d4a017; padding: 2px 5px; color: #f6c945; }
   #lock { left: 5px; } #buff { right: 5px; color: #9bffb0; }
-  .low { position: absolute; bottom: 262px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
+  .low { position: absolute; bottom: 294px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
   #lowL { left: 4px; } #lowR { right: 4px; align-items: flex-end; }
   .lb { position: relative; height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background-color: #6b4423; background-image: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #d4a017; font-weight: 800; font-size: 11px; color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.25); }
   .lb .ic { width: 16px; height: 16px; }
   .cnt { display: flex; align-items: center; gap: 4px; height: 22px; min-width: 76px; padding: 0 8px 0 4px; background: rgba(26,14,6,.88); border: 2px solid #8b6914; font-weight: 800; font-size: 12px; color: #fff; text-shadow: 1px 1px 0 #000; }
   .cnt img { width: 16px; height: 16px; image-rendering: pixelated; } .cnt.pop { border-color: #7fe9ff; box-shadow: 0 0 8px #7fe9ff; }
   /* panel */
-  #panel { position: absolute; left: 0; top: 382px; width: 360px; height: 258px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
+  #panel { position: absolute; left: 0; top: 350px; width: 360px; height: 290px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
   #content { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d4a017 #2a1608; display: flex; flex-direction: column; padding: 4px 6px 3px; gap: 4px; }
   #content > * { flex: none; } #content .scroll { overflow: visible; flex: none; } #content .hd { position: sticky; top: -4px; background: #6b4423; z-index: 2; } #content .row3, #content .subtabs { position: sticky; bottom: -3px; background: #6b4423; padding: 2px 0; z-index: 2; } #content .shop { flex: none; }
   #tabbar { height: 46px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; background: #2a1608; border-top: 2px solid #d4a017; }
@@ -271,7 +271,7 @@ function renderLead() { // sim seconds the screen runs ahead of the last fixed s
   const m = scene === 'play' ? (state.fast ? tune.fastMul : 1) : scene === 'title' ? 1 : 0;
   return ALPHA * STEP * m;
 }
-const BATTLE_H = 382; // battle area height in the 640 px stage; the control panel below is 640 - BATTLE_H
+const BATTLE_H = 350; // battle area height in the 640 px stage; the control panel below is 640 - BATTLE_H
 function drawBattle() {
   const S = state, B = S.b, h = B.hero, dead = B.phase === 'dead', dtr = renderLead(), t = B.time + dtr;
   G = og; og.clearRect(0,0,LW,LH);
