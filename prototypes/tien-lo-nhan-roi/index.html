@@ -100,8 +100,13 @@
   #pause { font-size: 26px; font-weight: 900; color: #f6c945; }
   #stage.fig #hud, #stage.fig #panel, #stage.fig .low { display: none; } #stage:not(.live) #hud, #stage:not(.live) #panel, #stage:not(.live) .low { visibility: hidden; }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<div id="startup" style="position:fixed;inset:0;z-index:999;background:#09162a;display:grid;place-items:center;text-align:center;padding:24px;line-height:1.6">
+<div style="max-width:330px"><h1 style="color:#ffdc91">Tiên Lộ Nhàn Rỗi</h1>
+<p>Nếu trò chơi chưa hiện, hãy tải tệp HTML xuống máy.</p>
+<p>Mở <b>Tệp → Tải xuống</b>, chọn tệp HTML rồi chọn <b>Mở bằng Chrome</b>. Trò chơi cần JavaScript để chạy.</p></div></div>
 <div id="wrap"><div id="stage">
   <canvas id="game"></canvas>
   <div id="hud">
@@ -122,6 +127,7 @@
 <script src="config.js"></script>
 <script src="hero-data.js"></script>
 <script src="art.js"></script>
+<script src="scenery.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -177,6 +183,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 </script>
 <script src="game.js"></script>
 <script src="ui.js"></script>
+<script src="combat.js"></script>
 <script>
 'use strict';
 // ---- Scenes: title, play, pause, figures ------------------------------------------------------
@@ -265,23 +272,26 @@ function renderLead() { // sim seconds the screen runs ahead of the last fixed s
 }
 function drawBattle() {
   const S = state, B = S.b, h = B.hero, dead = B.phase === 'dead', dtr = renderLead(), t = B.time + dtr;
-  drawBg(B.scroll + (B.phase === 'walk' ? 70 : 14) * dtr, t); G = og;
+  G = og; og.clearRect(0,0,LW,LH);
   og.save(); og.translate(0, DY);
   const p = h.dash > 0 ? Math.min(0.28, h.dash + dtr) / 0.28 : 0, hx = HX + Math.round(Math.sin(Math.PI * p) * 30);
   R(hx - 10, 92, 20, 2, 'rgba(0,0,0,0.25)');
-  if (B.en) { const e = B.en, ex = Math.round(e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)); R(ex - 12, e.y, 24, 2, 'rgba(0,0,0,0.25)'); const a = ENEMY_ART[e.kind]; if (e.flash > 0) flashed(a.draw, ex, e.y, t); else a.draw(ex, e.y, t); }
-  if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) { const k = B.petFx > 0 ? 18 : 0; PET_ART[S.beast](HX - 8 + Math.round(k) + (S.beast === 'lt2' ? 4 : 0), HY - 38 + Math.round(Math.sin(t * 2.4) * 2), t); }
-  B.slashes.forEach(drawSlash); B.parts.forEach(drawPart);
+  if (B.en) { const e = B.en, ex = Math.round(e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)); R(ex - 12, e.y, 24, 2, 'rgba(0,0,0,0.25)'); const a = ENEMY_ART[e.kind]; if (a && !beasts[e.kind]) if (e.flash > 0) flashed(a.draw, ex, e.y, t); else a.draw(ex, e.y, t); }
+  if (!beasts[S.beast] && S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) { const k = B.petFx > 0 ? 18 : 0; PET_ART[S.beast](HX - 8 + Math.round(k) + (S.beast === 'lt2' ? 4 : 0), HY - 38 + Math.round(Math.sin(t * 2.4) * 2), t); }
+  B.parts.forEach(drawPart);
   og.restore();
   ctx.clearRect(0, 0, W, 427);
   const sh = B.shake > 0 && S.opt.fx ? Math.round(Math.sin(B.shake * 90) * 2) : 0;
+  drawVista(false,t,B.scroll);
   blit(LH, sh, 0);
+  drawSpirits(B,t,sh);
   drawPandaHero(B, S, h, dead, dtr);
+  if(S.opt.fx) B.slashes.forEach(cast);
   if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, B.flash) + ')'; ctx.fillRect(0, 0, W, 427); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const hpBar = (cx, y, w, v, m, col, label) => { ctx.fillStyle = '#1a0e06'; ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 9); ctx.fillStyle = col; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - w / 2, y, w * Math.max(0, v / m), 2); ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; ctx.strokeText(label, cx, y - 7); ctx.fillText(label, cx, y - 7); };
-  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(300, (e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)) * PXS), 150 + DY * PXS, 76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', e.name); }
-  hpBar(90, 150 + DY * PXS, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
+  if (B.en && B.phase !== 'dead') { const e = B.en; hpBar(Math.min(285, (e.px === undefined ? e.x : lerp(e.px, e.x, ALPHA)) * PXS), e.boss?180:280, e.boss?119:76, e.hp, e.max, e.boss ? '#e0453a' : '#d95b4a', (e.boss?'BOSS · ':'')+e.name); }
+  hpBar(90, 140 + DY * PXS, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
   B.dmgs.forEach(d => { const dt = Math.min(0.9, d.t + dtr), a = 1 - dt / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = (d.y + DY) * PXS - dt * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
   B.drops.forEach(d => { const x = d.px === undefined ? d.x : lerp(d.px, d.x, ALPHA), y = d.py === undefined ? d.y : lerp(d.py, d.y, ALPHA); ctx.drawImage(DROP_GLOW, x - 17, y - 17); });
   if (S.opt.fps) { ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#9bffb0'; ctx.strokeText(fpsShown + ' FPS', W / 2, 52); ctx.fillText(fpsShown + ' FPS', W / 2, 52); }
@@ -291,7 +301,8 @@ const scenes = {
     update(dt) { state.t += dt; },
     draw() {
       const cells = drawFigures(state.t); ctx.clearRect(0, 0, W, H); blit(214, 0, 0);
-      const nm = { s0: 'Gấu Trúc (Bạch Y)', s1: 'Gấu Trúc (Hắc Vân)', s2: 'Gấu Trúc (Kim Long)', ogre: 'Yêu Tinh Tây Trang', fire: 'Hỏa Linh Quái', water: 'Thủy Yêu Hải Quỷ', wolf: 'Phong Lang Yêu', bat: 'Huyết Bức Yêu Vương', cloud: 'Thiên Kiếp Lôi Vân', lt1: 'Hồ Ly', lt2: 'Thanh Long', lt3: 'Hạc Tiên' };
+      cells.forEach(([,id],i)=>{if(beasts[id]){ctx.imageSmoothingEnabled=true;ctx.drawImage(beasts[id],i%3*120+5,Math.floor(i/3)*159+17,110,110);}});
+      const nm = { s0: 'Gấu Trúc (Bạch Y)', s1: 'Gấu Trúc (Hắc Vân)', s2: 'Gấu Trúc (Kim Long)', ogre: 'Huyền Nham Ma Viên', fire: 'Xích Diệm Sư', water: 'Băng Hải Giao', wolf: 'Bích Phong Lang', bat: 'Huyết Bức Yêu Vương', cloud: 'Tử Điện Kiếp Long', lt1: 'Hồ Ly', lt2: 'Thanh Long', lt3: 'Hạc Tiên' };
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe9a8';
       if (heroReady) cells.forEach(([k, id], i) => { if (k !== 'hero') return; ctx.save(); ctx.imageSmoothingEnabled = true; pandaFrame(ctx, id, 0, 0, (20 + (i % 3) * 40) * PXS - HERO_W / 2, 126 - HERO_H + 4, HERO_W, HERO_H, false); ctx.restore(); });
       cells.forEach(([k, id], i) => ctx.fillText(nm[id], (20 + (i % 3) * 40) * PXS, (Math.floor(i / 3) * 53 + 49) * PXS));
@@ -299,7 +310,7 @@ const scenes = {
   },
   title: {
     update(dt) { state.b.time += dt; state.b.scroll += 14 * dt; if (pressed('Enter') || pressed('Space')) startGame(); },
-    draw() { drawBattle(); },
+    draw() { drawVista(true,state.b.time,state.b.scroll); },
   },
   play: {
     update(dt) {
@@ -353,11 +364,13 @@ addEventListener('pagehide', () => { if (scene === 'play') save(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene === 'play') save(); });
 
 uiInit();
+loadLoot();
 reset();
 scene = params.get('scene') || 'title';
 last = clock.now();
-if (params.get('manual') === '1') drawFrame();
-else { requestAnimationFrame(frame); setInterval(timer, 50); }
+drawFrame();
+document.getElementById('startup').remove();
+if (params.get('manual') !== '1') { requestAnimationFrame(frame); setInterval(timer, 50); }
 </script>
 </body>
 </html>

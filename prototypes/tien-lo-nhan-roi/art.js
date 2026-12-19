@@ -14,49 +14,6 @@ function lerpC(a, b, t) {
 const mod = (a, n) => ((a % n) + n) % n;
 
 // ---------- background: modern dao-temple floor, big window, sky islands ----------
-function cloud(x, y, s, c) {
-  R(x + 2 * s, y, 6 * s, 2 * s, c); R(x, y + s, 12 * s, 2 * s, c); R(x + s, y + 3 * s, 10 * s, s, '#cfe9fb');
-}
-function island(x, y, v) {
-  R(x + 1, y - 1, 20, 1, '#8be48f'); R(x, y, 22, 2, '#5fc46a');
-  for (let i = 0; i < 9; i++) R(x + i, y + 2 + i, 22 - 2 * i, 1, i < 2 ? '#8a5a2b' : '#6b4423');
-  if (v) { R(x + 8, y - 5, 6, 5, '#c8553d'); R(x + 6, y - 7, 10, 2, '#2a2a3a'); R(x + 9, y - 9, 4, 2, '#2a2a3a'); R(x + 10, y - 11, 2, 2, '#d4a017'); }
-  else { R(x + 4, y - 5, 2, 5, '#6b4423'); R(x + 1, y - 10, 8, 5, '#2f9e4f'); R(x + 3, y - 12, 4, 2, '#43b862'); R(x + 14, y - 3, 5, 3, '#8a97a8'); }
-}
-function drawBg(scroll, t) {
-  G = og;
-  for (let y = 9; y < 71 + DY; y += 4) R(0, y, LW, 4, lerpC('#5db8f5', '#e2f5ff', (y - 9) / (62 + DY)));
-  R(86, 18, 10, 10, '#fff6c8'); R(88, 16, 6, 14, '#fff6c8'); R(84, 20, 14, 6, '#fff6c8');
-  const W2 = LW + 40;
-  [[10, 16, 1, 5], [70, 30, 1, 5], [40, 48, 1, 4], [95, 74, 1, 6], [20, 96, 1, 4]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 20, y, s, '#ffffff'));
-  [[20, 38, 1], [78, 50, 0], [48, 82, 0], [4, 100, 1]].forEach(([x, y, v]) => island(mod(x - scroll * 0.1, W2) - 22, y + Math.round(Math.sin(t * 1.2 + x) * 1.5), v));
-  [[0, 56, 2, 9], [55, 22, 2, 9], [95, 58, 2, 9], [30, 100, 2, 9]].forEach(([x, y, s, sp]) => cloud(mod(x - scroll * 0.05 * sp, W2) - 24, y, s, '#f4fbff'));
-  G.globalAlpha = 0.16; for (let k = 0; k < 4; k++) for (let i = 0; i < 40 + DY; i++) R(14 + k * 28 + i * 0.6, 12 + i, 5, 1, '#fff'); G.globalAlpha = 1;
-  R(0, 0, LW, 9, '#3a2210'); R(0, 8, LW, 1, '#d4a017'); R(0, 0, LW, 1, '#5a3718');
-  R(0, 9, 3, 62 + DY, '#3a2210'); R(LW - 3, 9, 3, 62 + DY, '#3a2210'); R(3, 9, 1, 62 + DY, '#d4a017'); R(LW - 4, 9, 1, 62 + DY, '#d4a017');
-  R(59, 9, 2, 62 + DY, '#4a2c17'); R(58, 9, 1, 62 + DY, '#d4a017'); R(61, 9, 1, 62 + DY, '#d4a017');
-  G.save(); G.translate(0, DY);
-  R(0, 70, LW, 3, '#4a2c17'); R(0, 70, LW, 1, '#d4a017');
-  [14, 104].forEach((x, i) => {
-    G.save(); G.translate(0, -DY);
-    const sw = Math.round(Math.sin(t * 1.4 + i) * 1); R(x + 3, 9, 1, 5, '#3a2210');
-    R(x + sw, 14, 7, 8, '#d9342b'); R(x + sw, 14, 7, 1, '#f6c945'); R(x + sw, 21, 7, 1, '#f6c945'); R(x + 2 + sw, 16, 3, 4, '#ff8a5c'); R(x + 3 + sw, 22, 1, 4, '#f6c945');
-    G.restore();
-  });
-  R(0, 73, LW, 29, '#b27a40'); R(0, 73, LW, 1, '#e8c07a');
-  [[78, 6, 30], [85, 9, 45], [94, 8, 60]].forEach(([y, h, sp], r) => {
-    R(0, y, LW, 1, '#7a4b22');
-    for (let k = -1; k < 4; k++) R(mod(k * 34 + r * 13 - scroll * sp / 60, 136) - 8, y + 1, 1, h - 1, '#8f5a2b');
-  });
-  R(0, 101, LW, 1, '#5a3718');
-  for (let k = 0; k < 3; k++) { // vases sliding past on the sill
-    const x = mod(k * 52 - scroll * 0.6, 156) - 18;
-    R(x, 64, 7, 6, '#3b7bb0'); R(x + 1, 64, 5, 1, '#8ec8f5'); R(x + 3, 58, 1, 6, '#2f9e4f'); R(x + 1, 60, 3, 2, '#43b862'); R(x + 4, 59, 3, 2, '#43b862');
-  }
-  G.restore();
-}
-
-// ---------- hero ----------
 const SKINS = {
   s0: { hair: '#e8edf7', hairS: '#b6c2d9', robe: '#f4f1ea', robeS: '#cfc9bd', trim: '#23232e', pin: '#6fe3b0', aura: '#7fe9ff', belt: '#d4a017' },
   s1: { hair: '#3a2f5a', hairS: '#241c3d', robe: '#2f2f44', robeS: '#1c1c2b', trim: '#d9342b', pin: '#ff7a7a', aura: '#c08aff', belt: '#d9342b' },
@@ -201,6 +158,12 @@ function drawSlash(f) {
   for (let i = 0; i < n * vis; i++) {
     if (p > 0.55 && i < (p - 0.55) * n * 2) continue;
     const a = -1.15 + (i / n) * 2.3, x = f.x + Math.cos(a) * r * 0.9 - 3, y = f.y + Math.sin(a) * r * 1.15;
+    if(state.opt.fx && !state.opt.save && !calm.matches){
+      G.globalAlpha=.2; R(x-3,y-2,8,6,f.col);
+      G.globalAlpha=.5; R(x-2,y-1,5,4,f.col);
+      G.globalAlpha=1;
+      if(i%3===0) R(x+4+p*10,y+Math.sin(a)*p*12,1,1,"#fff4ad");
+    }
     const w = f.big ? 3 : 2; R(x, y, w, w, f.col); R(x + 1, y, 1, 1, '#fff');
   }
 }
@@ -274,7 +237,7 @@ function drawFigures(t) { // the figures scene: every enemy kind, unit and compa
     const cx = 20 + (i % 3) * 40, cy = (Math.floor(i / 3)) * 53;
     R(cx - 19, cy + 2, 38, 48, 'rgba(0,0,0,0.28)');
     if (kind === 'hero') { /* the panda is drawn at full resolution by index.html */ }
-    else if (kind === 'e') ENEMY_ART[id].draw(cx, cy + (id === 'bat' ? 44 : id === 'cloud' ? 46 : 42), t);
+    else if (beasts[id]) return; else if (kind === 'e') ENEMY_ART[id].draw(cx, cy + (id === 'bat' ? 44 : id === 'cloud' ? 46 : 42), t);
     else PET_ART[id](cx, cy + 26, t);
   });
   return cells;

@@ -70,7 +70,7 @@ function viewDung() {
   const S = state, row = (icn, name, d, btn) => '<div class="drow">' + ic(icn, 'big') + '<div class="ut"><b>' + name + '</b><span>' + d + '</span></div>' + btn + '</div>';
   const busy = S.b.mode !== 'main';
   let h = '<div class="hd"><span>Bí Cảnh</span></div>';
-  h += row('dungeon', 'Thí Luyện Đài', 'Sân huấn luyện: diệt ' + tune.trialWaves + ' yêu thú, Linh Dịch x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
+  h += row('dungeon', 'Thí Luyện Đài', 'Sân huấn luyện: diệt ' + tune.trialWaves + ' lính, Linh Dịch x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
   h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Hạ Yêu Vương: Tiên Thạch + mảnh thẻ', '<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>');
   h += row(S.realm >= 2 ? 'trophy' : 'lock', 'Trấn Yêu Tháp', S.realm >= 2 ? 'Tầng cao nhất ' + S.best + ' · Hạng #' + rankOf() : 'Mở ở Kim Đan', '<button class="btn ' + (S.realm >= 2 ? '' : 'dis') + '" data-a="popup:rank">Xếp hạng</button>');
   h += row(S.realm >= 3 ? 'sword' : 'lock', 'Luận Kiếm Đài', S.realm >= 3 ? 'Đấu trường tu sĩ: sắp mở' : 'Mở ở Nguyên Anh', '<button class="btn dis">Sắp mở</button>');
@@ -98,18 +98,18 @@ function item(icn, name, d, price, act, dis) { return '<div class="irow">' + ic(
 function viewShop() {
   const S = state, g = n => ic('gem', 's') + n; let r = '';
   if (ui.shop === 'today') {
-    r += item('gem', 'Lễ vật đạo quán', 'Quà miễn phí mỗi ngày', S.freebie ? 'Đã nhận' : 'Nhận +10', 'buy:free', S.freebie);
-    r += item('drop', 'Bình Linh Dịch', '+' + fmt(Math.max(300, rewardAt(S.floor, 0) * 60)) + ' Linh Dịch', g(15), 'buy:ld', S.gem < 15);
+    r += item('gift', 'Lễ vật đạo quán', 'Quà miễn phí mỗi ngày', S.freebie ? 'Đã nhận' : 'Nhận +10', 'buy:free', S.freebie);
+    r += item('flask', 'Bình Linh Dịch', '+' + fmt(Math.max(300, rewardAt(S.floor, 0) * 60)) + ' Linh Dịch', g(15), 'buy:ld', S.gem < 15);
     r += item('tokenB', 'Lệnh Bài Xanh x3', 'Vào Thí Luyện Đài', g(12), 'buy:tb', S.gem < 12);
     r += item('tokenR', 'Lệnh Bài Đỏ x1', 'Thử thách Yêu Vương', g(25), 'buy:tr', S.gem < 25);
-    r += item('heart', 'Đan Dược Tăng Lực', 'Công kích x' + tune.buffMul + ' trong ' + tune.buffSec / 60 + ' phút', g(10), 'buy:pill', S.gem < 10);
+    r += item('pill', 'Đan Dược Tăng Lực', 'Công kích x' + tune.buffMul + ' trong ' + tune.buffSec / 60 + ' phút', g(10), 'buy:pill', S.gem < 10);
   } else if (ui.shop === 'pack') {
     r += item('bao', 'Túi Trang Bị Linh', '5 pháp bảo từ phẩm Linh', g(25), 'buy:p1', S.gem < 25);
     r += item('phap', 'Túi Trang Bị Huyền', '3 pháp bảo từ phẩm Huyền', g(45), 'buy:p2', S.gem < 45);
-    r += item('tokenB', 'Gói Lệnh Bài', 'Xanh x3 + Đỏ x1', g(40), 'buy:p3', S.gem < 40);
+    r += item('tokens', 'Gói Lệnh Bài', 'Xanh x3 + Đỏ x1', g(40), 'buy:p3', S.gem < 40);
     r += item('bag', 'Mở rộng túi', '+' + tune.bagStep + ' ô chứa', g(tune.bagCost), 'buy:bag', S.gem < tune.bagCost);
   } else if (ui.shop === 'gacha') {
-    [['cp', 'shop', 'Rương Công Pháp', 'Tâm Pháp & Kiếm Quyết'], ['lt', 'lt1', 'Rương Linh Thú', 'Linh Thú & Hóa Hình'], ['dd', 'heart', 'Rương Đan Dược', 'Đan dược, Linh Dịch, Lệnh Bài']].forEach(c => {
+    [['cp', 'chestCP', 'Rương Công Pháp', 'Tâm Pháp & Kiếm Quyết'], ['lt', 'chestLT', 'Rương Linh Thú', 'Linh Thú & Hóa Hình'], ['dd', 'chestDD', 'Rương Đan Dược', 'Đan dược, Linh Dịch, Lệnh Bài']].forEach(c => {
       r += '<div class="irow g">' + ic(c[1], 'big') + '<div class="ut"><b>' + c[2] + '</b><span>' + c[3] + '</span></div><div class="gb"><button class="btn ' + (S.gem < tune.gachaCost ? 'dis' : '') + '" data-a="pull:' + c[0] + ':1">x1 ' + g(tune.gachaCost) + '</button><button class="btn ' + (S.gem < tune.gachaCost * 9 ? 'dis' : '') + '" data-a="pull:' + c[0] + ':10">x10 ' + g(tune.gachaCost * 9) + '</button></div></div>';
     });
   } else {
@@ -165,7 +165,7 @@ function popupHTML() {
   if (p === 'settings') return popInfo('Cài đặt', '<div class="note">Tiến trình tự lưu vào trình duyệt.</div><button class="btn" data-a="wipe">Xóa tiến trình và bắt đầu lại</button>');
   if (p === 'notice') return popInfo('Thông báo', '<div class="note">Phiên bản thử nghiệm 0.1.0: leo tầng, đột phá, mở rương, thử bí cảnh.<br>Trấn Yêu Tháp và Luận Kiếm Đài sẽ mở sau.</div>');
   if (p === 'mail') return popInfo('Hòm thư', '<div class="irow"><div class="ut"><b>Thư chào mừng</b><span>Lễ vật từ Thanh Vân Quán: 20 Tiên Thạch</span></div><button class="btn ' + (S.mail.welcome ? 'dis' : '') + '" data-a="mail">' + (S.mail.welcome ? 'Đã nhận' : 'Nhận') + '</button></div>');
-  if (p === 'dex') { const all = MOBS.concat([BOSS, KIEP]); return popInfo('Đồ Giám Yêu Thú', '<div class="dx">' + all.map(m => '<div class="dxi ' + (S.seen[m.kind] ? '' : 'unk') + '"><img class="ic" src="' + ICON['mob_' + m.kind] + '" alt=""><b>' + (S.seen[m.kind] ? m.name : '???') + '</b><span style="color:' + ECOL[m.elem] + '">' + EN[m.elem] + '</span></div>').join('') + '</div>'); }
+  if (p === 'dex') { const all = MOBS.concat(GATE_BOSSES); return popInfo('Đồ Giám Yêu Thú', '<div class="dx">' + all.map(m => '<div class="dxi ' + (S.seen[m.kind] ? '' : 'unk') + '"><img class="ic" src="' + ICON['mob_' + m.kind] + '" alt=""><b>' + (S.seen[m.kind] ? m.name : '???') + '</b><span style="color:' + ECOL[m.elem] + '">' + EN[m.elem] + '</span></div>').join('') + '</div>'); }
   if (p === 'rank') { const me = rankOf(), names = ['Thanh Vân Tử', 'Tiêu Dao Khách', 'Bạch Hạc Chân Nhân', 'Lăng Tiêu', 'Mộ Dung Kiếm']; return popInfo('Bảng Xếp Hạng', names.map((n, i) => '<div class="rk"><span>#' + (me - 3 + i) + ' ' + n + '</span><b>Tầng ' + (S.best + 3 - i) + '</b></div>').join('').replace(/#-?\d+/g, m => '#' + Math.max(1, +m.slice(1))) + '<div class="rk me"><span>#' + me + ' ' + S.name + '</span><b>Tầng ' + S.best + '</b></div>'); }
   return '';
 }

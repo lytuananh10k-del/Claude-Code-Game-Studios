@@ -24,12 +24,27 @@ const FLATK = { atk: 1, def: 1, hp: 1 };
 const SUBS = [['crit', 1, 3], ['critDmg', 5, 15], ['dodge', 1, 3], ['spd', 2, 6], ['ls', 0.5, 2]]
   .concat(ELEMS.map(e => [e + 'Atk', 3, 9])).concat(ELEMS.map(e => [e + 'Res', 3, 9]));
 const ADJ = ['Thanh Phong', 'Xích Viêm', 'Hàn Nguyệt', 'Tử Điện', 'Bạch Vân', 'Huyền Quang', 'Thiên Cơ', 'Ngọc Tiêu'];
-const MOBS = [
-  { kind: 'ogre', name: 'Yêu Tinh Tây Trang', elem: 'earth' }, { kind: 'fire', name: 'Hỏa Linh Quái', elem: 'fire' },
-  { kind: 'water', name: 'Thủy Yêu Hải Quỷ', elem: 'water' }, { kind: 'wolf', name: 'Phong Lang Yêu', elem: 'wind' },
+const WILD = [
+  { kind: 'ogre', name: 'Huyền Nham Ma Viên', elem: 'earth' }, { kind: 'fire', name: 'Xích Diệm Sư', elem: 'fire' },
+  { kind: 'water', name: 'Băng Hải Giao', elem: 'water' }, { kind: 'wolf', name: 'Bích Phong Lang', elem: 'wind' },
 ];
 const BOSS = { kind: 'bat', name: 'Huyết Bức Yêu Vương', elem: 'water', boss: 1 };
-const KIEP = { kind: 'cloud', name: 'Thiên Kiếp Lôi Vân', elem: 'wind', boss: 1 };
+const KIEP = { kind: 'cloud', name: 'Tử Điện Kiếp Long', elem: 'wind', boss: 1 };
+const MOBS = [
+  {kind:'guard',name:'Nham Giáp Vệ',elem:'earth'},
+  {kind:'saber',name:'Xích Đao Binh',elem:'fire'},
+  {kind:'mage',name:'Hàn Thủy Sư',elem:'water'},
+  {kind:'rogue',name:'Thanh Phong Thích Khách',elem:'wind'}
+];
+const GATE_BOSSES = [...WILD,BOSS,KIEP,
+  {kind:'lt1',name:'Cửu Vĩ Hồ Vương',elem:'fire'},
+  {kind:'lt2',name:'Thanh Long',elem:'water'},
+  {kind:'lt3',name:'Bạch Hạc Tiên',elem:'wind'}
+].map(m=>({...m,boss:1}));
+function gateEnemy(S){
+  if(S.floor%tune.bossEvery) return MOBS[(S.floor-1+S.fk)%MOBS.length];
+  return GATE_BOSSES[(S.floor/tune.bossEvery-1)%GATE_BOSSES.length];
+}
 const CARDS = [
   { id: 'tp1', cat: 'tp', name: 'Thanh Tâm Quyết', realm: 0, fx: { hpP: 4 }, d: 'Sinh lực +4%/cấp' },
   { id: 'tp2', cat: 'tp', name: 'Phá Thiên Tâm Pháp', realm: 0, fx: { atkP: 4 }, d: 'Tấn công +4%/cấp' },
@@ -228,19 +243,19 @@ function newBattle() {
 function floorNeed() { return state.floor % tune.bossEvery === 0 ? 1 : tune.killsPerFloor; }
 function spawn() {
   const S = state, B = S.b; let tpl, f = S.floor, hpm = 1, atkm = 1;
-  if (B.mode === 'main') { tpl = S.floor % tune.bossEvery === 0 ? BOSS : MOBS[(S.floor - 1 + S.fk) % 4]; }
+  if (B.mode === 'main') { tpl = gateEnemy(S); }
   else if (B.mode === 'trial') { tpl = MOBS[(B.wave + S.floor) % 4]; hpm = 0.9; }
   else if (B.mode === 'boss') { tpl = BOSS; f = S.floor + (S.dung.bossLv - 1) * tune.trialStep + 3; }
   else { tpl = KIEP; f = S.floor + 5; hpm = tune.kiepHp / tune.bossHp; atkm = tune.kiepAtk / tune.bossAtk; }
   const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
   const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
   B.en = { kind: tpl.kind, name: tpl.name, elem: tpl.elem, boss, hp, max: hp, atk: tune.eAtk * Math.pow(tune.eAtkG, f - 1) * (boss ? tune.bossAtk : 1) * atkm,
-    int: boss ? tune.bossInt : tune.eInt, x: 150, y: ex.fy, atkT: 0, flash: 0, f };
+    int: boss ? tune.bossInt : tune.eInt, x: 150, y: ex?.fy ?? 92, atkT: 0, flash: 0, f };
   S.seen[tpl.kind] = 1; B.phase = 'walk'; B.next = tpl.elem;
 }
 function peekElem() { // element of the next enemy, for the HUD icon
   const B = state.b; if (B.en) return B.en.elem;
-  const S = state; if (B.mode === 'main') return S.floor % tune.bossEvery === 0 ? BOSS.elem : MOBS[(S.floor - 1 + S.fk) % 4].elem;
+  const S = state; if (B.mode === 'main') return gateEnemy(S).elem;
   return B.mode === 'boss' ? BOSS.elem : B.mode === 'kiep' ? KIEP.elem : MOBS[(B.wave + S.floor) % 4].elem;
 }
 function dmgText(x, y, s, col, big) { if (state.opt.fx) state.b.dmgs.push({ x, y, s, col, t: 0, big }); }
@@ -254,16 +269,17 @@ function heroAttack(st) {
   const skill = h.hits % tune.skillEvery === 0, ce = COUNTER[e.elem];
   if (skill) d *= st.skill * (1 + st.eAtk[ce] / 100);
   e.hp -= d; e.flash = 0.12;
-  B.slashes.push({ x: EX - 6, y: HY - 14, t: 0, dur: skill ? 0.36 : 0.26, col: skill ? ECOL[ce] : (crit ? '#ffe14d' : '#7fe9ff'), big: skill });
-  dmgText(EX + (rng() * 8 - 4), HY - 36, (skill ? '' : '') + fmt(d) + (crit ? '!' : ''), crit || skill ? '#ffb02e' : '#ffe14d', skill || crit);
+  B.slashes.push({ x: EX - 6, y: HY - 14, t: 0, dur: skill ? 0.55 : 0.32, col: skill ? ECOL[ce] : (crit ? '#ffe14d' : '#7fe9ff'), big: skill, element:ce, flip:h.hits%2 });
+  dmgText(EX + (rng() * 8 - 4), HY - 53, (skill ? '' : '') + fmt(d) + (crit ? '!' : ''), crit || skill ? '#ffb02e' : '#ffe14d', skill || crit);
   if (st.ls > 0) h.hp = Math.min(st.hp, h.hp + d * st.ls / 100);
   sfx(skill ? 'skill' : 'hit'); if (skill) B.shake = 0.25;
 }
 function enemyAttack(st) {
   const B = state.b, h = B.hero, e = B.en; e.atkT = 0;
-  if (rng() * 100 < st.dodge) { dmgText(HX, HY - 40, 'Né', '#9be7ff'); return; }
+  if (rng() * 100 < st.dodge) { dmgText(HX, HY - 49, 'Né', '#9be7ff'); return; }
   const d = e.atk * (0.9 + rng() * 0.2) * (1 - st.def / (st.def + 3 * e.atk)) * (1 - st.eRes[e.elem] / 100);
-  h.hp -= d; h.flash = 0.15; dmgText(HX, HY - 40, '-' + fmt(d), '#ff6a5a'); sfx('hurt');
+  if(state.opt.fx) B.slashes.push({enemy:e.kind,t:0,dur:.38});
+  h.hp -= d; h.flash = 0.15; dmgText(HX, HY - 49, '-' + fmt(d), '#ff6a5a'); sfx('hurt');
 }
 function killEnemy() {
   const S = state, B = S.b, e = B.en, st = stats(); B.en = null; B.pt = 0; B.phase = 'walk';
@@ -352,7 +368,7 @@ function simStep(dt) {
   if (h.atkT >= 1 / st.spd) { h.atkT = 0; heroAttack(st); }
   if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) {
     B.pet.t += dt; if (B.pet.t >= tune.petInt) { B.pet.t = 0; B.petFx = 0.3; const d = st.atk * (0.5 + 0.08 * S.cards[S.beast].lv) * (1 + st.eAtk[COUNTER[e.elem]] / 100);
-      e.hp -= d; e.flash = 0.1; dmgText(EX + 8, HY - 44, fmt(d), '#9bffb0'); B.slashes.push({ x: EX - 4, y: HY - 22, t: 0, dur: 0.3, col: '#9bffb0', big: false }); }
+      e.hp -= d; e.flash = 0.1; dmgText(EX + 8, HY - 60, fmt(d), '#9bffb0'); B.slashes.push({ x: EX - 4, y: HY - 22, t: 0, dur: 0.3, col: '#9bffb0', big: false, pet:S.beast }); }
   }
   if (B.petFx > 0) B.petFx -= dt;
   if (e.hp <= 0) { killEnemy(); return; }
