@@ -35,14 +35,11 @@ function viewBag() {
     '<div class="scroll grid">' + cells + '</div><div class="row3"><button class="btn ' + (S.opt.smelt ? 'on' : '') + '" data-a="autoSm">Tự luyện hóa: ' + (SMELT_MODES.find(m => m[0] === (S.opt.smelt || 0)) || SMELT_MODES[0])[1] + '</button>' +
     '<button class="btn" data-a="smeltAll">Luyện hóa hết</button><button class="btn" data-a="bagExp">Mở rộng túi ' + ic('gem', 's') + tune.bagCost + '</button></div>';
 }
-function dur(sec) { const h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); return h >= 24 ? Math.floor(h / 24) + ' ngày ' + (h % 24) + ' giờ' : h ? h + ' giờ ' + m + ' phút' : m + ' phút'; }
 function viewUp() {
   const S = state, st = stats(); const modes = [[1, '+1'], [5, '+5'], [0, 'Hết']];
   const per = { atk: '+' + tune.ptAtk + ' Công Kích / điểm', def: '+' + tune.ptDef + ' Phòng Thủ, +0.15% Né / điểm', mind: '+' + tune.mindElem + '% ngũ hành, +' + Math.round(tune.mindSkill * 100) + '% công pháp / điểm', hp: '+' + tune.ptHp + ' Khí huyết / điểm' };
   const cur = { atk: fmt(st.atk), def: fmt(st.def), mind: 'x' + f1(st.skill), hp: fmt(st.hp) };
-  const en = expNeed(), left = Math.max(0, en - S.exp), eta = S.expRate > 0 ? left / (S.expRate * (S.fast ? tune.fastMul : 1)) : 0;
-  const etaS = maxRealm() ? '' : left <= 0 ? ' · đủ để đột phá' : eta > 0 ? ' · đột phá sau ~' + dur(eta) : '';
-  let h = '<div class="tv">Tu vi ' + fmt(S.exp) + ' / ' + fmt(en) + etaS + '</div>';
+  let h = '<div class="tv">Tu vi ' + fmt(S.exp) + ' / ' + fmt(expNeed()) + '</div>';
   h += '<div class="hd"><span>Điểm căn cốt: <b style="color:#9bffb0">' + S.pts + '</b></span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '<button class="mini" data-a="respec">Phân bổ lại</button></span></div>';
   UPS.forEach(u => {
     h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + per[u.k] + '</span><em>Hiện tại ' + cur[u.k] + ' · đã cộng ' + S.up[u.k] + '</em></div>' +
