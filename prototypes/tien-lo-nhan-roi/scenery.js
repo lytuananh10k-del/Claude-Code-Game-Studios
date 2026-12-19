@@ -81,11 +81,14 @@ function landscape(title) {
   for(let i=0;i<190;i++)box(rand()*180,floor+rand()*39,rand()*6,1,'#9db2e125');
   // Blossoming branches
   for(let side=0;side<2;side++){
+    const reach=title||side?51:17; // in battle the left branch stops short of the pagoda (x 20-44)
     for(let i=0;i<51;i++){
-      const x=side?179-i:i,y=(title?8:Math.round(skyTop+4))+side*4+Math.sin(i/13)*8-i*.2;
-      box(x,y,1,5-i*.08,'#201833');
-      if(i%9<6)for(let j=0;j<12;j++)
-        box(x+rand()*10-5,y+rand()*14-9,1+rand()*3,2,['#62244e','#ad3864','#e96287','#ffb4b5'][j%4]);
+      const x=side?179-i:i,y=(title?8:Math.round(skyTop+4))+side*4+Math.sin(i/13)*8-i*.2,on=i<reach;
+      if(on)box(x,y,1,5-i*.08,'#201833');
+      if(i%9<6)for(let j=0;j<12;j++){ // rand() is drawn even when hidden, so the right branch keeps its shape
+        const bx=x+rand()*10-5,by=y+rand()*14-9,bw=1+rand()*3;
+        if(on)box(bx,by,bw,2,['#62244e','#ad3864','#e96287','#ffb4b5'][j%4]);
+      }
     }
   }
   landscapes.set(title,c);return c;

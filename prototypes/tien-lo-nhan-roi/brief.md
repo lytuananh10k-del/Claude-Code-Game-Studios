@@ -22,6 +22,7 @@ After play: "Tạo hệ thông trang bị theo từng đại cảnh giới. Và 
 After play: "Phần điều khiển cho cao lên khoảng 7% nữa"
 After play: "Cao thêm 5% nữa"
 After play: "Vẽ lại cảnh nền cho trăng thấp xuống"
+After play: "Dời cành hoa đào bên trái khỏi đỉnh chùa"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
