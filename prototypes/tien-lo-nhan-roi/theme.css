@@ -43,3 +43,8 @@ button:active{filter:brightness(1.3)}
 .wbr{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0a1426;border:1px solid #3d5677;border-radius:6px;font-size:12px;color:#dfe8f5}
 .wbr .ic{width:22px;height:22px}.wbr span{flex:1;text-align:left;font-weight:700}.wbr b{font-size:14px;color:#9bffb0}
 .wbb{margin-top:6px;font-size:14px;min-height:34px;border-radius:6px}
+.card .star{font-style:normal;color:#ffd75a}
+.cinfo .cpw{font-size:9px;color:#9bffb0}
+.cbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;line-height:1.1;padding:2px 5px}
+.cbtn small{display:flex;align-items:center;gap:1px;font-size:9px;font-weight:700}.cbtn small .ic{width:10px;height:10px}
+#content .cinfo{position:sticky;bottom:-4px;z-index:3;background:#24160b;box-shadow:0 -4px 6px #0008}

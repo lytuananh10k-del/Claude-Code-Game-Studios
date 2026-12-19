@@ -49,7 +49,7 @@ window.CONFIG = {
   tuviBase: V(1000000, 1000, 100000000, 1000), // tu vi for all 9 breakthroughs of Luyện Khí (to Trúc Cơ)
   tuviRealmMul: V(10, 2, 30, 0.5),    // each đại cảnh giới needs this x the one before (Trúc Cơ 10M, Kim Đan 100M...)
   tuviTierG: V(1.8, 1, 3, 0.05),      // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before
-  expKillBase: V(40, 1, 10000, 1),    // tu vi per kill on floor 1
+  expKillBase: V(34, 1, 10000, 1),    // tu vi per kill on floor 1
   expFloorG: V(1.08, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
   bossExp: V(5, 1, 30, 0.5),          // a boss kill gives this x tu vi
   realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tiểu cảnh giới gained
@@ -89,6 +89,13 @@ window.CONFIG = {
   freeGem: V(5, 1, 50, 1),            // free Tiên Thạch amount
   buffSec: V(180, 30, 1200, 30),      // đan dược duration
   buffMul: V(1.5, 1, 4, 0.1),         // đan dược attack multiplier
+  // --- cards: Linh Dịch raises Lv (max 10), shards raise stars
+  cardLdBase: V(800, 10, 100000, 10), // Linh Dịch for Lv.1 -> 2 of a Luyện Khí card
+  cardLdG: V(2, 1.1, 4, 0.05),        // each level costs this x the one before
+  cardRealmMul: V(30, 2, 100, 1),     // a card of a later đại cảnh giới costs this x per realm
+  cardStarMax: V(5, 0, 10, 1),        // most stars a card can reach
+  cardStarShard: V(2, 1, 20, 1),      // shards for star n = n x this
+  cardStarBonus: V(0.2, 0, 1, 0.05),  // each star adds this x to the card's effect
   mobSize: V(136, 60, 200, 2),       // drawn size of a normal enemy, battle px (the hero is 124 tall)
   bossSize: V(172, 80, 260, 2),      // drawn size of a boss
   fastMul: V(2, 1, 5, 1),             // x2 button speed

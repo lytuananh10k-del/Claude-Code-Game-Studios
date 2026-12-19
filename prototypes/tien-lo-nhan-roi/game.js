@@ -126,7 +126,7 @@ function stats() {
   for (const c of CARDS) {
     const cs = S.cards[c.id]; if (!cs || cs.lv < 1) continue;
     if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
-    for (const k in c.fx) add(A, k, c.fx[k] * cs.lv);
+    const pw = cardPow(cs); for (const k in c.fx) add(A, k, c.fx[k] * pw);
   }
   const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
   const st = {
@@ -220,10 +220,24 @@ function gainCard(id, n) {
   for (let i = 0; i < (n || 1); i++) { if (cs.lv === 0) cs.lv = 1; else cs.sh++; }
   dirtyStats();
 }
+const CARD_MAX = 10;
+/** A card's effect multiplier: its level, raised by its stars. */
+const cardPow = cs => cs.lv * (1 + tune.cardStarBonus * (cs.st || 0));
+/** Linh Dịch for the card's next level. */
+const cardCost = id => Math.ceil(tune.cardLdBase * Math.pow(tune.cardLdG, state.cards[id].lv - 1) * Math.pow(tune.cardRealmMul, CARD[id].realm));
+/** Shards for the card's next star. */
+const starCost = id => ((state.cards[id].st || 0) + 1) * tune.cardStarShard;
+const canUpCard = id => { const cs = state.cards[id]; return !!cs && cs.lv >= 1 && cs.lv < CARD_MAX && !CARD[id].free && state.ld >= cardCost(id); };
+const canStarCard = id => { const cs = state.cards[id]; return !!cs && cs.lv >= 1 && !CARD[id].free && (cs.st || 0) < tune.cardStarMax && cs.sh >= starCost(id); };
 function upgradeCard(id) {
-  const cs = state.cards[id]; if (!cs || cs.lv < 1 || cs.lv >= 10) return;
-  if (cs.sh < cs.lv + 1) { toast('Chưa đủ mảnh'); return; }
-  cs.sh -= cs.lv + 1; cs.lv++; dirtyStats(); sfx('ok');
+  const cs = state.cards[id]; if (!cs || cs.lv < 1 || cs.lv >= CARD_MAX || CARD[id].free) return;
+  const cost = cardCost(id); if (state.ld < cost) { toast('Chưa đủ Linh Dịch'); return; }
+  state.ld -= cost; cs.lv++; dirtyStats(); sfx('ok');
+}
+function starCard(id) {
+  const cs = state.cards[id]; if (!cs || cs.lv < 1 || CARD[id].free || (cs.st || 0) >= tune.cardStarMax) return;
+  const need = starCost(id); if (cs.sh < need) { toast('Chưa đủ mảnh'); return; }
+  cs.sh -= need; cs.st = (cs.st || 0) + 1; dirtyStats(); sfx('break'); toast(CARD[id].name + ' đột phá ★' + cs.st);
 }
 const unlockedCards = cat => CARDS.filter(c => (!cat || c.cat === cat) && c.realm <= state.realm && !c.free);
 
@@ -385,7 +399,7 @@ function simStep(dt) {
   const e = B.en; e.px = e.x; h.atkT += dt; e.atkT += dt;
   if (h.atkT >= 1 / st.spd) { h.atkT = 0; heroAttack(st); }
   if (S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) {
-    B.pet.t += dt; if (B.pet.t >= tune.petInt) { B.pet.t = 0; B.petFx = 0.3; const d = st.atk * (0.5 + 0.08 * S.cards[S.beast].lv) * (1 + st.eAtk[COUNTER[e.elem]] / 100);
+    B.pet.t += dt; if (B.pet.t >= tune.petInt) { B.pet.t = 0; B.petFx = 0.3; const d = st.atk * (0.5 + 0.08 * cardPow(S.cards[S.beast])) * (1 + st.eAtk[COUNTER[e.elem]] / 100);
       e.hp -= d; e.flash = 0.1; dmgText(EX + 8, HY - 60, fmt(d), '#9bffb0'); B.slashes.push({ x: EX - 4, y: HY - 22, t: 0, dur: 0.3, col: '#9bffb0', big: false, pet:S.beast }); }
   }
   if (B.petFx > 0) B.petFx -= dt;

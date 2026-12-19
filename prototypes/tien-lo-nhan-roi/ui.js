@@ -53,13 +53,18 @@ function viewCards() {
   CARDS.filter(c => c.cat === ui.cat).forEach(c => {
     const cs = S.cards[c.id], lock = c.realm > S.realm, act = (c.cat === 'lt' && S.beast === c.id) || (c.cat === 'hh' && S.skin === c.id);
     h += '<div class="card ' + (lock ? 'lock' : '') + (cs ? '' : ' none') + (ui.card === c.id ? ' sel' : '') + (act ? ' act' : '') + '" data-a="card:' + c.id + '"><div class="cimg"><img class="ic" src="' + cardIcon(c) + '" alt=""></div><b>' + c.name + '</b><span>' +
-      (lock ? 'Cần ' + REALMS[c.realm] : cs ? 'Lv.' + cs.lv + (cs.lv < 10 ? ' · ' + cs.sh + '/' + (cs.lv + 1) : ' · Max') : 'Chưa có') + '</span></div>';
+      (lock ? 'Cần ' + REALMS[c.realm] : cs ? 'Lv.' + cs.lv + (c.free ? '' : ' · <i class="star">★' + (cs.st || 0) + '</i>') : 'Chưa có') + '</span></div>';
   });
   h += '</div>';
   const c = CARD[ui.card] || CARDS.find(x => x.cat === ui.cat), cs = S.cards[c.id]; ui.card = ui.card || null;
-  h += '<div class="cinfo"><div><b>' + c.name + '</b><br><span>' + c.d + '</span></div>';
+  const pw = cs && cs.lv > 0 && !c.free ? ' <span class="cpw">(hiệu lực x' + (Math.round(cardPow(cs) * 10) / 10) + ')</span>' : '';
+  h += '<div class="cinfo"><div><b>' + c.name + '</b>' + pw + '<br><span>' + c.d + '</span></div>';
   if (cs && cs.lv > 0) {
-    h += '<div class="cb">' + (cs.lv < 10 ? '<button class="btn ' + (cs.sh >= cs.lv + 1 ? '' : 'dis') + '" data-a="cup:' + c.id + '">Nâng cấp</button>' : '');
+    h += '<div class="cb">';
+    if (!c.free) {
+      h += '<button class="btn cbtn ' + (canUpCard(c.id) ? '' : 'dis') + '" data-a="cup:' + c.id + '">' + (cs.lv < CARD_MAX ? 'Lv.' + (cs.lv + 1) + '<small>' + ic('drop', 's') + fmt(cardCost(c.id)) + '</small>' : 'Lv. Max') + '</button>';
+      h += '<button class="btn cbtn ' + (canStarCard(c.id) ? '' : 'dis') + '" data-a="cstar:' + c.id + '">' + ((cs.st || 0) < tune.cardStarMax ? '★' + ((cs.st || 0) + 1) + '<small>' + cs.sh + '/' + starCost(c.id) + ' mảnh</small>' : '★ Max') + '</button>';
+    }
     if (c.cat === 'lt') h += '<button class="btn" data-a="cuse:' + c.id + '">' + (S.beast === c.id ? 'Thu hồi' : 'Triệu hồi') + '</button>';
     if (c.cat === 'hh') h += '<button class="btn ' + (S.skin === c.id ? 'dis' : '') + '" data-a="cuse:' + c.id + '">Mặc</button>';
     h += '</div>';
@@ -219,7 +224,7 @@ function act(a) {
   else if (k === 'eqslot') { const it = S.eq[S.setIdx][v]; if (it) { ui.sel = it.id; openPopup('item'); } }
   else if (k === 'unequip') { unequip(v); ui.popup = 'status'; } else if (k === 'set') { S.setIdx = +v; dirtyStats(); }
   else if (k === 'ccat') { ui.cat = v; ui.card = null; } else if (k === 'card') ui.card = v;
-  else if (k === 'cup') upgradeCard(v); else if (k === 'cuse') { const c = CARD[v]; if (c.cat === 'lt') S.beast = S.beast === v ? null : v; else S.skin = v; dirtyStats(); sfx('ok'); }
+  else if (k === 'cup') upgradeCard(v); else if (k === 'cstar') starCard(v); else if (k === 'cuse') { const c = CARD[v]; if (c.cat === 'lt') S.beast = S.beast === v ? null : v; else S.skin = v; dirtyStats(); sfx('ok'); }
   else if (k === 'dung') enter(v); else if (k === 'qf') ui.qf = v;
   else if (k === 'qd' || k === 'qp' || k === 'qa') {
     const q = (k === 'qd' ? DAILY : k === 'qp' ? PATH : ACH).find(x => x.id === v), map = k === 'qd' ? S.dclaim : k === 'qp' ? S.pclaim : S.aclaim;
@@ -259,7 +264,7 @@ function uiFrame(dt) {
   const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' + fmt(breakCost()) : 'Độ Thiên Kiếp! ' + (S.kiepPaid ? '(thử lại)' : fmt(breakCost()))));
   $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
   $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';
-  const dots = [S.bag.some(isBetter), S.pts > 0, CARDS.some(c => S.cards[c.id] && S.cards[c.id].lv > 0 && S.cards[c.id].lv < 10 && S.cards[c.id].sh >= S.cards[c.id].lv + 1), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];
+  const dots = [S.bag.some(isBetter), S.pts > 0, CARDS.some(c => canStarCard(c.id) || (canUpCard(c.id) && S.cards[c.id].lv < 3)), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];
   dots.forEach((d, i) => { $('#dot' + i).hidden = !d; });
   document.querySelectorAll('.tab').forEach((t, i) => { t.className = 'tab' + (ui.tab === i ? ' on' : ''); });
   if (S.t - ui.lastR > 0.3 || ui.lastR < 0) {
