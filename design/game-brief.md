@@ -16,9 +16,10 @@ Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (T
 **Intent:** soft or no failure *(you said)*
 
 After play: "Tôi muốn nâng đồ họa game lên 90 FPS"
+After play: (bản Trần Ai do bạn sửa, gửi qua Tran-Ai-Source.zip, lấy làm bản chính)
 
 ## Look and references
-- Look: pixel-art 2D sáng ở chiến đấu, UI nâu gỗ viền vàng; mọi hình vẽ bằng code, không emoji.
+- Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
 - References: Idle RPG di động (bố cục chia đôi dọc).
 - View: 2D · Camera: tĩnh, nền cuộn ngang.
 
@@ -40,6 +41,9 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] 6 tab chức năng
 - [x] Popup Tình trạng và Menu
 - [x] Tự lưu LocalStorage, thu nhập offline
+- [x] Quái thường là 4 loại lính; cứ mỗi tầng boss là một linh thú khác nhau (Trần Ai)
+- [x] Hiệu ứng chiêu thức theo ngũ hành, ấn chú, đòn của quái và linh thú (Trần Ai)
+- [x] build.py dựng một file HTML cho điện thoại
 - [x] Vẽ theo tần số màn hình (90/120 Hz), nội suy chuyển động; Menu: Hiện FPS, Giới hạn FPS (Tối đa/90/60/30)
 
 ## Your systems

@@ -45,3 +45,9 @@
   tool: "drawn by the person (4x4 atlas: manuals, pills, shop goods, chests), supplied in Tran-Ai-Source.zip"
   date: 2026-12-19
   ships: true
+
+- path: loot-data.js
+  origin: code
+  tool: "the four atlases (beasts, guards, items, treasure) scaled to their cut size with LANCZOS and base64-encoded by a one-off script, so the page works from file://"
+  date: 2026-12-19
+  ships: true

@@ -1,4 +1,6 @@
 'use strict';
+// PROTOTYPE - NOT FOR PRODUCTION
+// Image enemies and spirit beasts, and the attack effects drawn over the battle.
 const beastKeys=['ogre','fire','water','wolf','bat','cloud','lt1','lt2','lt3'];
 const spiritColors=['#ffbc55','#ff592a','#43dfff','#62ffbf','#ff285b','#ca72ff','#ff85ce','#3dffdf','#fff2ac'];
 const attackStyle={guard:'ogre',saber:'fire',mage:'water',rogue:'wolf'};
@@ -162,17 +164,18 @@ function cast(f){
 }
 
 function loadLoot(){
-  atlas.src='assets/beasts.png';
+  const src=n=>(window.LOOT_DATA||{})[n]||'assets/'+n+'.png'; // the data copy keeps file:// pages exportable
+  atlas.src=src('beasts');
   function sheet(src,keys,n,rows,soldier=false){
     const img=new Image();
     img.onload=()=>{
-      const w=img.width/n;
+      const w=img.width/n,k=img.height/1254; // rows are given in the 1254 px source art
       keys.forEach((key,i)=>{
         const tile=document.createElement('canvas'),row=Math.floor(i/n);
         tile.width=tile.height=soldier?192:88;
         const g=tile.getContext('2d');
         g.imageSmoothingQuality='high';
-        g.drawImage(img,i%n*w,rows[row],w,rows[row+1]-rows[row],0,0,tile.width,tile.height);
+        g.drawImage(img,i%n*w,rows[row]*k,w,(rows[row+1]-rows[row])*k,0,0,tile.width,tile.height);
         if(soldier)beasts[key]=tile;
         ICON[soldier?'mob_'+key:key]=tile.toDataURL('image/webp',.94);
         if(key==='drop'){
@@ -190,7 +193,7 @@ function loadLoot(){
     };
     img.src=src;
   }
-  sheet('assets/guards.png',MOBS.map(m=>m.kind),2,[0,597,1254],true);
-  sheet('assets/items.png','kiem quan bao uyen van gioi boi phap drop gem tokenB tokenR tp kq bag card'.split(' '),4,[0,315,627,935,1254]);
-  sheet('assets/treasure.png','tp1 tp2 tp3 tp4 kq1 kq2 kq3 kq4 pill flask gift tokens chestCP chestLT chestDD incense'.split(' '),4,[0,296,597,923,1254]);
+  sheet(src('guards'),MOBS.map(m=>m.kind),2,[0,597,1254],true);
+  sheet(src('items'),'kiem quan bao uyen van gioi boi phap drop gem tokenB tokenR tp kq bag card'.split(' '),4,[0,315,627,935,1254]);
+  sheet(src('treasure'),'tp1 tp2 tp3 tp4 kq1 kq2 kq3 kq4 pill flask gift tokens chestCP chestLT chestDD incense'.split(' '),4,[0,296,597,923,1254]);
 }

@@ -1,3 +1,5 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Builds Tien-Lo-Tran-Ai.html (one file, scripts and images inlined) and the Mobile and Source zips.
 from pathlib import Path
 import re,base64,zipfile
 s=Path('index.html').read_text()

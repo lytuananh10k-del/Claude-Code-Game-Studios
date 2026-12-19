@@ -1,3 +1,5 @@
+/* PROTOTYPE - NOT FOR PRODUCTION */
+/* Night-blue theme over the base styles in index.html. */
 html,body{background:radial-gradient(ellipse,#203354,#060e1e 76%)}
 #stage{background:#09162a;box-shadow:0 0 55px #0008}
 #title{background:linear-gradient(transparent 58%,#061429 82%);justify-content:flex-start}

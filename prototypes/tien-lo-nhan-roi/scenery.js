@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Two cached pixel landscapes share the same moving foreground.
 const landscapes = new Map();
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
