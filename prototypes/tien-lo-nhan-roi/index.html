@@ -39,14 +39,14 @@
   @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } to { box-shadow: 0 0 10px 4px rgba(255,233,138,.9), inset 0 -3px 0 rgba(0,0,0,.25); } }
   #lock, #buff { top: 40px; font-size: 10px; font-weight: 800; background: rgba(42,22,8,.85); border: 1px solid #d4a017; padding: 2px 5px; color: #f6c945; }
   #lock { left: 5px; } #buff { right: 5px; color: #9bffb0; }
-  .low { position: absolute; bottom: 217px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
+  .low { position: absolute; bottom: 262px; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
   #lowL { left: 4px; } #lowR { right: 4px; align-items: flex-end; }
   .lb { position: relative; height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background-color: #6b4423; background-image: linear-gradient(#8a5a2b, #5a3718); border: 2px solid #d4a017; font-weight: 800; font-size: 11px; color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.25); }
   .lb .ic { width: 16px; height: 16px; }
   .cnt { display: flex; align-items: center; gap: 4px; height: 22px; min-width: 76px; padding: 0 8px 0 4px; background: rgba(26,14,6,.88); border: 2px solid #8b6914; font-weight: 800; font-size: 12px; color: #fff; text-shadow: 1px 1px 0 #000; }
   .cnt img { width: 16px; height: 16px; image-rendering: pixelated; } .cnt.pop { border-color: #7fe9ff; box-shadow: 0 0 8px #7fe9ff; }
   /* panel */
-  #panel { position: absolute; left: 0; top: 427px; width: 360px; height: 213px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
+  #panel { position: absolute; left: 0; top: 382px; width: 360px; height: 258px; background: repeating-linear-gradient(90deg, #6b4423 0 6px, #62401f 6px 7px), #6b4423; border-top: 3px solid #d4a017; box-sizing: border-box; box-shadow: inset 0 3px 0 #2a1608; display: flex; flex-direction: column; }
   #content { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d4a017 #2a1608; display: flex; flex-direction: column; padding: 4px 6px 3px; gap: 4px; }
   #content > * { flex: none; } #content .scroll { overflow: visible; flex: none; } #content .hd { position: sticky; top: -4px; background: #6b4423; z-index: 2; } #content .row3, #content .subtabs { position: sticky; bottom: -3px; background: #6b4423; padding: 2px 0; z-index: 2; } #content .shop { flex: none; }
   #tabbar { height: 46px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; background: #2a1608; border-top: 2px solid #d4a017; }
@@ -271,6 +271,7 @@ function renderLead() { // sim seconds the screen runs ahead of the last fixed s
   const m = scene === 'play' ? (state.fast ? tune.fastMul : 1) : scene === 'title' ? 1 : 0;
   return ALPHA * STEP * m;
 }
+const BATTLE_H = 382; // battle area height in the 640 px stage; the control panel below is 640 - BATTLE_H
 function drawBattle() {
   const S = state, B = S.b, h = B.hero, dead = B.phase === 'dead', dtr = renderLead(), t = B.time + dtr;
   G = og; og.clearRect(0,0,LW,LH);
@@ -281,7 +282,8 @@ function drawBattle() {
   if (!beasts[S.beast] && S.beast && S.cards[S.beast] && S.cards[S.beast].lv > 0) { const k = B.petFx > 0 ? 18 : 0; PET_ART[S.beast](HX - 8 + Math.round(k) + (S.beast === 'lt2' ? 4 : 0), HY - 38 + Math.round(Math.sin(t * 2.4) * 2), t); }
   B.parts.forEach(drawPart);
   og.restore();
-  ctx.clearRect(0, 0, W, 427);
+  ctx.clearRect(0, 0, W, BATTLE_H);
+  ctx.save(); ctx.translate(0, BATTLE_H - 427); // the scene is laid out for a 427 px battle area; a taller panel lifts it, the sky's top goes under the HUD
   const sh = B.shake > 0 && S.opt.fx ? Math.round(Math.sin(B.shake * 90) * 2) : 0;
   drawVista(false,t,B.scroll);
   blit(LH, sh, 0);
@@ -295,6 +297,7 @@ function drawBattle() {
   hpBar(90, 140 + DY * PXS, 70, h.hp, stats().hp, '#5ccf6a', fmt(Math.max(0, h.hp)));
   B.dmgs.forEach(d => { const dt = Math.min(0.9, d.t + dtr), a = 1 - dt / 0.9; ctx.globalAlpha = Math.min(1, a * 2); ctx.font = 'bold ' + (d.big ? 17 : 13) + 'px sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.fillStyle = d.col; const x = d.x * PXS, y = (d.y + DY) * PXS - dt * 34; ctx.strokeText(d.s, x, y); ctx.fillText(d.s, x, y); }); ctx.globalAlpha = 1;
   B.drops.forEach(d => { const x = d.px === undefined ? d.x : lerp(d.px, d.x, ALPHA), y = d.py === undefined ? d.y : lerp(d.py, d.y, ALPHA); ctx.drawImage(DROP_GLOW, x - 17, y - 17); });
+  ctx.restore();
   if (S.opt.fps) { ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#9bffb0'; ctx.strokeText(fpsShown + ' FPS', W / 2, 52); ctx.fillText(fpsShown + ' FPS', W / 2, 52); }
 }
 const scenes = {

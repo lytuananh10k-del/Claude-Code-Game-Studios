@@ -19,6 +19,7 @@ After play: "Tôi muốn nâng đồ họa game lên 90 FPS"
 After play: (bản Trần Ai do bạn sửa, gửi qua Tran-Ai-Source.zip, lấy làm bản chính)
 After play: "Sao tôi độ kiếp mãi ko được"
 After play: "Tạo hệ thông trang bị theo từng đại cảnh giới. Và mỗi loại cảnh giới có 4 phẩm Trắng tím vàng kim cương (sức mạnh tùy chỉnh) tỉ lệ ví dụ đang ở trúc cơ trung kỳ tỉ lệ đồ trắng là 45% đồ tím là 50 vàng là 4 kim cương là 1%" · "Phần tỉ lệ rớt đồ tất cả đều như cảnh giới trúc cơ"
+After play: "Phần điều khiển cho cao lên khoảng 7% nữa"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
