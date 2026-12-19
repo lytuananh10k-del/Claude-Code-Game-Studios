@@ -45,11 +45,15 @@ window.CONFIG = {
   rewardBase: V(6, 1, 60, 1),         // Linh Dịch per floor-1 kill
   rewardG: V(1.14, 1.03, 1.3, 0.01),  // reward growth per floor
   bossReward: V(5, 1, 20, 1),         // boss reward multiplier
-  expKill: V(1, 0.1, 10, 0.1),        // breakthrough exp per kill
-  expFloorK: V(0.12, 0, 1, 0.01),     // extra exp per kill per floor
-  expNeedBase: V(12, 2, 200, 1),      // exp for the first breakthrough
-  expNeedG: V(1.12, 1.02, 1.4, 0.01), // exp growth per tier
-  realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tier gained
+  // --- tu vi (breakthrough exp)
+  tuviBase: V(1000000, 1000, 100000000, 1000), // tu vi for all 9 breakthroughs of Luyện Khí (to Trúc Cơ)
+  tuviRealmMul: V(10, 2, 30, 0.5),    // each đại cảnh giới needs this x the one before (Trúc Cơ 10M, Kim Đan 100M...)
+  tuviTierG: V(1.8, 1, 3, 0.05),      // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before
+  expKillBase: V(40, 1, 10000, 1),    // tu vi per kill on floor 1
+  expFloorG: V(1.08, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
+  bossExp: V(5, 1, 30, 0.5),          // a boss kill gives this x tu vi
+  realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tiểu cảnh giới gained
+  realmJump: V(1.5, 1, 5, 0.05),      // all hero stats x again per đại cảnh giới gained
   farmClears: V(2, 0, 6, 1),          // floors farmed after a defeat
   healKill: V(0.1, 0, 0.5, 0.01),     // heal % of max HP per kill
   regenWalk: V(0.08, 0, 0.5, 0.01),   // heal % of max HP per second between fights

@@ -128,7 +128,7 @@ function stats() {
     if (c.cat === 'lt' && S.beast !== c.id) continue; if (c.cat === 'hh' && S.skin !== c.id) continue;
     for (const k in c.fx) add(A, k, c.fx[k] * cs.lv);
   }
-  const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt), buff = S.buff > 0 ? tune.buffMul : 1;
+  const tt = S.realm * 9 + S.tier - 1, rm = Math.pow(tune.realmMul, tt) * Math.pow(tune.realmJump, S.realm), buff = S.buff > 0 ? tune.buffMul : 1;
   const st = {
     atk: (tune.baseAtk + (F.atk || 0) + S.up.atk * tune.ptAtk) * (1 + (A.atkP || 0) / 100) * rm * buff,
     def: (tune.baseDef + (F.def || 0) + S.up.def * tune.ptDef) * (1 + (A.defP || 0) / 100) * rm,
@@ -146,7 +146,14 @@ function stats() {
   statsCache = st; statsDirty = false; return st;
 }
 const breakCost = () => Math.ceil(rewardAt(state.floor, 0) * tune.breakCost);
-const expNeed = () => Math.round(tune.expNeedBase * Math.pow(tune.expNeedG, state.realm * 9 + state.tier - 1));
+// Tu vi for the next breakthrough: the realm's total (tuviBase x tuviRealmMul^realm) split over its 9 breakthroughs,
+// each tuviTierG x the one before, so the 9 shares add up to the total.
+function tuviNeed(realm, tier) {
+  const G = tune.tuviTierG, total = tune.tuviBase * Math.pow(tune.tuviRealmMul, realm);
+  return Math.round(total * (G === 1 ? 1 / 9 : Math.pow(G, tier - 1) * (G - 1) / (Math.pow(G, 9) - 1)));
+}
+const expNeed = () => tuviNeed(state.realm, state.tier);
+const expAt = (f, boss) => tune.expKillBase * Math.pow(tune.expFloorG, f - 1) * (boss ? tune.bossExp : 1); // tu vi per kill
 const maxRealm = () => state.realm >= 4 && state.tier >= 9;
 const kyOf = tier => Math.min(2, Math.floor((tier - 1) / 3));
 const realmLabel = () => REALMS[state.realm] + ' ' + KY[kyOf(state.tier)] + ' (T' + state.tier + ')';
@@ -298,7 +305,7 @@ function killEnemy() {
   S.cnt.kills++; S.dcnt.kills++; B.hero.hp = Math.min(st.hp, B.hero.hp + st.hp * tune.healKill);
   let ld = 0;
   if (B.mode === 'main') {
-    ld = rewardAt(e.f, e.boss); S.exp += tune.expKill + S.floor * tune.expFloorK + (e.boss ? 4 : 0);
+    ld = rewardAt(e.f, e.boss); const xp = expAt(e.f, e.boss); S.exp += xp; S.expAcc = (S.expAcc || 0) + xp;
     if (rng() < (e.boss ? 1 : tune.dropChance)) addItem(genItem(S.floor, e.boss ? tune.bossRolls : 1));
     S.fk++;
     if (S.fk >= floorNeed()) {
@@ -315,7 +322,7 @@ function killEnemy() {
     const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
     toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
   } else if (B.mode === 'kiep') {
-    S.realm++; S.tier = 1; S.exp = 0; S.kiepPaid = false; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
+    S.exp = Math.max(0, S.exp - expNeed()); S.realm++; S.tier = 1; S.kiepPaid = false; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
   }
   if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14 + DY) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
@@ -336,7 +343,7 @@ function breakthrough() {
   const S = state; if (S.exp < expNeed() || maxRealm() || S.b.mode !== 'main') return;
   const cost = S.tier >= 9 && S.kiepPaid ? 0 : breakCost(); if (S.ld < cost) return toast('Cần ' + fmt(cost) + ' Linh Dịch để đột phá');
   S.ld -= cost; if (S.tier >= 9) S.kiepPaid = true; // a failed Thiên Kiếp is retried free
-  if (S.tier < 9) { S.tier++; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel() + ' (+' + tune.ptsPerTier + ' điểm căn cốt)'); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
+  if (S.tier < 9) { S.exp -= expNeed(); S.tier++; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel() + ' (+' + tune.ptsPerTier + ' điểm căn cốt)'); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
   else { startMode('kiep'); toast('Thiên Kiếp giáng xuống!'); }
 }
 function die() {
@@ -362,7 +369,7 @@ function simStep(dt) {
   const tx = 20, ty = 410; // the Linh Dịch counter, in the battle scene's own 427 px layout
   B.drops.forEach(d => { d.px = d.x; d.py = d.y; d.t += dt; if (d.t < 0.35) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; } else { const k = Math.min(1, (d.t - 0.35) * 3.2); d.x += (tx - d.x) * k * 0.25 + (tx - d.x) * 0.02; d.y += (ty - d.y) * k * 0.25 + (ty - d.y) * 0.02; if (Math.abs(d.x - tx) + Math.abs(d.y - ty) < 14 || d.t > 2) d.done = 1; } });
   B.drops.forEach(d => { if (d.done) { S.ld += d.amt; S.rateAcc += d.amt; B.ripple = 0.25; } }); B.drops = B.drops.filter(d => !d.done); if (B.ripple > 0) B.ripple -= dt;
-  S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.rateAcc = 0; S.rateT = 0; }
+  S.rateT += dt; if (S.rateT >= 10) { S.rate = S.rate * 0.5 + (S.rateAcc / S.rateT) * 0.5; S.expRate = (S.expRate || 0) * 0.5 + ((S.expAcc || 0) / S.rateT) * 0.5; S.rateAcc = 0; S.expAcc = 0; S.rateT = 0; }
   if (h.dash > 0) { h.dash += dt; if (h.dash > 0.28) h.dash = 0; } if (h.flash > 0) h.flash -= dt;
   if (B.en && B.en.flash > 0) B.en.flash -= dt;
   if (B.phase === 'dead') {
@@ -408,6 +415,8 @@ function offlineGain(s) {
   s.tokB = Math.min(tune.tokBMax, s.tokB + Math.floor(s.tokBt / tune.tokBSec)); s.tokBt %= tune.tokBSec;
   s.tokR = Math.min(tune.tokRMax, s.tokR + Math.floor(s.tokRt / tune.tokRSec)); s.tokRt %= tune.tokRSec;
   const rate = s.rate > 0 ? s.rate : rewardAt(s.floor, 0) / 4;
-  const g = Math.floor(dt * rate * tune.offlineEff); s.ld += g; s.offline = { sec: dt, ld: g }; return g;
+  const g = Math.floor(dt * rate * tune.offlineEff); s.ld += g;
+  const xp = Math.floor(dt * (s.expRate || 0) * tune.offlineEff); s.exp += xp; // tu vi at the kill rate measured while playing
+  s.offline = { sec: dt, ld: g, xp }; return g;
 }
 function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
