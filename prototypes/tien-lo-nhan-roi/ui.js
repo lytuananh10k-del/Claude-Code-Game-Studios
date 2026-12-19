@@ -250,7 +250,7 @@ function uiFrame(dt) {
   setText('#fast', 'x' + (S.fast ? tune.fastMul : 1)); $('#fast').className = S.fast ? 'on' : '';
   const el = peekElem(); if (ui.cache.el !== el) { ui.cache.el = el; $('#elem').src = ICON[el]; $('#elem').title = EN[el]; }
   $('#lock').hidden = !S.hold; $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
-  const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' : 'Độ Thiên Kiếp! ') + fmt(breakCost()));
+  const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' + fmt(breakCost()) : 'Độ Thiên Kiếp! ' + (S.kiepPaid ? '(thử lại)' : fmt(breakCost()))));
   $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
   $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';
   const dots = [S.bag.some(isBetter), S.pts > 0, CARDS.some(c => S.cards[c.id] && S.cards[c.id].lv > 0 && S.cards[c.id].lv < 10 && S.cards[c.id].sh >= S.cards[c.id].lv + 1), S.tokB > 0 && B.mode === 'main', questState() > 0, !S.freebie];

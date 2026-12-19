@@ -17,6 +17,7 @@ Hãy lập trình một tựa game 2D Pixel-Art Idle RPG chủ đề Tu Tiên (T
 
 After play: "Tôi muốn nâng đồ họa game lên 90 FPS"
 After play: (bản Trần Ai do bạn sửa, gửi qua Tran-Ai-Source.zip, lấy làm bản chính)
+After play: "Sao tôi độ kiếp mãi ko được"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.

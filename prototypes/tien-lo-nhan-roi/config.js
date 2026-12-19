@@ -38,8 +38,9 @@ window.CONFIG = {
   bossInt: V(1.2, 0.5, 3, 0.1),       // seconds between boss attacks
   killsPerFloor: V(5, 1, 15, 1),      // enemies per floor
   bossEvery: V(5, 2, 20, 1),          // every Nth floor is a boss
-  kiepHp: V(6, 1, 30, 0.5),           // Thiên Kiếp health multiplier
-  kiepAtk: V(1.8, 1, 8, 0.1),         // Thiên Kiếp attack multiplier
+  kiepFloorOff: V(5, -10, 20, 1),     // Thiên Kiếp fights at the best floor reached minus this
+  kiepHp: V(4.5, 1, 30, 0.5),           // Thiên Kiếp health multiplier
+  kiepAtk: V(1.6, 1, 8, 0.1),         // Thiên Kiếp attack multiplier
   // --- rewards and growth
   rewardBase: V(6, 1, 60, 1),         // Linh Dịch per floor-1 kill
   rewardG: V(1.14, 1.03, 1.3, 0.01),  // reward growth per floor

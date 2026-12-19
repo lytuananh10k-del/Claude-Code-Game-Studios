@@ -246,7 +246,7 @@ function spawn() {
   if (B.mode === 'main') { tpl = gateEnemy(S); }
   else if (B.mode === 'trial') { tpl = MOBS[(B.wave + S.floor) % 4]; hpm = 0.9; }
   else if (B.mode === 'boss') { tpl = BOSS; f = S.floor + (S.dung.bossLv - 1) * tune.trialStep + 3; }
-  else { tpl = KIEP; f = S.floor + 5; hpm = tune.kiepHp / tune.bossHp; atkm = tune.kiepAtk / tune.bossAtk; }
+  else { tpl = KIEP; f = Math.max(1, S.best - tune.kiepFloorOff); hpm = tune.kiepHp / tune.bossHp; atkm = tune.kiepAtk / tune.bossAtk; } // measured against the best floor reached, not the floor the hero is farming
   const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
   const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
   B.en = { kind: tpl.kind, name: tpl.name, elem: tpl.elem, boss, hp, max: hp, atk: tune.eAtk * Math.pow(tune.eAtkG, f - 1) * (boss ? tune.bossAtk : 1) * atkm,
@@ -304,7 +304,7 @@ function killEnemy() {
     const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
     toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
   } else if (B.mode === 'kiep') {
-    S.realm++; S.tier = 1; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
+    S.realm++; S.tier = 1; S.exp = 0; S.kiepPaid = false; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
   }
   if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14 + DY) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
@@ -323,8 +323,8 @@ function enter(m) {
 }
 function breakthrough() {
   const S = state; if (S.exp < expNeed() || maxRealm() || S.b.mode !== 'main') return;
-  const cost = breakCost(); if (S.ld < cost) return toast('Cần ' + fmt(cost) + ' Linh Dịch để đột phá');
-  S.ld -= cost;
+  const cost = S.tier >= 9 && S.kiepPaid ? 0 : breakCost(); if (S.ld < cost) return toast('Cần ' + fmt(cost) + ' Linh Dịch để đột phá');
+  S.ld -= cost; if (S.tier >= 9) S.kiepPaid = true; // a failed Thiên Kiếp is retried free
   if (S.tier < 9) { S.tier++; S.exp = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier; dirtyStats(); sfx('break'); toast('Đột phá: ' + realmLabel() + ' (+' + tune.ptsPerTier + ' điểm căn cốt)'); burst(HX, HY - 16, 40, ['#fff', '#7fe9ff', '#ffe14d'], 60); S.b.flash = 0.6; }
   else { startMode('kiep'); toast('Thiên Kiếp giáng xuống!'); }
 }
