@@ -28,6 +28,7 @@ After play: "Tôi cần game đến hoá thần phải chơi trong ít nhất 1 
 After play: "Bỏ phần dự kiến đột phá đi"
 After play: "Tỉ lệ quái nhỏ và nhân vật chênh lệch lớn quá"
 After play: "Cho quái to hơn nhân vật 1 chút hoặc bằng"
+After play: "Phần chào mừng trở lại nhìn khó chịu quá"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -51,7 +52,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] HUD cảnh giới, tầng, thanh tiến trình, Linh Dịch, Tiên Thạch
 - [x] 6 tab chức năng
 - [x] Popup Tình trạng và Menu
-- [x] Tự lưu LocalStorage, thu nhập offline
+- [x] Tự lưu LocalStorage, thu nhập offline; bảng "Chào mừng trở lại" gọn ở giữa màn hình: thời gian bế quan, Linh Dịch và tu vi nhận được, nút Nhận
 - [x] Trang bị theo đại cảnh giới (bậc LK/TC/KĐ/NA/HT, mạnh hơn theo kỳ Sơ/Trung/Hậu), 4 phẩm Trắng/Tím/Vàng/Kim Cương; tỉ lệ rơi theo kỳ, giống nhau ở mọi cảnh giới (Sơ 55/41/3,5/0,5 · Trung 45/50/4/1 · Hậu 38/55/5,5/1,5); boss tung 2 lần; tự luyện hóa theo phẩm
 - [x] Quái thường là 4 loại lính; cứ mỗi tầng boss là một linh thú khác nhau (Trần Ai)
 - [x] Hiệu ứng chiêu thức theo ngũ hành, ấn chú, đòn của quái và linh thú (Trần Ai)

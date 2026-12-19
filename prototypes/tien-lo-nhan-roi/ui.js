@@ -162,7 +162,12 @@ function popupHTML() {
   if (p === 'status') return popStatus(); if (p === 'menu') return popMenu(); if (p === 'item') return popItem();
   if (p === 'pull') return popInfo('Kết quả mở rương', ui.pull.map(x => '<div class="res">' + x + '</div>').join(''));
   if (p === 'win') return popInfo('Hóa Thần!', '<div class="note big">Chúc mừng đạo hữu đã đạt cảnh giới Hóa Thần. Tiếp tục leo tháp để tìm cực hạn.</div>');
-  if (p === 'offline') return popInfo('Chào mừng trở lại', '<div class="note">Bạn đã tu luyện ' + Math.floor(S.offline.sec / 60) + ' phút khi vắng mặt.<br>Nhận ' + ic('drop', 's') + ' ' + fmt(S.offline.ld) + ' Linh Dịch' + (S.offline.xp ? ' và ' + fmt(S.offline.xp) + ' tu vi' : '') + '.</div>');
+  if (p === 'offline') { // welcome-back card: time away and what it earned
+    const o = S.offline, m = Math.floor(o.sec / 60), cap = o.sec >= tune.offlineCapH * 3600 - 1;
+    const row = (icon, name, v) => '<div class="wbr">' + ic(icon) + '<span>' + name + '</span><b>+' + fmt(v) + '</b></div>';
+    return '<div class="wb"><div class="wbt">Chào mừng trở lại</div><div class="wbs">Bế quan ' + (m >= 60 ? Math.floor(m / 60) + ' giờ ' : '') + (m % 60) + ' phút' + (cap ? ' (tối đa ' + tune.offlineCapH + ' giờ)' : '') + '</div>'
+      + row('drop', 'Linh Dịch', o.ld) + (o.xp ? row('up', 'Tu vi', o.xp) : '') + '<button class="btn wbb" data-a="close">Nhận</button></div>';
+  }
   if (p === 'settings') return popInfo('Cài đặt', '<div class="note">Tiến trình tự lưu vào trình duyệt.</div><button class="btn" data-a="wipe">Xóa tiến trình và bắt đầu lại</button>');
   if (p === 'notice') return popInfo('Thông báo', '<div class="note">Phiên bản thử nghiệm 0.1.0: leo tầng, đột phá, mở rương, thử bí cảnh.<br>Trấn Yêu Tháp và Luận Kiếm Đài sẽ mở sau.</div>');
   if (p === 'mail') return popInfo('Hòm thư', '<div class="irow"><div class="ut"><b>Thư chào mừng</b><span>Lễ vật từ Thanh Vân Quán: 20 Tiên Thạch</span></div><button class="btn ' + (S.mail.welcome ? 'dis' : '') + '" data-a="mail">' + (S.mail.welcome ? 'Đã nhận' : 'Nhận') + '</button></div>');
