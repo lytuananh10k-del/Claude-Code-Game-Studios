@@ -35,6 +35,7 @@ After play: "Hãy test và xem tất cả các chỉ số cần thiết thì ch�
 After play: "Nhóm 1" (cường hóa trang bị bằng Linh Dịch, Phi Thăng, tự cày khi gặp tường) · cường hóa chọn "Theo món đồ"; Phi Thăng chờ trả lời
 After play: "Đề xuất làm 3 loại vũ khí khác nhau" · chọn "Quyền, song dao (dao chặt thịt) và súng"; "Quyền tốc độ trung bình, Song dao chậm hơn vì chém 2 lần 1 đòn, Súng nhanh nhất"; rơi ngẫu nhiên, bỏ Phi Kiếm, hình tạm vẽ bằng code
 After play: "Hãy test lại từ đầu đến hết game và cho nhận xét nên tối ưu phần nào trừ đồ hoạ" → "Hãy làm tất cả trừ phần đồ hoạ" · Trấn Yêu Tháp chọn "Tháp leo riêng"; Phi Thăng, Luận Kiếm Đài, thẻ thêm việc chờ trả lời; "Bỏ kiếm ý" (đổi tên thành Sức Mạnh)
+After play: "Phần phi thăng và thẻ max cấp giữ nguyên đã" · chưa làm Phi Thăng, thẻ giữ Lv.10 và ★5
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -94,7 +95,8 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Thành Tựu 9 dòng nhiều bậc (diệt quái, tầng, luyện hóa, cường hóa, bí cảnh, Yêu Vương, Trấn Yêu Tháp, sao thẻ, mở rương); nhiệm vụ ngày chọn 6 trong 9 mỗi ngày, số lượng tăng theo cảnh giới, ở Hóa Thần T9 bỏ việc không làm được; nút "Chưa đạt"
 - [x] Trấn Yêu Tháp leo thật từ Kim Đan, miễn phí: tầng n là boss tầng 70 + 2n, thắng thì leo tiếp, thua nghỉ 90 giây; lần đầu qua +3 Tiên Thạch, mỗi 10 tầng +20 Tiên Thạch và 3 mảnh thẻ; Menu "Kỷ Lục" thay bảng xếp hạng giả
 - [x] Nhịp tu vi mới (tu vi mỗi con quái 46, tu vi offline 40% thay vì 60%): bot 14 ngày cho Hóa Thần ngày 7 (30 phút x3, x2, cả khi bật tự động), ngày 9 (15 phút x3 hoặc chơi x1); mỗi đại cảnh giới dài hơn cảnh giới trước (khoảng 60/90/150/240 phút chơi)
-- [ ] Phi Thăng, Luận Kiếm Đài, thẻ thêm việc (chờ chọn)
+- [ ] Phi Thăng: giữ nguyên, để sau
+- [ ] Luận Kiếm Đài (chờ chọn)
 
 ## Your systems
 - chiến đấu auto · in the slice
