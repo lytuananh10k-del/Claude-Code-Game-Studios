@@ -51,12 +51,14 @@ function viewUp() {
   const pm = ptMul(), per = { atk: '+' + fmt(tune.ptAtk * pm) + ' Công Kích / điểm', def: '+' + fmt(tune.ptDef * pm) + ' Phòng Thủ, +0.15% Né / điểm', mind: '+' + tune.mindElem + '% ngũ hành, +' + f1(tune.mindSkill * 100) + '% công pháp / điểm', hp: '+' + fmt(tune.ptHp * pm) + ' Khí huyết / điểm' };
   const cur = { atk: fmt(st.atk), def: fmt(st.def), mind: 'x' + f1(st.skill), hp: fmt(st.hp) };
   let h = '<div class="tv">Tu vi ' + fmt(S.exp) + ' / ' + fmt(expNeed()) + '</div>';
+  h += '<div class="autos"><button class="tg ' + (S.opt.autoBrk ? 'on' : '') + '" data-a="autoBrk"><span>Tự đột phá</span><i>' + (S.opt.autoBrk ? 'Bật' : 'Tắt') + '</i></button>'
+    + '<button class="tg ' + (S.opt.autoPts ? 'on' : '') + '" data-a="autoPts"><span>Tự cộng điểm</span><i>' + (S.opt.autoPts ? 'Bật' : 'Tắt') + '</i></button></div>';
   h += '<div class="hd"><span>Điểm căn cốt: <b style="color:#9bffb0">' + S.pts + '</b></span><span class="modes">' + modes.map(m => '<button class="mini ' + (S.upMode === m[0] ? 'on' : '') + '" data-a="upmode:' + m[0] + '">' + m[1] + '</button>').join('') + '<button class="mini" data-a="respec">Phân bổ lại</button></span></div>';
   UPS.forEach(u => {
-    h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + ' <small>/ ' + u.sub + '</small></b><span>' + per[u.k] + '</span><em>Hiện tại ' + cur[u.k] + ' · đã cộng ' + S.up[u.k] + '</em></div>' +
+    h += '<div class="urow">' + ic(u.icon, 'big') + '<div class="ut"><b>' + u.name + (u.sub ? ' <small>/ ' + u.sub + '</small>' : '') + '</b><span>' + per[u.k] + '</span><em>Hiện tại ' + cur[u.k] + ' · đã cộng ' + S.up[u.k] + '</em></div>' +
       '<button class="btn buy ' + (S.pts > 0 ? '' : 'dis') + '" data-a="upg:' + u.k + '">' + (S.upMode === 1 ? '+1' : S.upMode === 5 ? '+5' : 'Hết') + '</button></div>';
   });
-  return h + '<div class="note">Mỗi lần đột phá tiểu cảnh giới nhận ' + tune.ptsPerTier + ' điểm (qua cả một cảnh giới thêm ' + tune.ptsRealmBonus + '). Mỗi đại cảnh giới, mỗi điểm Kiếm Ý, Thể Phách, Thân Pháp mạnh x' + tune.ptRealmMul + '.</div>';
+  return h + '<div class="note">Tự đột phá: tự bấm đột phá tiểu cảnh giới khi đủ tu vi và Linh Dịch (Thiên Kiếp vẫn do bạn bấm). Tự cộng điểm: chia điểm mới theo tỉ lệ đang cộng; Phân bổ lại sẽ tắt nó.<br>Mỗi lần đột phá tiểu cảnh giới nhận ' + tune.ptsPerTier + ' điểm (qua cả một cảnh giới thêm ' + tune.ptsRealmBonus + '). Mỗi đại cảnh giới, mỗi điểm Sức Mạnh, Thể Phách, Thân Pháp mạnh x' + tune.ptRealmMul + '.</div>';
 }
 function cardIcon(c) { return ICON[c.id] || ICON[c.cat]; }
 function viewCards() {
@@ -69,31 +71,36 @@ function viewCards() {
   h += '</div>';
   return h + '<div class="note">Chạm vào thẻ để xem thông tin và nâng cấp.</div>';
 }
-function rankOf() { return Math.max(1, 1200 - state.best * 9 - state.realm * 40); }
 function viewDung() {
   const S = state, row = (icn, name, d, btn) => '<div class="drow">' + ic(icn, 'big') + '<div class="ut"><b>' + name + '</b><span>' + d + '</span></div>' + btn + '</div>';
-  const busy = S.b.mode !== 'main';
+  const busy = S.b.mode !== 'main', two = (a, b) => '<div class="b2">' + a + b + '</div>';
+  const t1 = Math.max(0, Math.ceil(tune.tokBSec - S.tokBt)), t2 = Math.max(0, Math.ceil(tune.tokRSec - S.tokRt)), mm = t => Math.ceil(t / 60) + 'p';
   let h = '<div class="hd"><span>Bí Cảnh</span></div>';
-  h += row('dungeon', 'Thí Luyện Đài', 'Diệt ' + tune.trialWaves + ' lính: Linh Dịch và tu vi x' + tune.trialMul, '<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>');
-  h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Yêu Vương tầng ' + S.dung.bossLv * tune.trialStep + ': Tiên Thạch + mảnh thẻ', '<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>');
-  h += row(S.realm >= 2 ? 'trophy' : 'lock', 'Trấn Yêu Tháp', S.realm >= 2 ? 'Tầng cao nhất ' + S.best + ' · Hạng #' + rankOf() : 'Mở ở Kim Đan', '<button class="btn ' + (S.realm >= 2 ? '' : 'dis') + '" data-a="popup:rank">Xếp hạng</button>');
+  h += '<div class="tokens"><span>' + ic('tokenB', 's') + ' ' + S.tokB + '/' + tune.tokBMax + (S.tokB < tune.tokBMax ? ' <small>(+1 sau ' + mm(t1) + ')</small>' : ' <small>(đầy)</small>') + '</span><span>' + ic('tokenR', 's') + ' ' + S.tokR + '/' + tune.tokRMax + (S.tokR < tune.tokRMax ? ' <small>(+1 sau ' + mm(t2) + ')</small>' : ' <small>(đầy)</small>') + '</span></div>';
+  const swB = S.dung.trialOk && S.tokB > 0 && !busy, swR = S.dung.bossLv > 1 && S.tokR > 0 && !busy;
+  h += row('dungeon', 'Thí Luyện Đài', 'Diệt ' + tune.trialWaves + ' lính: Linh Dịch và tu vi x' + tune.trialMul, two('<button class="btn ' + (S.tokB < 1 || busy ? 'dis' : '') + '" data-a="dung:trial">Vào ' + ic('tokenB', 's') + '1</button>', '<button class="btn sw ' + (swB ? '' : 'dis') + '" data-a="sweep:trial">Càn quét' + (swB ? ' x' + S.tokB : '') + '</button>'));
+  h += row('fire', 'Thử Thách Yêu Vương Lv.' + S.dung.bossLv, 'Yêu Vương tầng ' + S.dung.bossLv * tune.trialStep + ': Tiên Thạch + mảnh thẻ. Càn quét nhận thưởng Lv.' + Math.max(1, S.dung.bossLv - 1), two('<button class="btn ' + (S.tokR < 1 || busy ? 'dis' : '') + '" data-a="dung:boss">Vào ' + ic('tokenR', 's') + '1</button>', '<button class="btn sw ' + (swR ? '' : 'dis') + '" data-a="sweep:boss">Càn quét' + (swR ? ' x' + S.tokR : '') + '</button>'));
+  const T = S.tower, open = towerOpen(), cd = Math.ceil(T.cd || 0);
+  h += row(open ? 'trophy' : 'lock', 'Trấn Yêu Tháp', open ? 'Tầng ' + T.fl + ' (ngang boss tầng ' + towerF(T.fl) + ') · cao nhất ' + T.best + '. Miễn phí, thắng thì leo tiếp; lần đầu qua tầng có Tiên Thạch, mỗi 10 tầng thêm mảnh thẻ.' : 'Mở ở ' + REALMS[tune.towerRealm] + ': leo tháp miễn phí, không tốn Lệnh Bài',
+    '<button class="btn ' + (!open || busy || cd > 0 ? 'dis' : '') + '" data-a="dung:tower">' + (cd > 0 ? 'Nghỉ ' + cd + 's' : 'Leo tháp') + '</button>');
   h += row(S.realm >= 3 ? 'sword' : 'lock', 'Luận Kiếm Đài', S.realm >= 3 ? 'Đấu trường tu sĩ: sắp mở' : 'Mở ở Nguyên Anh', '<button class="btn dis">Sắp mở</button>');
-  const t1 = Math.max(0, Math.ceil(tune.tokBSec - S.tokBt)), t2 = Math.max(0, Math.ceil(tune.tokRSec - S.tokRt));
-  h += '<div class="tokens"><span>' + ic('tokenB', 's') + ' ' + S.tokB + '/' + tune.tokBMax + (S.tokB < tune.tokBMax ? ' <small>(+1 sau ' + t1 + 's)</small>' : '') + '</span><span>' + ic('tokenR', 's') + ' ' + S.tokR + '/' + tune.tokRMax + (S.tokR < tune.tokRMax ? ' <small>(+1 sau ' + Math.floor(t2 / 60) + 'p)</small>' : '') + '</span></div>';
   return h;
 }
 function questRow(q, cur, claimed, locked, act, rew) {
   const done = cur >= q.n;
   return '<div class="qrow ' + (locked ? 'lock' : '') + '"><div class="ut"><b>' + q.t + '</b>' + bar(cur / q.n, done ? '#5ccf6a' : '#f6c945') + '<small>' + fmt(Math.min(cur, q.n)) + '/' + fmt(q.n) + '</small></div>' +
-    '<div class="rw">' + ic('gem', 's') + '+' + q.gem + '</div><button class="btn ' + (claimed ? 'dis' : done && !locked ? '' : 'dis') + '" data-a="' + act + ':' + q.id + '">' + (claimed ? 'Đã nhận' : locked ? 'Khóa' : 'Nhận') + '</button></div>';
+    '<div class="rw">' + ic('gem', 's') + '+' + q.gem + '</div><button class="btn ' + (claimed ? 'dis' : done && !locked ? '' : 'dis') + '" data-a="' + act + ':' + q.id + '">' + (claimed ? 'Đã nhận' : locked ? 'Khóa' : done ? 'Nhận' : 'Chưa đạt') + '</button></div>';
 }
 function viewQuest() {
   const S = state; let h = '<div class="tu"><span>Tu hành ' + S.tu + '/' + CHEST_AT[3] + '</span><div class="chb">' + bar(S.tu / CHEST_AT[3], '#ffb02e') + '</div>';
   h += '<div class="chs">' + CHEST_AT.map((t, i) => { const got = S.chest.includes(i), rdy = S.tu >= t && !got; return '<button class="chest ' + (got ? 'got' : rdy ? 'rdy' : '') + '" style="left:' + (t / CHEST_AT[3] * 100 - 8) + '%" data-a="chest:' + i + '">' + ic('shop') + '<small>' + t + '</small></button>'; }).join('') + '</div></div>';
   h += '<div class="scroll ql">';
-  if (ui.qf === 'daily') DAILY.forEach(q => { h += questRow(q, S.dcnt[q.c], S.dclaim[q.id], false, 'qd'); });
+  if (ui.qf === 'daily') dailies().forEach(q => { h += questRow(Object.assign({}, q, { t: q.t.replace('#', fmt(q.n)) }), S.dcnt[q.c] || 0, S.dclaim[q.id], false, 'qd'); });
   else if (ui.qf === 'path') { let shown = 0; PATH.forEach(q => { if (S.pclaim[q.id] || shown >= 4) return; h += questRow(q, q.f(S), false, shown > 0, 'qp'); shown++; }); if (!shown) h += '<div class="note">Đã hoàn thành Tiên Lộ!</div>'; }
-  else ACH.forEach(q => { h += questRow(q, q.f(S), S.aclaim[q.id], false, 'qa'); });
+  else { // claimable first, then the rest, finished lines last
+    const rows = ACH.map(a => { const q = achStep(a); return { a, q, o: q ? (a.f(S) >= q.n ? 0 : 1) : 2 }; }).sort((x, y) => x.o - y.o);
+    rows.forEach(({ a, q }) => { h += q ? questRow(Object.assign({}, q, { t: q.t + ' <small>bậc ' + (q.i + 1) + '/' + a.steps.length + '</small>' }), a.f(S), false, false, 'qa')
+      : questRow({ id: a.id, t: a.t.replace('#', fmt(a.steps[a.steps.length - 1])), n: 1, gem: a.gem[a.gem.length - 1] }, 1, true, false, 'qa'); }); }
   h += '</div><div class="subtabs">' + [['path', 'Tiên Lộ'], ['daily', 'Hằng Ngày'], ['ach', 'Thành Tựu']].map(c => '<button class="' + (ui.qf === c[0] ? 'on' : '') + '" data-a="qf:' + c[0] + '">' + c[1] + '</button>').join('') + '</div>';
   return h;
 }
@@ -137,11 +144,17 @@ function popStatus() {
   const S = state; let slots = '';
   SLOTS.forEach(sl => { const it = S.eq[S.setIdx][sl.id]; slots += '<div class="eq ' + (it ? 'has' : '') + '" data-a="eqslot:' + sl.id + '" style="' + (it ? 'border-color:' + RCOL[it.rar] : '') + '">' + ic(sl.id === 'kiem' ? (it && it.wt) || 'quyen' : sl.id) + '<small>' + (sl.id === 'kiem' && it ? WEAPONS[it.wt || 'quyen'].name : sl.name) + '</small>' + (it ? '<i>' + RSHORT[it.realm] + '</i>' + (it.enh ? '<em class="enl">+' + it.enh + '</em>' : '') : '') + '</div>'; });
   return '<div class="ph"><span>Bảng Đạo Hạnh</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="two"><div class="stl"><div class="sh">Lối đánh: <b>' + WEAPONS[weaponType()].name + (equipped('kiem') ? '' : ' (tay không)') + '</b></div>' + statRows() + '</div>' +
-    '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div><button class="btn enall" data-a="enhall">Cường hóa đều</button></div></div>';
+    '<div class="eqr"><div class="eqg">' + slots + '</div><div class="sets"><button class="btn ' + (S.setIdx === 0 ? 'on' : '') + '" data-a="set:0">Bộ I</button><button class="btn ' + (S.setIdx === 1 ? 'on' : '') + '" data-a="set:1">Bộ II</button></div>' + enhAllBtn() + '</div></div>';
+}
+/** Cường hóa đều: live when one level is affordable (keeping the breakthrough's Linh Dịch), else it says what it needs. */
+function enhAllBtn() {
+  const need = enhAllNeed();
+  if (!need) return '<button class="btn enall dis">Đã cường hóa tối đa</button>';
+  return state.ld >= need ? '<button class="btn enall" data-a="enhall">Cường hóa đều</button>' : '<button class="btn enall dis">Cường hóa đều <small>cần ' + ic('drop', 's') + fmt(need) + '</small></button>';
 }
 function tog(k, label) { return '<button class="tg ' + (state.opt[k] ? 'on' : '') + '" data-a="opt:' + k + '"><span>' + label + '</span><i>' + (state.opt[k] ? 'Bật' : 'Tắt') + '</i></button>'; }
 function popMenu() {
-  const S = state, ig = [['gear', 'Cài đặt', 'settings'], ['bell', 'Thông báo', 'notice'], ['mail', 'Hòm thư', 'mail'], ['book', 'Đồ Giám', 'dex'], ['trophy', 'Bảng Xếp Hạng', 'rank']];
+  const S = state, ig = [['gear', 'Cài đặt', 'settings'], ['bell', 'Thông báo', 'notice'], ['mail', 'Hòm thư', 'mail'], ['book', 'Đồ Giám', 'dex'], ['trophy', 'Kỷ Lục', 'rank']];
   return '<div class="ph"><span>Menu</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="mn"><div class="ver">Phiên bản 0.1.0 · Đạo hiệu: <input id="nameIn" maxlength="16" value="' + S.name.replace(/"/g, '') + '"></div>' +
     '<div class="tgs">' + tog('bgm', 'Nhạc nền (BGM)') + tog('sfx', 'Âm thanh (SFX)') + tog('save', 'Chế độ tiết kiệm') + tog('fx', 'Hiệu ứng') + tog('cmp', 'So sánh trang bị') + tog('fps', 'Hiện FPS') + tog('hd', 'Độ nét cao (×3)') + '<button class="tg on" data-a="fpscap"><span>Giới hạn FPS</span><i>' + (S.opt.save ? '30 (tiết kiệm)' : S.opt.cap ? String(S.opt.cap) : 'Tối đa') + '</i></button></div>' +
     '<div class="ig">' + ig.map(i => '<button class="ib" data-a="popup:' + i[2] + '">' + ic(i[0], 'big') + '<small>' + i[1] + '</small>' + (i[2] === 'mail' && !S.mail.welcome ? '<b class="dot"></b>' : '') + '</button>').join('') + '</div></div>';
@@ -162,7 +175,7 @@ function popItem() {
   const enh = '<div class="enh"><span>Cường hóa <b>+' + e + '</b> / ' + max + '</span>' + (e < max ? '<span>' + LABEL[it.main.k] + ' ' + show(mainV(it)) + ' → <b>' + show(mainV(it, e + 1)) + '</b></span>' : '<span>Đã tối đa</span>') + '</div>';
   const enhBtns = e < max ? '<div class="row3"><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enh:' + it.id + '">Cường hóa +' + (e + 1) + ' ' + ic('drop', 's') + fmt(enhCost(it)) + '</button><button class="btn ' + (S.ld >= enhCost(it) ? '' : 'dis') + '" data-a="enhmax:' + it.id + '">Tối đa</button></div>' : '';
   return '<div class="ph"><span style="color:' + RCOL[it.rar] + '">' + it.name + (e ? ' +' + e : '') + '</span><button class="x" data-a="close">' + ic('x') + '</button></div><div class="itm"><div class="ih">' + ic(itemIcon(it), 'big') + '<div>' + gearTag(it) + '<br>' + SLOT[it.slot].name + (eqd ? ' · đang mặc' : '') + '</div></div>' +
-    (it.slot === 'kiem' ? '<div class="wtd"><b>' + WEAPONS[it.wt || 'quyen'].name + ':</b> ' + weaponText(it.wt || 'quyen') + '</div>' : '') + '<div class="main">' + statLine(it.main.k, mainV(it)) + (e ? ' <small>(gốc ' + show(it.main.v) + ')</small>' : '') + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp + enh + enhBtns +
+    (it.slot === 'kiem' ? '<div class="wtd"><b>' + WEAPONS[it.wt || 'quyen'].name + ':</b> ' + weaponText(it.wt || 'quyen') + '</div>' : '') + '<div class="main">' + statLine(it.main.k, mainV(it)) + (e ? ' <small>(gốc ' + show(baseV(it)) + ')</small>' : '') + '</div>' + it.subs.map(s => '<div class="sub">' + statLine(s.k, s.v) + '</div>').join('') + cmp + enh + enhBtns +
     '<div class="row3">' + (eqd ? '<button class="btn" data-a="unequip:' + it.slot + '">Tháo</button>' : '<button class="btn" data-a="equip:' + it.id + '">Trang bị</button><button class="btn" data-a="smelt:' + it.id + '">Luyện hóa +' + fmt(smeltValue(it)) + '</button>') + '</div></div>';
 }
 const FXL = { hpP: 'Sinh Lực', atkP: 'Tấn Công', defP: 'Phòng Ngự', skill: 'S.Thương Công Pháp' };
@@ -221,10 +234,12 @@ function popupHTML() {
       + row('drop', 'Linh Dịch', o.ld) + (o.xp ? row('up', 'Tu vi', o.xp) : '') + '<button class="btn wbb" data-a="close">Nhận</button></div>';
   }
   if (p === 'settings') return popInfo('Cài đặt', '<div class="note">Tiến trình tự lưu vào trình duyệt.</div><button class="btn" data-a="wipe">Xóa tiến trình và bắt đầu lại</button>');
-  if (p === 'notice') return popInfo('Thông báo', '<div class="note">Phiên bản thử nghiệm 0.1.0: leo tầng, đột phá, mở rương, thử bí cảnh.<br>Trấn Yêu Tháp và Luận Kiếm Đài sẽ mở sau.</div>');
+  if (p === 'notice') return popInfo('Thông báo', '<div class="note">Phiên bản thử nghiệm 0.1.0: leo tầng, đột phá, mở rương, thử bí cảnh, leo Trấn Yêu Tháp.<br>Luận Kiếm Đài sẽ mở sau.</div>');
   if (p === 'mail') return popInfo('Hòm thư', '<div class="irow"><div class="ut"><b>Thư chào mừng</b><span>Lễ vật từ Thanh Vân Quán: 20 Tiên Thạch</span></div><button class="btn ' + (S.mail.welcome ? 'dis' : '') + '" data-a="mail">' + (S.mail.welcome ? 'Đã nhận' : 'Nhận') + '</button></div>');
   if (p === 'dex') { const all = MOBS.concat(GATE_BOSSES); return popInfo('Đồ Giám Yêu Thú', '<div class="dx">' + all.map(m => '<div class="dxi ' + (S.seen[m.kind] ? '' : 'unk') + '"><img class="ic" src="' + ICON['mob_' + m.kind] + '" alt=""><b>' + (S.seen[m.kind] ? m.name : '???') + '</b><span style="color:' + ECOL[m.elem] + '">' + EN[m.elem] + '</span></div>').join('') + '</div>'); }
-  if (p === 'rank') { const me = rankOf(), names = ['Thanh Vân Tử', 'Tiêu Dao Khách', 'Bạch Hạc Chân Nhân', 'Lăng Tiêu', 'Mộ Dung Kiếm']; return popInfo('Bảng Xếp Hạng', names.map((n, i) => '<div class="rk"><span>#' + (me - 3 + i) + ' ' + n + '</span><b>Tầng ' + (S.best + 3 - i) + '</b></div>').join('').replace(/#-?\d+/g, m => '#' + Math.max(1, +m.slice(1))) + '<div class="rk me"><span>#' + me + ' ' + S.name + '</span><b>Tầng ' + S.best + '</b></div>'); }
+  if (p === 'rank') { const r = (a, b) => '<div class="rk"><span>' + a + '</span><b>' + b + '</b></div>', stars = Object.values(S.cards).reduce((a, c) => a + (c.st || 0), 0);
+    return popInfo('Kỷ Lục: ' + S.name, r('Cảnh giới', realmLabel()) + r('Tầng cao nhất', S.best) + r('Trấn Yêu Tháp', 'tầng ' + S.tower.best) + r('Yêu Vương', 'Lv.' + (S.dung.bossLv - 1)) +
+      r('Yêu thú đã diệt', fmt(S.cnt.kills)) + r('Bí cảnh hoàn thành', fmt(S.cnt.dung)) + r('Lần cường hóa', fmt(S.cnt.enh || 0)) + r('Tổng sao thẻ', stars) + '<div class="note">Bản này chạy offline nên chỉ ghi kỷ lục của bạn, không có bảng xếp hạng với người khác.</div>'); }
   return '';
 }
 function openPopup(p) { ui.popup = p; ui.lastR = -9; }
@@ -274,11 +289,9 @@ function act(a) {
   else if (k === 'ccat') { ui.cat = v; ui.card = null; } else if (k === 'card') { ui.card = v; openPopup('card'); }
   else if (k === 'cup') upgradeCard(v); else if (k === 'cstar') starCard(v); else if (k === 'cuse') { const c = CARD[v]; if (c.cat === 'lt') S.beast = S.beast === v ? null : v; else S.skin = v; dirtyStats(); sfx('ok'); }
   else if (k === 'dung') enter(v); else if (k === 'qf') ui.qf = v;
-  else if (k === 'qd' || k === 'qp' || k === 'qa') {
-    const q = (k === 'qd' ? DAILY : k === 'qp' ? PATH : ACH).find(x => x.id === v), map = k === 'qd' ? S.dclaim : k === 'qp' ? S.pclaim : S.aclaim;
-    const cur = k === 'qd' ? S.dcnt[q.c] : q.f(S);
-    if (!map[v] && cur >= q.n) { map[v] = 1; S.gem += q.gem; addTu(q.xp || 30); sfx('ok'); }
-  }
+  else if (k === 'qd' || k === 'qp' || k === 'qa') claimQuest(k, v);
+  else if (k === 'sweep') sweep(v); else if (k === 'autoPts') toggleAutoPts();
+  else if (k === 'autoBrk') { S.opt.autoBrk = !S.opt.autoBrk; toast(S.opt.autoBrk ? 'Tự đột phá: bật (Thiên Kiếp vẫn bấm tay)' : 'Tự đột phá: tắt'); }
   else if (k === 'chest') { const i = +v; if (S.tu >= CHEST_AT[i] && !S.chest.includes(i)) { S.chest.push(i); S.gem += 5 + i * 3; S.tokB += 1; if (i === 3) S.tokR += 1; sfx('ok'); toast('Rương: +' + (5 + i * 3) + ' Tiên Thạch'); } }
   else if (k === 'scat') ui.shop = v; else if (k === 'buy') buy(v); else if (k === 'pull') pull(v, +p[2]);
   else if (k === 'opt') { S.opt[v] = !S.opt[v]; if (v === 'hd') fit(); } else if (k === 'fpscap') { const i = FPS_CAPS.indexOf(S.opt.cap || 0); S.opt.cap = FPS_CAPS[(i + 1) % FPS_CAPS.length]; } else if (k === 'mail') { if (!S.mail.welcome) { S.mail.welcome = true; S.gem += 20; sfx('ok'); } }
@@ -303,14 +316,15 @@ function uiFrame(dt) {
   if (!show) return;
   const need = B.mode === 'main' ? floorNeed() : B.mode === 'trial' ? tune.trialWaves : 1, en = expNeed();
   setText('#realm', REALMS[S.realm] + ' · T' + S.tier + '\n' + KY[kyOf(S.tier)]); setText('#ldv', fmt(S.ld)); setText('#gemv', fmt(S.gem));
-  setText('#badge', B.mode === 'main' ? String(S.floor) : B.mode === 'trial' ? 'Đài' : B.mode === 'boss' ? 'Vương' : 'Kiếp');
+  const bt = B.mode === 'main' ? String(S.floor) : B.mode === 'trial' ? 'Đài' : B.mode === 'boss' ? 'Vương' : B.mode === 'tower' ? 'Tháp' : 'Kiếp';
+  setText('#badge', bt); $('#badge').className = bt.length > 3 ? 'w' : ''; // a word wider than the coin gets a smaller font
   $('#kfill').style.width = (B.mode === 'main' ? S.fk / need : B.mode === 'trial' ? B.wave / need : 0) * 100 + '%';
   $('#efill').style.width = Math.min(1, S.exp / en) * 100 + '%';
   setText('#fast', 'x' + (S.fast ? tune.fastMul : 1)); $('#fast').className = S.fast ? 'on' : '';
   const el = peekElem(); if (ui.cache.el !== el) { ui.cache.el = el; $('#elem').src = ICON[el]; $('#elem').title = EN[el]; }
   $('#lock').hidden = !S.hold;
   const wall = !!S.wallF && B.mode === 'main'; $('#wall').hidden = !wall;
-  if (wall) setText('#wall', 'Đang tích lũy, cần mạnh hơn để qua tầng ' + S.wallF + '\nSức mạnh ' + Math.floor(wallProg() * 100) + '% · tự thử lại sau ' + Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) / 60) + ':' + String(Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) % 60)).padStart(2, '0') + ' · chạm để thử ngay'); $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
+  if (wall) setText('#wall', 'Đang tích lũy, cần mạnh hơn để qua tầng ' + S.wallF + '\nSức mạnh ' + Math.floor(wallProg() * 100) + '% · tự thử lại sau ' + Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) / 60) + ':' + String(Math.floor(Math.max(0, tune.wallRetrySec - S.wallT) % 60)).padStart(2, '0') + ' · chạm để thử ngay' + (wallHint() ? '\n' + wallHint() : '')); $('#bExit').className = B.mode !== 'main' ? 'on' : 'off';
   const canB = S.exp >= en && B.mode === 'main' && !maxRealm(); $('#brk').hidden = !canB; if (canB) setText('#brk', (S.tier < 9 ? 'Đột phá! ' + fmt(breakCost()) : 'Độ Thiên Kiếp! ' + (S.kiepPaid ? '(thử lại)' : fmt(breakCost()))));
   $('#buff').hidden = !(S.buff > 0); if (S.buff > 0) setText('#buff', 'Đan Dược ' + Math.ceil(S.buff) + 's');
   $('#dotMenu').hidden = S.mail.welcome; $('#ldBox').className = B.ripple > 0 ? 'cnt pop' : 'cnt';

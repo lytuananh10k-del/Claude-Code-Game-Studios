@@ -73,16 +73,28 @@ const CARDS = [
 const CARD = {}; CARDS.forEach(c => CARD[c.id] = c);
 const CATS = [['tp', 'Tâm Pháp'], ['kq', 'Kiếm Quyết'], ['lt', 'Linh Thú'], ['hh', 'Hóa Hình']];
 const UPS = [
-  { k: 'atk', name: 'Kiếm Ý', sub: 'Sức Mạnh', icon: 'sword', d: 'Tăng Công Kích', m: 1 },
+  { k: 'atk', name: 'Sức Mạnh', sub: '', icon: 'sword', d: 'Tăng Công Kích', m: 1 }, // no Kiếm Ý name: the weapons are no longer swords
   { k: 'hp', name: 'Thể Phách', sub: 'Thể Lực', icon: 'heart', d: 'Tăng Khí huyết tối đa', m: 0.9 },
   { k: 'mind', name: 'Thần Thức', sub: 'Trí Lực', icon: 'target', d: 'Tăng sát thương công pháp & ngũ hành', m: 1.3 },
   { k: 'def', name: 'Thân Pháp', sub: 'Lanh Lẹ', icon: 'shield', d: 'Tăng Phòng Thủ & Né tránh', m: 1.15 },
 ];
+// The daily pool: six are picked each day. n grows by nr x n per đại cảnh giới the day began in. # in t is the count.
 const DAILY = [
-  { id: 'd1', t: 'Tiêu diệt 30 yêu thú', c: 'kills', n: 30, gem: 3, xp: 40 }, { id: 'd2', t: 'Đột phá 1 lần', c: 'tierUps', n: 1, gem: 3, xp: 40 },
-  { id: 'd3', t: 'Hoàn thành 1 bí cảnh', c: 'dung', n: 1, gem: 5, xp: 60 }, { id: 'd4', t: 'Luyện hóa 5 pháp bảo', c: 'smelt', n: 5, gem: 3, xp: 40 },
-  { id: 'd5', t: 'Mở rương 1 lần', c: 'gacha', n: 1, gem: 5, xp: 60 }, { id: 'd6', t: 'Qua 3 tầng', c: 'floors', n: 3, gem: 5, xp: 60 },
+  { id: 'd1', t: 'Tiêu diệt # yêu thú', c: 'kills', n: 40, nr: 1, gem: 3, xp: 40 }, { id: 'd2', t: 'Đột phá # lần', c: 'tierUps', n: 1, gem: 4, xp: 50 },
+  { id: 'd3', t: 'Hoàn thành # bí cảnh', c: 'dung', n: 1, nr: 0.5, gem: 5, xp: 60 }, { id: 'd4', t: 'Luyện hóa # pháp bảo', c: 'smelt', n: 5, nr: 1, gem: 3, xp: 40 },
+  { id: 'd5', t: 'Mở rương # lần', c: 'gacha', n: 1, gem: 5, xp: 60 }, { id: 'd6', t: 'Qua # tầng', c: 'floors', n: 3, nr: 0.7, gem: 5, xp: 60 },
+  { id: 'd7', t: 'Cường hóa # lần', c: 'enh', n: 3, nr: 0.5, gem: 4, xp: 50 }, { id: 'd8', t: 'Thắng # trận Yêu Vương hoặc Trấn Yêu Tháp', c: 'hard', n: 1, gem: 5, xp: 60 },
+  { id: 'd9', t: 'Cộng # điểm căn cốt', c: 'ups', n: 5, gem: 3, xp: 40 },
 ];
+const DQ = {}; DAILY.forEach(q => DQ[q.id] = q);
+const DAILY_N = 6;
+/** Six daily ids for a new day: always the kill one, five more at random. */
+function pickDailies() { // at Hóa Thần T9 there are no breakthroughs or points left, so those two are left out
+  const done = state && maxRealm(), rest = DAILY.slice(1).map(q => q.id).filter(id => !(done && (id === 'd2' || id === 'd9')));
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } return ['d1'].concat(rest.slice(0, DAILY_N - 1)); }
+/** Today's dailies with their counts for the realm the day began in. */
+const dailies = () => (state.daily || DAILY.slice(0, DAILY_N).map(q => q.id)).map(id => { const q = DQ[id]; return Object.assign({}, q, { n: Math.round(q.n * (1 + (q.nr || 0) * (state.dRealm || 0))) }); });
+const newDcnt = () => ({ kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0, enh: 0, hard: 0 });
 const PATH = [
   { id: 'p1', t: 'Đạt tầng 5', f: s => s.best, n: 5, gem: 10 }, { id: 'p2', t: 'Trang bị 3 pháp bảo', f: s => s.cnt.equip, n: 3, gem: 10 },
   { id: 'p3', t: 'Đột phá 3 lần', f: s => s.cnt.tierUps, n: 3, gem: 15 }, { id: 'p4', t: 'Đạt tầng 15', f: s => s.best, n: 15, gem: 15 },
@@ -91,11 +103,20 @@ const PATH = [
   { id: 'p9', t: 'Đạt Kim Đan', f: s => s.realm + 1, n: 3, gem: 40 }, { id: 'p10', t: 'Đạt tầng 80', f: s => s.best, n: 80, gem: 50 },
   { id: 'p11', t: 'Đạt Nguyên Anh', f: s => s.realm + 1, n: 4, gem: 60 }, { id: 'p12', t: 'Đạt Hóa Thần', f: s => s.realm + 1, n: 5, gem: 100 },
 ];
+// Thành Tựu in tiers: each line shows its next step; aclaim[id] is how many steps were claimed. # in t is the step's count.
 const ACH = [
-  { id: 'a1', t: 'Diệt 100 yêu thú', f: s => s.cnt.kills, n: 100, gem: 10 }, { id: 'a2', t: 'Diệt 1.000 yêu thú', f: s => s.cnt.kills, n: 1000, gem: 30 },
-  { id: 'a3', t: 'Luyện hóa 50 pháp bảo', f: s => s.cnt.smelt, n: 50, gem: 20 }, { id: 'a4', t: 'Mở rương 20 lần', f: s => s.cnt.gacha, n: 20, gem: 30 },
-  { id: 'a5', t: 'Hoàn thành 10 bí cảnh', f: s => s.cnt.dung, n: 10, gem: 30 },
+  { id: 'kill', t: 'Diệt # yêu thú', f: s => s.cnt.kills, steps: [100, 1000, 5000, 20000, 60000, 150000, 400000], gem: [10, 15, 20, 25, 30, 40, 50] },
+  { id: 'best', t: 'Đạt tầng #', f: s => s.best, steps: [100, 125, 150, 175, 200], gem: [15, 20, 25, 30, 40] },
+  { id: 'smelt', t: 'Luyện hóa # pháp bảo', f: s => s.cnt.smelt, steps: [50, 300, 1500, 5000, 15000], gem: [10, 15, 20, 25, 30] },
+  { id: 'enh', t: 'Cường hóa # lần', f: s => s.cnt.enh || 0, steps: [10, 50, 150, 400, 800], gem: [10, 15, 20, 25, 30] },
+  { id: 'dung', t: 'Hoàn thành # bí cảnh', f: s => s.cnt.dung, steps: [10, 40, 120, 300], gem: [10, 15, 20, 25] },
+  { id: 'boss', t: 'Thắng Yêu Vương Lv.#', f: s => s.dung.bossLv - 1, steps: [5, 10, 20, 30, 45], gem: [10, 15, 20, 25, 30] },
+  { id: 'tower', t: 'Qua Trấn Yêu Tháp tầng #', f: s => (s.tower && s.tower.best) || 0, steps: [5, 10, 20, 30, 40, 50], gem: [10, 15, 20, 25, 30, 40] },
+  { id: 'star', t: 'Tổng # sao thẻ', f: s => Object.values(s.cards).reduce((a, c) => a + (c.st || 0), 0), steps: [5, 15, 30, 45, 60], gem: [10, 15, 20, 25, 30] },
+  { id: 'gacha', t: 'Mở rương # lần', f: s => s.cnt.gacha, steps: [10, 30, 80, 200], gem: [10, 15, 20, 25] },
 ];
+/** The step an achievement line is on, as a quest row: null once every step is claimed. */
+function achStep(a) { const i = state.aclaim[a.id] || 0; return i < a.steps.length ? { id: a.id, t: a.t.replace('#', fmt(a.steps[i])), n: a.steps[i], gem: a.gem[i], i } : null; }
 const CHEST_AT = [60, 120, 200, 300];
 
 // ---------- helpers ----------
@@ -108,19 +129,19 @@ function fmt(n) {
 }
 const f1 = n => (Math.round(n * 10) / 10).toString();
 const pick = a => a[Math.floor(rng() * a.length)];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }; // the player's own midnight
 let state = null;
 
 function newState() {
   return {
     v: 1, name: 'Vô Danh Đạo Nhân', t: 0, ld: 0, gem: 60, tokB: 3, tokR: 1, tokBt: 0, tokRt: 0, freeT: 0,
-    realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false, wallF: 0, wallN: 0, wallAt: 0, wallT: 0, wallPow: 0,
+    sv: 2, realm: 0, tier: 1, exp: 0, floor: 1, best: 1, fk: 0, hold: false, farmN: 0, won: false, wallF: 0, wallN: 0, wallAt: 0, wallT: 0, wallPow: 0,
     up: { atk: 0, def: 0, mind: 0, hp: 0 }, pts: tune.startPts, upMode: 1, bag: [], bagCap: tune.bagStart, eq: [{}, {}], setIdx: 0, autoSmelt: false,
-    cards: { s0: { lv: 1, sh: 0 } }, beast: null, skin: 's0', dung: { bossLv: 1 }, nid: 1,
+    cards: { s0: { lv: 1, sh: 0 } }, beast: null, skin: 's0', dung: { bossLv: 1, trialOk: 0 }, tower: { fl: 1, best: 0, cd: 0 }, nid: 1, ptsMix: null,
     cnt: { kills: 0, ups: 0, smelt: 0, equip: 0, gacha: 0, tierUps: 0, dung: 0, floors: 0, enh: 0 },
-    dcnt: { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }, day: today(), tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
+    dcnt: newDcnt(), day: today(), daily: pickDailies(), dRealm: 0, tu: 0, chest: [], dclaim: {}, pclaim: {}, aclaim: {},
     freebie: false, mail: { welcome: false }, seen: {},
-    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0, smelt: 0 }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
+    opt: { bgm: true, sfx: true, save: false, fx: true, cmp: true, fps: false, cap: 0, smelt: 4, autoBrk: false, autoPts: false }, fast: false, buff: 0, rate: 0, rateAcc: 0, rateT: 0, lastSave: Date.now(),
   };
 }
 let statsDirty = true, statsCache = null;
@@ -187,10 +208,12 @@ function genItem(ilvl, rolls, minRar) { // ilvl: the floor, kept only for the sm
   const wt = sl.id === 'kiem' ? pick(WT) : undefined;
   return { id: state.nid++, slot: sl.id, wt, rar, realm, ky, ilvl, name: (wt ? WEAPONS[wt].item : sl.name) + ' ' + pick(ADJ), main: { k, v }, subs, enh: 0 };
 }
+/** The main stat before cường hóa: a % stat (Né, Bạo kích, ngũ hành) grows gearPctRealm per đại cảnh giới of the item. */
+const baseV = it => it.main.v * (FLATK[it.main.k] ? 1 : 1 + tune.gearPctRealm * (it.realm || 0));
 /** Main-stat multiplier at cường hóa level e (the item's own level when e is left out). */
 const enhMul = (it, e) => 1 + (FLATK[it.main.k] ? tune.enhPer : tune.enhPctPer) * (e ?? it.enh ?? 0);
 /** The main stat with cường hóa. */
-const mainV = (it, e) => it.main.v * enhMul(it, e);
+const mainV = (it, e) => baseV(it) * enhMul(it, e);
 /** One number to compare items of a slot: main stat with cường hóa, plus a share per sub stat. */
 const itemPower = (it, e) => mainV(it, e) * (1 + 0.12 * it.subs.length);
 const equipped = slot => state.eq[state.setIdx][slot] || null;
@@ -223,7 +246,7 @@ function findItem(id) {
 function enhance(it, quiet) {
   const S = state; if (!it || (it.enh || 0) >= tune.enhMax) return false;
   const c = enhCost(it); if (S.ld < c) { if (!quiet) toast('Chưa đủ Linh Dịch'); return false; }
-  S.ld -= c; it.enh = (it.enh || 0) + 1; S.cnt.enh = (S.cnt.enh || 0) + 1; dirtyStats(); if (!quiet) sfx('up'); return true;
+  S.ld -= c; it.enh = (it.enh || 0) + 1; S.cnt.enh = (S.cnt.enh || 0) + 1; S.dcnt.enh = (S.dcnt.enh || 0) + 1; dirtyStats(); if (!quiet) sfx('up'); return true;
 }
 /** As many levels on one item as the Linh Dịch pays for. */
 function enhanceMax(it) {
@@ -239,18 +262,29 @@ function enhanceAll() {
     if (!best || S.ld - bc < keep) break;
     enhance(best, true); n++;
   }
-  if (n) { sfx('up'); toast('Cường hóa ' + n + ' lần'); } else toast('Chưa đủ Linh Dịch (giữ lại ' + fmt(keep) + ' để đột phá)');
+  if (n) { sfx('up'); toast('Cường hóa ' + n + ' lần'); }
   return n;
 }
+/** What Cường hóa đều would do now: the Linh Dịch it needs for one level (keeping the breakthrough's), or 0 once the set is maxed. */
+function enhAllNeed() {
+  const S = state, set = S.eq[S.setIdx]; let c = 0;
+  for (const sl in set) { const it = set[sl]; if (it && (it.enh || 0) < tune.enhMax) { const x = enhCost(it); if (!c || x < c) c = x; } }
+  return c ? c + breakCost() : 0;
+}
 const gearTag = it => REALMS[it.realm] + ' ' + KY[it.ky] + ' · Phẩm ' + RARS[it.rar];
+let bagWarnT = -99;
 function addItem(it) {
   const S = state;
   if (!equipped(it.slot)) { S.eq[S.setIdx][it.slot] = it; S.cnt.equip++; dirtyStats(); toast('Tự trang bị ' + it.name); return; }
+  if (S.opt.smelt) { // auto-smelt also clears bag items that stopped being worth keeping since they dropped
+    const lim = S.opt.smelt; let v = 0, n = 0; S.bag = S.bag.filter(b => { if (b.rar < lim && !keepItem(b)) { v += smeltValue(b); n++; return false; } return true; });
+    if (n) { S.ld += v; S.cnt.smelt += n; S.dcnt.smelt += n; }
+  }
   if (it.rar < (S.opt.smelt || 0) && !keepItem(it)) { S.ld += smeltValue(it); S.cnt.smelt++; S.dcnt.smelt++; return; }
   if (S.bag.length >= S.bagCap) { // a full bag smelts its weakest non-upgrade to make room, never an upgrade
     let w = -1; S.bag.forEach((b, i) => { if (!keepItem(b) && (w < 0 || itemPower(b) < itemPower(S.bag[w]))) w = i; });
     const keep = keepItem(it), out = keep && w >= 0 ? S.bag.splice(w, 1)[0] : keep ? null : it;
-    if (out) { S.ld += smeltValue(out); S.cnt.smelt++; S.dcnt.smelt++; toast('Túi đầy: tự luyện hóa'); if (out === it) return; } else { toast('Túi đầy'); return; }
+    if (out) { S.ld += smeltValue(out); S.cnt.smelt++; S.dcnt.smelt++; if (out === it) return; } else { if (S.t - bagWarnT > 60) { bagWarnT = S.t; toast('Túi đầy đồ tốt: hãy mặc hoặc luyện hóa bớt'); } return; }
   }
   S.bag.push(it);
 }
@@ -314,19 +348,37 @@ function upgrade(k) {
 }
 function respec() {
   const S = state; let n = 0; for (const k in S.up) { n += S.up[k]; S.up[k] = 0; }
-  S.pts += n; dirtyStats(); toast(n ? 'Đã hoàn lại ' + n + ' điểm căn cốt' : 'Chưa cộng điểm nào');
+  const auto = n && S.opt.autoPts; S.pts += n; dirtyStats(); if (auto) S.opt.autoPts = false; // placed by hand again until it is switched back on
+  toast(n ? 'Đã hoàn lại ' + n + ' điểm căn cốt' + (auto ? ' (đã tắt tự cộng)' : '') : 'Chưa cộng điểm nào');
+}
+const UPK = ['atk', 'hp', 'def', 'mind'];
+/** Switch tự cộng on or off; switching on keeps the current split as the share each stat gets. */
+function toggleAutoPts() {
+  const S = state; S.opt.autoPts = !S.opt.autoPts;
+  if (S.opt.autoPts) { const tot = UPK.reduce((a, k) => a + S.up[k], 0); S.ptsMix = {}; UPK.forEach(k => S.ptsMix[k] = tot ? S.up[k] / tot : 0.25); autoAlloc(); }
+  toast(S.opt.autoPts ? 'Tự cộng điểm theo tỉ lệ: ' + UPK.map(k => Math.round(S.ptsMix[k] * 100) + '%').join(' / ') : 'Tắt tự cộng điểm');
+}
+/** Spend every free point so the split follows ptsMix. */
+function autoAlloc() {
+  const S = state, m = S.ptsMix || { atk: 0.25, hp: 0.25, def: 0.25, mind: 0.25 }; let n = 0;
+  while (S.pts > 0) {
+    const tot = UPK.reduce((a, k) => a + S.up[k], 0) + 1; let best = UPK[0], bd = -1e9;
+    UPK.forEach(k => { const d = (m[k] || 0) * tot - S.up[k]; if (d > bd) { bd = d; best = k; } });
+    S.pts--; S.up[best]++; n++;
+  }
+  if (n) { S.cnt.ups += n; S.dcnt.ups += n; dirtyStats(); }
 }
 function addTu(n) { state.tu = Math.min(CHEST_AT[3], state.tu + n); }
 function checkDay() {
   const S = state, d = today(); if (S.day === d) return;
-  S.day = d; S.dcnt = { kills: 0, ups: 0, smelt: 0, gacha: 0, dung: 0, floors: 0, tierUps: 0 }; S.dclaim = {}; S.tu = 0; S.chest = []; S.freebie = false;
+  S.day = d; S.dcnt = newDcnt(); S.daily = pickDailies(); S.dRealm = S.realm; S.dclaim = {}; S.tu = 0; S.chest = []; S.freebie = false;
   S.tokB = Math.max(S.tokB, 3); S.tokR = Math.max(S.tokR, 1);
 }
 function questState() { // anything claimable? (red dot)
   const S = state; let n = 0;
-  DAILY.forEach(q => { if (!S.dclaim[q.id] && S.dcnt[q.c] >= q.n) n++; });
+  dailies().forEach(q => { if (!S.dclaim[q.id] && (S.dcnt[q.c] || 0) >= q.n) n++; });
   const p = PATH.find(q => !S.pclaim[q.id]); if (p && p.f(S) >= p.n) n++;
-  ACH.forEach(q => { if (!S.aclaim[q.id] && q.f(S) >= q.n) n++; });
+  ACH.forEach(a => { const q = achStep(a); if (q && a.f(S) >= q.n) n++; });
   CHEST_AT.forEach((t, i) => { if (S.tu >= t && !S.chest.includes(i)) n++; });
   return n;
 }
@@ -343,6 +395,7 @@ function spawn() {
   if (B.mode === 'main') { tpl = gateEnemy(S); }
   else if (B.mode === 'trial') { tpl = MOBS[(B.wave + S.floor) % 4]; hpm = 0.9; }
   else if (B.mode === 'boss') { tpl = BOSS; f = S.dung.bossLv * tune.trialStep; } // a ladder: level L is the boss of floor L x trialStep
+  else if (B.mode === 'tower') { tpl = towerBoss(S.tower.fl); f = towerF(S.tower.fl); hpm = tune.towerHp; }
   else { tpl = KIEP; f = Math.max(1, S.best - tune.kiepFloorOff); const weak = kiepWeak(); hpm = tune.kiepHp / tune.bossHp * weak; atkm = tune.kiepAtk / tune.bossAtk * weak; } // measured against the best floor reached, not the floor the hero is farming
   const boss = tpl.boss ? 1 : 0, ex = ENEMY_ART[tpl.kind];
   const hp = tune.eHp * Math.pow(tune.eHpG, f - 1) * (boss ? tune.bossHp : 1) * hpm;
@@ -354,7 +407,7 @@ function spawn() {
 function peekElem() { // element of the next enemy, for the HUD icon
   const B = state.b; if (B.en) return B.en.elem;
   const S = state; if (B.mode === 'main') return gateEnemy(S).elem;
-  return B.mode === 'boss' ? BOSS.elem : B.mode === 'kiep' ? KIEP.elem : MOBS[(B.wave + S.floor) % 4].elem;
+  return B.mode === 'boss' ? BOSS.elem : B.mode === 'kiep' ? KIEP.elem : B.mode === 'tower' ? towerBoss(S.tower.fl).elem : MOBS[(B.wave + S.floor) % 4].elem;
 }
 function dmgText(x, y, s, col, big) { if (state.opt.fx) state.b.dmgs.push({ x, y, s, col, t: 0, big }); }
 function burst(x, y, n, cols, sp) {
@@ -398,17 +451,25 @@ function killEnemy() {
     S.fk++;
     if (S.fk >= floorNeed()) {
       S.fk = 0; S.cnt.floors++; S.dcnt.floors++; addTu(0);
-      if (S.farmN > 0) S.farmN--;
+      if (S.farmN > 0) S.farmN--; const was = S.best;
       if (!S.hold && S.farmN <= 0 && !(S.wallF && S.floor + 1 >= S.wallF)) { S.floor++; if (S.floor > S.best) S.best = S.floor; if (S.floor > (S.wallAt || 0)) S.wallN = 0; }
-      toast(e.boss ? 'Diệt Yêu Vương! Tầng ' + S.floor : 'Vượt ải: tầng ' + S.floor);
+      if (e.boss && S.best > was) toast('Diệt ' + e.name + '! Mở tầng ' + S.best); // only a new gate says so: the floor badge shows the rest
     }
   } else if (B.mode === 'trial') {
     ld = rewardAt(S.floor, 0) * tune.trialMul; const xp = expAt(S.floor, 0) * tune.trialMul; S.exp += xp; S.expAcc = (S.expAcc || 0) + xp; B.wave++;
-    if (B.wave >= tune.trialWaves) { S.cnt.dung++; S.dcnt.dung++; S.gem += 2; toast('Thí Luyện Đài hoàn thành +2 Tiên Thạch'); endMode(); }
+    if (B.wave >= tune.trialWaves) { S.cnt.dung++; S.dcnt.dung++; S.dung.trialOk = 1; S.gem += 2; toast('Thí Luyện Đài hoàn thành +2 Tiên Thạch'); endMode(); }
   } else if (B.mode === 'boss') {
-    ld = rewardAt(e.f, 1) * 3; const g = Math.round(tune.bossGem + tune.bossGemLv * S.dung.bossLv); S.gem += g; S.dung.bossLv++; S.cnt.dung++; S.dcnt.dung++;
+    ld = rewardAt(e.f, 1) * 3; const g = Math.round(tune.bossGem + tune.bossGemLv * S.dung.bossLv); S.gem += g; S.dung.bossLv++; S.cnt.dung++; S.dcnt.dung++; S.dcnt.hard++;
     const pool = unlockedCards(); for (let i = 0; i < 2 && pool.length; i++) gainCard(pick(pool).id);
     toast('Yêu Vương bại! +' + g + ' Tiên Thạch, +2 mảnh thẻ'); endMode();
+  } else if (B.mode === 'tower') {
+    const T = S.tower, n = T.fl, first = n > T.best; ld = rewardAt(e.f, 1) * tune.towerLd; S.dcnt.hard++; S.cnt.dung++; S.dcnt.dung++;
+    let msg = 'Trấn Yêu Tháp tầng ' + n;
+    if (first) {
+      T.best = n; const g = tune.towerGem + (n % 10 === 0 ? tune.towerGem10 : 0); S.gem += g; msg += ': +' + g + ' Tiên Thạch';
+      if (n % 10 === 0) { const pool = unlockedCards(); for (let i = 0; i < tune.towerShards && pool.length; i++) gainCard(pick(pool).id); msg += ', +' + tune.towerShards + ' mảnh thẻ'; }
+    }
+    T.fl++; toast(msg); B.en = null; B.phase = 'walk'; B.hero.hp = st.hp; // climb on to the next floor at full health
   } else if (B.mode === 'kiep') {
     S.exp = Math.max(0, S.exp - expNeed()); S.realm++; S.tier = 1; S.kiepPaid = false; S.kiepFails = 0; S.cnt.tierUps++; S.dcnt.tierUps++; S.pts += tune.ptsPerTier + tune.ptsRealmBonus; S.gem += 25; dirtyStats(); toast('Độ kiếp thành công: ' + REALMS[S.realm] + '! +' + (tune.ptsPerTier + tune.ptsRealmBonus) + ' điểm'); sfx('break');
     if (S.realm === 4 && !S.won) { S.won = true; ui.popup = 'win'; } endMode();
@@ -416,18 +477,49 @@ function killEnemy() {
   if (B.mode !== 'kiep') for (let i = 0; i < 4; i++) B.drops.push({ x: e.x * PXS, y: (e.y - 14 + DY) * PXS, vx: (rng() - 0.5) * 120, vy: -60 - rng() * 60, t: 0, amt: ld / 4 });
   else S.ld += ld;
 }
+/** Claim a quest: qd (today's daily), qp (Tiên Lộ, in order) or qa (an achievement's next step). */
+function claimQuest(kind, id) {
+  const S = state; let gem = 0, xp = 30;
+  if (kind === 'qd') { const q = dailies().find(x => x.id === id); if (!q || S.dclaim[id] || (S.dcnt[q.c] || 0) < q.n) return false; S.dclaim[id] = 1; gem = q.gem; xp = q.xp; }
+  else if (kind === 'qp') { const q = PATH.find(x => x.id === id); if (!q || S.pclaim[id] || PATH.find(x => !S.pclaim[x.id]) !== q || q.f(S) < q.n) return false; S.pclaim[id] = 1; gem = q.gem; }
+  else { const a = ACH.find(x => x.id === id), q = a && achStep(a); if (!q || a.f(S) < q.n) return false; S.aclaim[id] = q.i + 1; gem = q.gem; }
+  S.gem += gem; addTu(xp); sfx('ok'); return true;
+}
 /** Each failed Thiên Kiếp makes the next one weaker (health and attack), down to half; a win resets it. */
 const kiepWeak = () => Math.max(0.5, 1 - tune.kiepPity * (state.kiepFails || 0));
+/** Trấn Yêu Tháp floor n fights the gate boss of main floor towerBase + n x towerStep. */
+const towerF = n => tune.towerBase + n * tune.towerStep;
+const towerBoss = n => GATE_BOSSES[(n - 1) % GATE_BOSSES.length];
+const towerOpen = () => state.realm >= tune.towerRealm;
+/** Càn quét: spend every token of one kind for the rewards of a run already won, without fighting.
+ *  Thí Luyện Đài pays as a full run on the hero's floor; Yêu Vương pays as the last level beaten. */
+function sweep(m) {
+  const S = state; if (S.b.mode !== 'main') return toast('Đang trong bí cảnh');
+  let n = 0, ld = 0, xp = 0, gem = 0, sh = 0;
+  if (m === 'trial') {
+    if (!S.dung.trialOk) return toast('Thắng Thí Luyện Đài 1 lần để mở càn quét');
+    while (S.tokB > 0) { S.tokB--; n++; const w = tune.trialWaves * tune.trialMul; ld += rewardAt(S.floor, 0) * w; xp += expAt(S.floor, 0) * w; gem += 2; }
+  } else {
+    const L = S.dung.bossLv - 1; if (L < 1) return toast('Thắng Yêu Vương 1 lần để mở càn quét');
+    const pool = unlockedCards();
+    while (S.tokR > 0) { S.tokR--; n++; ld += rewardAt(L * tune.trialStep, 1) * 3; gem += Math.round(tune.bossGem + tune.bossGemLv * L); for (let i = 0; i < 2 && pool.length; i++) { gainCard(pick(pool).id); sh++; } }
+  }
+  if (!n) return toast(m === 'trial' ? 'Hết Lệnh Bài Xanh' : 'Hết Lệnh Bài Đỏ');
+  S.ld += ld; S.exp += xp; S.gem += gem; S.cnt.dung += n; S.dcnt.dung += n; if (m === 'boss') S.dcnt.hard += n;
+  sfx('ok'); toast('Càn quét ' + n + ' lần: +' + fmt(ld) + ' Linh Dịch' + (xp ? ', +' + fmt(xp) + ' tu vi' : '') + ', +' + gem + ' Tiên Thạch' + (sh ? ', +' + sh + ' mảnh thẻ' : ''));
+  return n;
+}
 function startMode(m) {
   const S = state; S.b.mode = m; S.b.wave = 0; S.b.en = null; S.b.phase = 'walk'; S.b.pt = 0; S.b.hero.hp = stats().hp; S.b.hero.dead = 0;
 }
 function endMode() { const B = state.b; B.mode = 'main'; B.en = null; B.phase = 'walk'; B.pt = 0; B.hero.hp = Math.max(B.hero.hp, stats().hp * 0.5); }
-function failMode() { toast(state.b.mode === 'kiep' ? 'Độ kiếp thất bại: lần sau Thiên Kiếp yếu đi ' + Math.round((1 - kiepWeak()) * 100) + '% (thử lại miễn phí)' : 'Thất bại, quay về tu luyện'); endMode(); }
+function failMode() { const m = state.b.mode; toast(m === 'kiep' ? 'Độ kiếp thất bại: lần sau Thiên Kiếp yếu đi ' + Math.round((1 - kiepWeak()) * 100) + '% (thử lại miễn phí)' : m === 'tower' ? 'Dừng ở Trấn Yêu Tháp tầng ' + state.tower.fl : 'Thất bại, quay về tu luyện'); endMode(); }
 function enter(m) {
   const S = state, B = S.b; if (B.mode !== 'main') { toast('Đang trong bí cảnh'); return; }
   if (m === 'trial') { if (S.tokB < 1) return toast('Hết Lệnh Bài Xanh'); S.tokB--; }
   if (m === 'boss') { if (S.tokR < 1) return toast('Hết Lệnh Bài Đỏ'); S.tokR--; }
-  startMode(m); toast(m === 'trial' ? 'Vào Thí Luyện Đài' : 'Thử thách Yêu Vương!'); ui.popup = null;
+  if (m === 'tower') { if (!towerOpen()) return toast('Mở ở ' + REALMS[tune.towerRealm]); if (S.tower.cd > 0) return toast('Hồi sức thêm ' + Math.ceil(S.tower.cd) + ' giây'); }
+  startMode(m); toast(m === 'trial' ? 'Vào Thí Luyện Đài' : m === 'tower' ? 'Leo Trấn Yêu Tháp tầng ' + S.tower.fl : 'Thử thách Yêu Vương!'); ui.popup = null;
 }
 function breakthrough() {
   const S = state; if (S.exp < expNeed() || maxRealm() || S.b.mode !== 'main') return;
@@ -444,7 +536,7 @@ function die() {
     if (S.wallN >= tune.wallLosses || S.wallF) { S.wallF = f; S.wallPow = heroPower(f); S.wallT = 0; toast('Gặp tường ở tầng ' + f + ': tự cày tầng ' + S.floor + ' để mạnh lên'); }
     else toast('Bại trận, lùi về tầng ' + S.floor);
   }
-  else { if (B.mode === 'kiep') S.kiepFails = (S.kiepFails || 0) + 1; failMode0 = true; }
+  else { if (B.mode === 'kiep') S.kiepFails = (S.kiepFails || 0) + 1; if (B.mode === 'tower') S.tower.cd = tune.towerCd; failMode0 = true; }
 }
 let failMode0 = false;
 /** One number for how strong the hero is against floor f: √(damage per second x health it can take there). */
@@ -456,6 +548,17 @@ function heroPower(f) {
 }
 /** Share of the power the hero needs before it tries the wall again. */
 const wallProg = () => state.wallF ? Math.min(1, heroPower(state.wallF) / (state.wallPow * (1 + tune.wallGain))) : 1;
+/** The cheapest thing the player can do right now to get stronger, for the wall banner; '' when nothing is ready. */
+function wallHint() {
+  const S = state;
+  if (S.exp >= expNeed() && !maxRealm()) return S.tier < 9 ? 'Gợi ý: Đột phá ngay (nút trên trận đấu)' : 'Gợi ý: Độ Thiên Kiếp để lên ' + REALMS[S.realm + 1];
+  if (S.pts > 0) return 'Gợi ý: cộng ' + S.pts + ' điểm căn cốt (tab Cấp)';
+  if (S.bag.some(isBetter)) return 'Gợi ý: có đồ tốt hơn trong Túi';
+  const ne = enhAllNeed(); if (ne && S.ld >= ne) return 'Gợi ý: Cường hóa đều (Tình trạng)';
+  if (CARDS.some(c => canUpCard(c.id) || canStarCard(c.id))) return 'Gợi ý: nâng cấp thẻ (tab Thẻ)';
+  if (S.tokB > 0) return 'Gợi ý: Thí Luyện Đài cho nhiều tu vi (tab Hầm ngục)';
+  return '';
+}
 /** Leave the build-up floor and try the wall again: on a timer, once stronger, or on a tap. */
 function wallRetry(manual) {
   const S = state; if (!S.wallF) return;
@@ -482,6 +585,11 @@ function simStep(dt) {
   if (h.dash > 0) { h.dash += dt; if (h.dash > 0.28) h.dash = 0; } if (h.flash > 0) h.flash -= dt;
   if (B.en && B.en.flash > 0) B.en.flash -= dt;
   if (S.wallF && B.mode === 'main') { S.wallT = (S.wallT || 0) + dt; if (S.wallT >= tune.wallRetrySec || wallProg() >= 1) wallRetry(); }
+  if (S.tower.cd > 0) S.tower.cd -= dt;
+  if (S.opt.autoPts && S.pts > 0) autoAlloc();
+  if (S.opt.autoBrk && B.mode === 'main' && B.phase !== 'dead' && S.tier < 9 && S.exp >= expNeed()) { // tiểu cảnh giới only: a Thiên Kiếp is the player's call
+    S.brkT = (S.brkT || 0) + dt; if (S.brkT >= tune.autoBrkSec && S.ld >= breakCost()) { S.brkT = 0; breakthrough(); }
+  }
   if (B.phase === 'dead') {
     B.pt += dt; if (B.pt > 1.8) { h.hp = st.hp; B.phase = 'walk'; B.pt = 0; B.en = null; if (failMode0) { failMode0 = false; failMode(); } }
     return;
@@ -523,11 +631,19 @@ function migrateGear(o) { // old saves: 5 phẩm without bậc become the 4 ph�
   const wep = it => { if (it && it.slot === 'kiem' && !it.wt) { it.wt = 'quyen'; it.name = it.name.replace('Phi Kiếm', 'Quyền Sáo'); } }; // Phi Kiếm is gone
   o.bag.forEach(wep); o.eq.forEach(set => wep(set.kiem));
   if (o.opt.smelt === undefined) o.opt.smelt = o.opt.autoSmelt ? 4 : 0;
+  if ((o.sv || 1) < 2) { // save v2: auto-smelt on by default, tiered achievements, a real Trấn Yêu Tháp, daily picks
+    if (!o.opt.smelt) o.opt.smelt = 4;
+    const a = o.aclaim || {}; o.aclaim = { kill: (a.a1 ? 1 : 0) + (a.a2 ? 1 : 0), smelt: a.a3 ? 1 : 0, gacha: a.a4 ? 1 : 0, dung: a.a5 ? 1 : 0 };
+    o.dung = Object.assign({ bossLv: 1 }, o.dung); if (o.cnt.dung > 0) o.dung.trialOk = 1;
+    o.dcnt = Object.assign(newDcnt(), o.dcnt); o.dRealm = o.realm; o.sv = 2;
+  }
+  if (!o.tower) o.tower = { fl: 1, best: 0, cd: 0 };
+  if (!o.daily) o.daily = pickDailies();
 }
 function load() {
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
   if (!raw) return null;
-  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const o = Object.assign(newState(), s); if (o.pts === undefined) { o.up = { atk: 0, def: 0, mind: 0, hp: 0 }; o.pts = (o.realm * 9 + o.tier - 1) * tune.ptsPerTier + tune.startPts; } if (!o.dcnt.tierUps) o.dcnt.tierUps = 0; migrateGear(o); return o; } catch (e) { return null; }
+  try { const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const o = Object.assign(newState(), s); o.sv = s.sv || 1; if (o.pts === undefined) { o.up = { atk: 0, def: 0, mind: 0, hp: 0 }; o.pts = (o.realm * 9 + o.tier - 1) * tune.ptsPerTier + tune.startPts; } if (!o.dcnt.tierUps) o.dcnt.tierUps = 0; migrateGear(o); return o; } catch (e) { return null; }
 }
 function offlineGain(s) {
   const dt = Math.min((Date.now() - s.lastSave) / 1000, tune.offlineCapH * 3600); if (dt < 60) return 0;
@@ -536,7 +652,7 @@ function offlineGain(s) {
   s.tokR = Math.min(tune.tokRMax, s.tokR + Math.floor(s.tokRt / tune.tokRSec)); s.tokRt %= tune.tokRSec;
   const rate = s.rate > 0 ? s.rate : rewardAt(s.floor, 0) / 4;
   const g = Math.floor(dt * rate * tune.offlineEff); s.ld += g;
-  const xp = Math.floor(dt * (s.expRate || 0) * tune.offlineEff); s.exp += xp; // tu vi at the kill rate measured while playing
+  const xp = Math.floor(dt * (s.expRate || 0) * tune.offlineXpEff); s.exp += xp; // tu vi at the kill rate measured while playing
   s.offline = { sec: dt, ld: g, xp }; return g;
 }
 function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }

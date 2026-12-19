@@ -34,6 +34,7 @@ After play: "Khi ấn vào thẻ sẽ hiện tất cả thông tin thẻ đó"
 After play: "Hãy test và xem tất cả các chỉ số cần thiết thì chỉnh lại toàn bộ chỉ số trong game"
 After play: "Nhóm 1" (cường hóa trang bị bằng Linh Dịch, Phi Thăng, tự cày khi gặp tường) · cường hóa chọn "Theo món đồ"; Phi Thăng chờ trả lời
 After play: "Đề xuất làm 3 loại vũ khí khác nhau" · chọn "Quyền, song dao (dao chặt thịt) và súng"; "Quyền tốc độ trung bình, Song dao chậm hơn vì chém 2 lần 1 đòn, Súng nhanh nhất"; rơi ngẫu nhiên, bỏ Phi Kiếm, hình tạm vẽ bằng code
+After play: "Hãy test lại từ đầu đến hết game và cho nhận xét nên tối ưu phần nào trừ đồ hoạ" → "Hãy làm tất cả trừ phần đồ hoạ" · Trấn Yêu Tháp chọn "Tháp leo riêng"; Phi Thăng, Luận Kiếm Đài, thẻ thêm việc chờ trả lời; "Bỏ kiếm ý" (đổi tên thành Sức Mạnh)
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -41,7 +42,7 @@ After play: "Đề xuất làm 3 loại vũ khí khác nhau" · chọn "Quyền,
 - View: 2D · Camera: tĩnh, nền cuộn ngang.
 
 ## First minute
-Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây mua nâng cấp Kiếm Ý đầu tiên.
+Nhân vật tự chém quái, Linh Dịch bay về bộ đếm, sau ~10 giây cộng điểm Sức Mạnh đầu tiên.
 
 ## Challenge
 Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Đột phá cảnh giới nhân sức mạnh.
@@ -63,7 +64,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Hiệu ứng chiêu thức theo ngũ hành, ấn chú, đòn của quái và linh thú (Trần Ai)
 - [x] build.py dựng một file HTML cho điện thoại
 - [x] Vẽ theo tần số màn hình (90/120 Hz), nội suy chuyển động; Menu: Hiện FPS, Giới hạn FPS (Tối đa/90/60/30)
-- [x] Tu vi: Luyện Khí cần 1 triệu, mỗi đại cảnh giới x10 (Trúc Cơ 10 triệu, Kim Đan 100 triệu...), chia cho 9 tiểu cảnh giới tăng dần x1,8; tu vi mỗi con quái x1,08 theo tầng, boss x5; dư tu vi chuyển sang cấp sau; x2 nhân đôi cả tu vi; offline nhận tu vi theo tốc độ giết quái; tab Cấp hiện tu vi
+- [x] Tu vi: Luyện Khí cần 1 triệu, mỗi đại cảnh giới x10 (Trúc Cơ 10 triệu, Kim Đan 100 triệu...), chia cho 9 tiểu cảnh giới, mỗi lần đột phá cần ~x1,29 lần trước kể cả khi qua cảnh giới; tu vi mỗi con quái x1,06 theo tầng, boss x5; dư tu vi chuyển sang cấp sau; x2 nhân đôi cả tu vi; offline nhận tu vi theo tốc độ giết quái; tab Cấp hiện tu vi
 - [x] Chỉ số: mỗi tiểu cảnh giới x1,12, mỗi đại cảnh giới thêm x1,5
 - [x] Thẻ hai đường: Linh Dịch nâng Lv.1→10 (800, mỗi cấp x2, thẻ cảnh giới sau x30); mảnh thẻ đột phá sao ★1→★5 (★n cần 2n mảnh), mỗi sao +20% hiệu lực thẻ
 - [x] Chạm thẻ mở bảng thông tin: loại, cảnh giới, Lv, sao, từng hiệu ứng hiện tại và cấp sau, đòn linh thú, giá Linh Dịch, mảnh, cách nhận thẻ; nút Nâng cấp, Lên sao, Triệu hồi/Mặc
@@ -83,7 +84,17 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Súng: nhanh nhất (x1,6), mỗi phát x0,45; bắn ngay khi quái vào tầm; cứ 3 phát có 1 đạn ngũ hành x1,5
 - [x] Mọi vũ khí cận chiến ra đòn đầu sau 0,8 giây; bot thử từng loại: cả 3 lên Hóa Thần ngày 7–8 (30 phút x3)
 - [x] Biểu tượng, vũ khí cầm tay và hiệu ứng đòn của 3 loại là hình tạm vẽ bằng code (weapons.js), chờ bạn vẽ lại
-- [ ] Phi Thăng (chờ chọn giữ lại những gì)
+- [x] Thông báo gọn: chỉ báo khi mở tầng boss mới; túi đầy tự luyện hóa im lặng; "Cường hóa đều" ghi số Linh Dịch còn cần thay vì báo lỗi (bot: 28 xuống ~3 thông báo/phút)
+- [x] Tự luyện hóa mặc định "Đồ kém hơn", dọn cả đồ trong túi không còn đáng giữ (túi đầy từ 99% thời gian xuống 0%); save cũ được chuyển sang
+- [x] Vân Lý, Ngọc Bội, Pháp Bảo (chỉ số %) mạnh thêm 15% mỗi đại cảnh giới của món đồ, nên đồ cảnh giới sau thay được đồ cũ
+- [x] Nhiệm vụ ngày làm mới lúc 0 giờ theo giờ máy (trước là 7 giờ sáng giờ Việt Nam)
+- [x] Dòng "Đang tích lũy" có gợi ý việc nên làm: đột phá, cộng điểm, mặc đồ tốt hơn, cường hóa, nâng thẻ, Thí Luyện Đài
+- [x] Tab Cấp: Tự đột phá (tiểu cảnh giới; Thiên Kiếp vẫn bấm tay) và Tự cộng điểm theo tỉ lệ đang cộng (Phân bổ lại sẽ tắt); bỏ tên "Kiếm Ý", dòng tấn công gọi là Sức Mạnh
+- [x] Càn quét Thí Luyện Đài và Yêu Vương: dùng hết Lệnh Bài, nhận thưởng như đã thắng (Yêu Vương nhận thưởng cấp đã qua); dòng Lệnh Bài lên đầu tab Hầm ngục
+- [x] Thành Tựu 9 dòng nhiều bậc (diệt quái, tầng, luyện hóa, cường hóa, bí cảnh, Yêu Vương, Trấn Yêu Tháp, sao thẻ, mở rương); nhiệm vụ ngày chọn 6 trong 9 mỗi ngày, số lượng tăng theo cảnh giới, ở Hóa Thần T9 bỏ việc không làm được; nút "Chưa đạt"
+- [x] Trấn Yêu Tháp leo thật từ Kim Đan, miễn phí: tầng n là boss tầng 70 + 2n, thắng thì leo tiếp, thua nghỉ 90 giây; lần đầu qua +3 Tiên Thạch, mỗi 10 tầng +20 Tiên Thạch và 3 mảnh thẻ; Menu "Kỷ Lục" thay bảng xếp hạng giả
+- [x] Nhịp tu vi mới (tu vi mỗi con quái 46, tu vi offline 40% thay vì 60%): bot 14 ngày cho Hóa Thần ngày 7 (30 phút x3, x2, cả khi bật tự động), ngày 9 (15 phút x3 hoặc chơi x1); mỗi đại cảnh giới dài hơn cảnh giới trước (khoảng 60/90/150/240 phút chơi)
+- [ ] Phi Thăng, Luận Kiếm Đài, thẻ thêm việc (chờ chọn)
 
 ## Your systems
 - chiến đấu auto · in the slice

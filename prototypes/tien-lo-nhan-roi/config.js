@@ -20,10 +20,10 @@ window.CONFIG = {
   startPts: V(3, 0, 20, 1),           // căn cốt points at the start
   ptsPerTier: V(5, 1, 30, 1),         // points for each tiểu cảnh giới breakthrough
   ptsRealmBonus: V(5, 0, 50, 1),      // extra points when a whole realm is passed
-  ptAtk: V(1, 0.1, 20, 0.1),          // attack per Kiếm Ý point
+  ptAtk: V(1, 0.1, 20, 0.1),          // attack per Sức Mạnh point
   ptHp: V(20, 1, 200, 1),             // health per Thể Phách point
   ptDef: V(1, 0.1, 20, 0.1),          // defence per Thân Pháp point
-  ptRealmMul: V(5, 1, 10, 0.5),       // Kiếm Ý / Thể Phách / Thân Pháp flat value per point x per đại cảnh giới (keeps points worth ~1/3 of gear)
+  ptRealmMul: V(5, 1, 10, 0.5),       // Sức Mạnh / Thể Phách / Thân Pháp flat value per point x per đại cảnh giới (keeps points worth ~1/3 of gear)
   breakCost: V(30, 0, 200, 5),        // breakthrough Linh Dịch cost, in kills' worth at the current floor
   mindElem: V(0.4, 0, 5, 0.1),        // element attack % per Thần Thức level
   mindSkill: V(0.015, 0, 0.3, 0.005),  // skill damage per Thần Thức level
@@ -52,8 +52,9 @@ window.CONFIG = {
   // --- tu vi (breakthrough exp)
   tuviBase: V(1000000, 1000, 100000000, 1000), // tu vi for all 9 breakthroughs of Luyện Khí (to Trúc Cơ)
   tuviRealmMul: V(10, 2, 30, 0.5),    // each đại cảnh giới needs this x the one before (Trúc Cơ 10M, Kim Đan 100M...)
-  tuviTierG: V(1.8, 1, 3, 0.05),      // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before
-  expKillBase: V(27, 1, 10000, 1),    // tu vi per kill on floor 1 (lowered from 34 when cường hóa came in, to keep Hóa Thần at day 7-8)
+  tuviTierG: V(1.29, 1, 3, 0.01),     // inside a đại cảnh giới, each tiểu cảnh giới needs this x the one before; 1.29 = 10^(1/9), so every
+                                      // breakthrough, across realms too, needs ~1.29x the last (1.8 made T1-T4 free and T9 a wall)
+  expKillBase: V(46, 1, 10000, 1),    // tu vi per kill on floor 1 (raised from 27 with smooth tiers and less offline tu vi: Hóa Thần stays at day 7 for an attentive player)
   expFloorG: V(1.06, 1, 1.4, 0.005),  // tu vi per kill x per floor: higher floors give more
   bossExp: V(5, 1, 30, 0.5),          // a boss kill gives this x tu vi
   realmMul: V(1.12, 1, 1.5, 0.01),    // all hero stats x per tiểu cảnh giới gained
@@ -70,6 +71,7 @@ window.CONFIG = {
   // --- equipment: bậc = đại cảnh giới, phẩm = Trắng / Tím / Vàng / Kim Cương
   gearRealmMul: V(6, 1, 10, 0.1),     // main stat x per đại cảnh giới (Luyện Khí 1, Trúc Cơ x this, ...)
   gearKyMul: V(2, 1, 3, 0.05),        // main stat x per kỳ inside a đại cảnh giới (Sơ 1, Trung x this, Hậu x this²)
+  gearPctRealm: V(0.15, 0, 1, 0.01),  // a % main stat (Vân Lý, Ngọc Bội, Pháp Bảo) x (1 + this x the item's đại cảnh giới), so later bậc replace old ones
   qMul0: V(1, 0.1, 10, 0.1),          // Trắng main stat x
   qMul1: V(1.6, 0.1, 10, 0.1),        // Tím main stat x
   qMul2: V(2.5, 0.1, 10, 0.1),        // Vàng main stat x
@@ -116,6 +118,17 @@ window.CONFIG = {
   bossGem: V(5, 0, 50, 1),            // Tiên Thạch for beating Yêu Vương level 1
   bossGemLv: V(1, 0, 10, 0.5),        // extra Tiên Thạch per Yêu Vương level
   trialStep: V(5, 1, 20, 1),          // Yêu Vương level L fights a boss of floor L x this
+  // --- Trấn Yêu Tháp: free to climb, one gate boss per floor, first clears pay
+  towerRealm: V(2, 0, 4, 1),          // opens at this đại cảnh giới (2 = Kim Đan)
+  towerBase: V(70, 1, 300, 1),        // floor n fights the gate boss of main floor towerBase + n x towerStep
+  towerStep: V(2, 1, 10, 1),
+  towerHp: V(1, 0.3, 5, 0.05),        // extra health x on tower bosses
+  towerLd: V(3, 0, 20, 0.5),          // Linh Dịch per win, in boss kills' worth on its floor
+  towerGem: V(3, 0, 50, 1),           // Tiên Thạch the first time a floor is cleared
+  towerGem10: V(20, 0, 200, 5),       // extra Tiên Thạch on every 10th floor's first clear
+  towerShards: V(3, 0, 20, 1),        // card shards on every 10th floor's first clear
+  towerCd: V(90, 0, 3600, 10),        // seconds of rest after a loss before the next climb
+  autoBrkSec: V(0.6, 0.1, 5, 0.1),    // Tự đột phá waits this long between breakthroughs, so each one is seen
   petInt: V(3.5, 1, 10, 0.5),         // seconds between linh thú strikes
   gachaCost: V(30, 5, 200, 5),        // Tiên Thạch per pull
   freeGemSec: V(1800, 30, 7200, 30),  // seconds between free Tiên Thạch
@@ -133,5 +146,6 @@ window.CONFIG = {
   bossSize: V(172, 80, 260, 2),      // drawn size of a boss
   fastMul: V(2, 1, 5, 1),             // x2 button speed
   offlineCapH: V(8, 1, 48, 1),        // hours of offline earnings
-  offlineEff: V(0.6, 0, 1, 0.05),     // offline earnings efficiency
+  offlineEff: V(0.6, 0, 1, 0.05),     // offline Linh Dịch, x the rate measured while playing
+  offlineXpEff: V(0.4, 0, 1, 0.05),   // offline tu vi, x the rate measured while playing (lower than Linh Dịch's, so playing counts for more)
 };
