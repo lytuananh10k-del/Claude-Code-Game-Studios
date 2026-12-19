@@ -18,7 +18,7 @@
 
 - path: hero-data.js
   origin: code
-  tool: "base64 copy of assets/hero.png, made by a one-off script, so the page works from file://"
+  tool: "assets/hero.png as WebP quality 92, base64, made by a one-off script, so the page works from file:// and loads smaller"
   date: 2026-12-18
   ships: true
 
@@ -48,6 +48,6 @@
 
 - path: loot-data.js
   origin: code
-  tool: "the four atlases (beasts, guards, items, treasure) scaled to their cut size with LANCZOS and base64-encoded by a one-off script, so the page works from file://"
+  tool: "the four atlases (beasts, guards, items, treasure) scaled to their cut size with LANCZOS, WebP quality 92, base64-encoded by a one-off script, so the page works from file://"
   date: 2026-12-19
   ships: true

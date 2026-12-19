@@ -108,6 +108,7 @@
 <p>Nếu trò chơi chưa hiện, hãy tải tệp HTML xuống máy.</p>
 <p>Mở <b>Tệp → Tải xuống</b>, chọn tệp HTML rồi chọn <b>Mở bằng Chrome</b>. Trò chơi cần JavaScript để chạy.</p></div></div>
 <div id="wrap"><div id="stage">
+  <canvas id="bg"></canvas>
   <canvas id="game"></canvas>
   <div id="hud">
     <button id="bExit" data-a="exit"></button><div id="realm"></div>
@@ -147,9 +148,17 @@ function rng() { // mulberry32; every gameplay random call reads this, never Mat
 const events = [];
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
 const wrap = document.getElementById('wrap');
+const bgc = document.getElementById('bg'), bgx = bgc.getContext('2d'); // the still landscape, painted only when the layout changes
+let RES = 1, bgKey = ''; // RES: device pixels per stage pixel
+// In play the canvases cover only the battle area (the panel below is HTML); title and figures use the whole stage.
+function canvasRows() { // scene and BATTLE_H belong to later scripts: the first fit() runs before they exist
+  const sc = typeof scene === 'undefined' ? '' : scene; return (sc === 'play' || sc === 'pause') && typeof BATTLE_H === 'number' ? BATTLE_H : H;
+}
 function fit() { // the 9:16 stage fills the window at any size
-  const s = Math.min(innerWidth / W, innerHeight / H), r = s * (devicePixelRatio || 1);
-  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = false;
+  const hd = typeof state !== 'undefined' && state && state.opt.hd; // ×3 screens draw at ×2 unless Độ nét cao is on
+  const s = Math.min(innerWidth / W, innerHeight / H), r = s * Math.min(devicePixelRatio || 1, hd ? 3 : 2), rows = canvasRows();
+  RES = r; bgKey = ''; if (typeof FRAME_CACHE !== 'undefined') FRAME_CACHE.clear();
+  for (const [c, x] of [[canvas, ctx], [bgc, bgx]]) { c.width = Math.round(W * r); c.height = Math.round(rows * r); c.style.height = rows + 'px'; x.setTransform(r, 0, 0, r, 0, 0); x.imageSmoothingEnabled = false; }
   wrap.style.transform = 'scale(' + s + ')'; wrap.style.left = Math.floor((innerWidth - W * s) / 2) + 'px'; wrap.style.top = Math.floor((innerHeight - H * s) / 2) + 'px';
 }
 addEventListener('resize', fit); fit();
@@ -234,13 +243,33 @@ function bakeSheets() {
     SHEET[k] = { n, w };
   });
 }
+const FRAME_CACHE = new Map(); // the 16 frames of a skin, scaled once to the size they take on screen
+function pandaFrames(skin, white, w, h) {
+  const key = skin + (white ? 'w' : 'n') + w + 'x' + h; let c = FRAME_CACHE.get(key);
+  if (!c) {
+    const fw = Math.round(w * RES), fh = Math.round(h * RES), sh = SHEET[skin] || SHEET.s0, src = white ? sh.w : sh.n;
+    c = document.createElement('canvas'); c.width = fw * 8; c.height = fh * 2; c.fw = fw; c.fh = fh;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    for (let k = 0; k < 16; k++) g.drawImage(src, (k % 8) * FW, (k >> 3) * FH, FW, FH, (k % 8) * fw, (k >> 3) * fh, fw, fh);
+    FRAME_CACHE.set(key, c);
+  }
+  return c;
+}
 function pandaFrame(c, skin, row, i, x, y, w, h, white) { // one frame of the sheet (row 0 idle, row 1 run)
+  if (c === ctx) { // on screen: a pre-scaled frame copied 1:1 at a whole device pixel, no resampling each frame
+    const f = pandaFrames(skin, white, w, h), sx = Math.round(x * RES) / RES, sy = Math.round(y * RES) / RES;
+    const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(f, i * f.fw, row * f.fh, f.fw, f.fh, sx, sy, f.fw / RES, f.fh / RES); c.imageSmoothingEnabled = sm; return;
+  }
   const sh = SHEET[skin] || SHEET.s0; c.drawImage(white ? sh.w : sh.n, i * FW, row * FH, FW, FH, x, y, w, h);
 }
-let AURA = null; // the cyan glow behind the hero: one gradient around (0,0), moved with translate
-function aura() {
-  if (!AURA) { AURA = ctx.createRadialGradient(0, 0, 4, 0, 0, HERO_H * 0.7); AURA.addColorStop(0, 'rgba(127,233,255,0.30)'); AURA.addColorStop(1, 'rgba(127,233,255,0)'); }
-  return AURA;
+function aura() { // the cyan glow behind the hero, 180 x 184 stage px, drawn once per screen resolution
+  let c = FRAME_CACHE.get('aura');
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.round(180 * RES); c.height = Math.round((HERO_H + 60) * RES); const g = c.getContext('2d'); g.scale(RES, RES);
+    const gr = g.createRadialGradient(90, 30 + HERO_H * 0.5, 4, 90, 30 + HERO_H * 0.5, HERO_H * 0.7); gr.addColorStop(0, 'rgba(127,233,255,0.30)'); gr.addColorStop(1, 'rgba(127,233,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 180, HERO_H + 60); FRAME_CACHE.set('aura', c);
+  }
+  return c;
 }
 const DROP_GLOW = (() => { // the droplet with its glow, drawn once: shadowBlur per droplet per frame is slow
   const c = document.createElement('canvas'); c.width = 34; c.height = 34; const g = c.getContext('2d');
@@ -251,8 +280,8 @@ function drawPandaHero(B, S, h, dead, dtr) {
   const t = B.time + dtr, run = B.phase === 'walk' || h.dash > 0; let row = run ? 1 : 0, i = Math.floor(t * (run ? 14 : 7)) % 8;
   if (dead) { row = 0; i = 5; }
   const dash = h.dash > 0 ? Math.min(0.28, h.dash + dtr) : 0, p = dash / 0.28, cx = (HX + Math.sin(Math.PI * p) * 30) * PXS, feet = (91 + DY) * PXS - Math.sin(Math.PI * p) * 8 * PXS;
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.translate(cx, feet - HERO_H * 0.5); ctx.fillStyle = aura(); ctx.fillRect(-90, -HERO_H * 0.5 - 30, 180, HERO_H + 60); ctx.translate(-cx, -(feet - HERO_H * 0.5));
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const au = aura(); ctx.drawImage(au, Math.round((cx - 90) * RES) / RES, Math.round((feet - HERO_H - 30) * RES) / RES, au.width / RES, au.height / RES);
   ctx.globalAlpha = dead ? Math.max(0.2, 1 - (B.pt + dtr) / 1.8) : 1;
   pandaFrame(ctx, S.skin, row, i, cx - HERO_W / 2, feet - HERO_H, HERO_W, HERO_H, h.flash > 0 && !dead);
   ctx.restore();
@@ -314,7 +343,7 @@ const scenes = {
   },
   title: {
     update(dt) { state.b.time += dt; state.b.scroll += 14 * dt; if (pressed('Enter') || pressed('Space')) startGame(); },
-    draw() { drawVista(true,state.b.time,state.b.scroll); },
+    draw() { ctx.clearRect(0, 0, W, H); drawVista(true,state.b.time,state.b.scroll); },
   },
   play: {
     update(dt) {
@@ -350,7 +379,15 @@ function tick() {
   fpsN++; if (now - fpsT >= 0.5) { fpsShown = Math.round(fpsN / (now - fpsT)); fpsN = 0; fpsT = now; }
   lastDraw = now; drawFrame();
 }
+function paintBg() { // the landscape behind the canvas: repainted only when the scene, size or resolution changes
+  const key = scene + canvas.width + 'x' + canvas.height; if (key === bgKey) return; bgKey = key;
+  bgx.setTransform(RES, 0, 0, RES, 0, 0); bgx.clearRect(0, 0, W, H); bgx.imageSmoothingEnabled = false;
+  if (scene === 'title') bgx.drawImage(landscape(true), 0, 0, 360, 640);
+  else if (scene === 'play' || scene === 'pause') { bgx.translate(0, BATTLE_H - 427); bgx.drawImage(landscape(false), 0, 0, 360, 427); }
+}
 function drawFrame() {
+  if (canvas.height !== Math.round(canvasRows() * RES)) fit(); // play shrinks the canvas to the battle area
+  paintBg();
   scenes[scene].draw();
   if (uiDt > 0) { uiFrame(uiDt); uiDt = 0; } // the DOM HUD changes only when the sim steps, at most 60 times a second
 }

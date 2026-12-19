@@ -93,10 +93,8 @@ function landscape(title) {
   }
   landscapes.set(title,c);return c;
 }
-function drawVista(title,t,scroll){
-  const bg=landscape(title);
+function drawVista(title,t,scroll){ // falling petals and the title panda; the landscape itself is on the #bg canvas (paintBg)
   ctx.save();ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(bg,0,0,360,title?640:427);
   if(state.opt.fx&&!state.opt.save&&!calm.matches){
     for(let i=0;i<38;i++){
       const x=mod(i*137-scroll*.22+14*Math.sin(t+i),370)-5;

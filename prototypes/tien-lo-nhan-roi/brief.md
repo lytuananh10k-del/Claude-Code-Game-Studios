@@ -23,6 +23,7 @@ After play: "Phần điều khiển cho cao lên khoảng 7% nữa"
 After play: "Cao thêm 5% nữa"
 After play: "Vẽ lại cảnh nền cho trăng thấp xuống"
 After play: "Dời cành hoa đào bên trái khỏi đỉnh chùa"
+After play: "Giờ tôi cần tối ưu" · "Làm cả khung hình và tải game"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.

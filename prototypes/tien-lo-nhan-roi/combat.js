@@ -8,6 +8,11 @@ const spiritColor=id=>spiritColors[beastKeys.indexOf(attackStyle[id]||id)];
 const troopSize=86;
 const enemySize=e=>troopSize*(e.boss?2:1);
 const atlas=new Image(), beasts={};
+// Icons become short blob: URLs, encoded off the main thread: a data URL per icon made every panel
+// re-render build and compare megabytes of HTML.
+function iconURL(canvas,keys){
+  return new Promise(done=>canvas.toBlob(b=>{const u=URL.createObjectURL(b);keys.forEach(k=>ICON[k]=u);done();},'image/png'));
+}
 atlas.onload=()=>{
   const side=atlas.width/3;
   beastKeys.forEach((id,i)=>{
@@ -17,9 +22,8 @@ atlas.onload=()=>{
     g.imageSmoothingQuality='high';
     g.drawImage(atlas,i%3*side,Math.floor(i/3)*side,side,side,0,0,256,256);
     beasts[id]=c;
-    ICON['mob_'+id]=c.toDataURL('image/webp',.9); if(i>=6) ICON[id]=ICON['mob_'+id];
+    iconURL(c,i>=6?['mob_'+id,id]:['mob_'+id]).then(markDirty);
   });
-  markDirty();
 };
 
 const tau=Math.PI*2;
@@ -169,7 +173,7 @@ function loadLoot(){
   function sheet(src,keys,n,rows,soldier=false){
     const img=new Image();
     img.onload=()=>{
-      const w=img.width/n,k=img.height/1254; // rows are given in the 1254 px source art
+      const w=img.width/n,k=img.height/1254,ready=[]; // rows are given in the 1254 px source art
       keys.forEach((key,i)=>{
         const tile=document.createElement('canvas'),row=Math.floor(i/n);
         tile.width=tile.height=soldier?192:88;
@@ -177,19 +181,21 @@ function loadLoot(){
         g.imageSmoothingQuality='high';
         g.drawImage(img,i%n*w,rows[row]*k,w,(rows[row+1]-rows[row])*k,0,0,tile.width,tile.height);
         if(soldier)beasts[key]=tile;
-        ICON[soldier?'mob_'+key:key]=tile.toDataURL('image/webp',.94);
+        ready.push(iconURL(tile,[soldier?'mob_'+key:key]));
         if(key==='drop'){
           const d=DROP_GLOW.getContext('2d');
           d.clearRect(0,0,34,34);d.imageSmoothingEnabled=true;
           d.drawImage(tile,8,8,18,18);
         }
       });
-      if(keys.includes('gem')){
-        ICON.book=ICON.tp; ICON.sword=ICON.kiem;
-        $('#ldIc').src=ICON.drop;$('#gemIc').src=ICON.gem;
-        for(const key of ['bag','card'])document.querySelectorAll('.tab img')[TABS.findIndex(t=>t[0]===key)].src=ICON[key];
-      }
-      markDirty();
+      Promise.all(ready).then(()=>{
+        if(keys.includes('gem')){
+          ICON.book=ICON.tp; ICON.sword=ICON.kiem;
+          $('#ldIc').src=ICON.drop;$('#gemIc').src=ICON.gem;
+          for(const key of ['bag','card'])document.querySelectorAll('.tab img')[TABS.findIndex(t=>t[0]===key)].src=ICON[key];
+        }
+        markDirty();
+      });
     };
     img.src=src;
   }
