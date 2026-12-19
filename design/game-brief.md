@@ -26,6 +26,7 @@ After play: "Dời cành hoa đào bên trái khỏi đỉnh chùa"
 After play: "Giờ tôi cần tối ưu" · "Làm cả khung hình và tải game"
 After play: "Tôi cần game đến hoá thần phải chơi trong ít nhất 1 tuần" · "Tôi muốn tiến độ như các game bình thường không nhanh quá" · "x2 nhân đôi cả tu vi" · "Tiến độ phải chậm dần qua từng cấp độ ví dụ luyện khí đến truc cơ cần 1trieu điểm tuvi thì truc cơ lên kim đan cần 10tr(chu ra tăng dần theo cac canh gioi nhỏ và khi tăng 1 cảnh giới nhỏ cũng tăng chỉ số tăng cảnh giới lớn chỉ số tăng nhiều hơn cảnh giới nhỏ cứ nhân dần lên chứ và đánh quái nhận kinh nghiệm sẽ phụ thuộc vào tốc giết quái và qua màn màn càng thấp kinh nghiệm ít càng lên cao kinh nghiệm càng cao"
 After play: "Bỏ phần dự kiến đột phá đi"
+After play: "Tỉ lệ quái nhỏ và nhân vật chênh lệch lớn quá"
 
 ## Look and references
 - Look (bản Trần Ai): cảnh hoàng hôn pixel có trăng, chùa, hoa đào rơi; UI xanh đêm (theme.css); lính, linh thú, icon vật phẩm do bạn vẽ (assets/); gấu trúc từ sprite sheet của bạn; không emoji.
@@ -57,6 +58,7 @@ Boss tầng 5 buộc phải nâng căn cốt. Thua thì lùi một tầng. Độ
 - [x] Vẽ theo tần số màn hình (90/120 Hz), nội suy chuyển động; Menu: Hiện FPS, Giới hạn FPS (Tối đa/90/60/30)
 - [x] Tu vi: Luyện Khí cần 1 triệu, mỗi đại cảnh giới x10 (Trúc Cơ 10 triệu, Kim Đan 100 triệu...), chia cho 9 tiểu cảnh giới tăng dần x1,8; tu vi mỗi con quái x1,08 theo tầng, boss x5; dư tu vi chuyển sang cấp sau; x2 nhân đôi cả tu vi; offline nhận tu vi theo tốc độ giết quái; tab Cấp hiện tu vi
 - [x] Chỉ số: mỗi tiểu cảnh giới x1,12, mỗi đại cảnh giới thêm x1,5
+- [x] Quái thường gần bằng nhân vật (cỡ 110, nhân vật cao 124), boss 172; chỉnh trong config (mobSize, bossSize)
 
 ## Your systems
 - chiến đấu auto · in the slice

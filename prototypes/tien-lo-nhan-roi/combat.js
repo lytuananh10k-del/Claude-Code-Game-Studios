@@ -5,8 +5,7 @@ const beastKeys=['ogre','fire','water','wolf','bat','cloud','lt1','lt2','lt3'];
 const spiritColors=['#ffbc55','#ff592a','#43dfff','#62ffbf','#ff285b','#ca72ff','#ff85ce','#3dffdf','#fff2ac'];
 const attackStyle={guard:'ogre',saber:'fire',mage:'water',rogue:'wolf'};
 const spiritColor=id=>spiritColors[beastKeys.indexOf(attackStyle[id]||id)];
-const troopSize=86;
-const enemySize=e=>troopSize*(e.boss?2:1);
+const enemySize=e=>e.boss?tune.bossSize:tune.mobSize; // drawn width in battle px (hero is 124 tall)
 const atlas=new Image(), beasts={};
 // Icons become short blob: URLs, encoded off the main thread: a data URL per icon made every panel
 // re-render build and compare megabytes of HTML.
