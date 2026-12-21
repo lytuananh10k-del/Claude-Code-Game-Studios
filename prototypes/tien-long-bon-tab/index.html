@@ -4785,6 +4785,21 @@ body:not(.adventure) #names {
 #overlay .destination button{min-width:7.5em}
 #overlay .mapBadge{width:52px;flex:none;border:2px solid #63371f}
 #overlay .destination:last-child{border:0}
+#overlay .destination.unseen{opacity:.62}
+#overlay .world{position:relative;width:min(100%,420px);aspect-ratio:1;margin:.4em auto;border-radius:50%;
+  background:radial-gradient(circle,#f6e7b8 0 30%,#e8d29a 31% 62%,#d9bd82 63%);border:3px solid #63371f}
+#overlay .world button{position:absolute;transform:translate(-50%,-50%);margin:0;line-height:1.1}
+#overlay .world .wz{width:25%;padding:3px 2px;font-size:.72em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#overlay .world .wz small{font-size:.86em;opacity:.85}
+#overlay .world .wz i{font-style:normal;font-size:.85em;color:#155b42;font-weight:bold}
+#overlay .world .wz i.q{color:#a84a00}
+#overlay .world .wz.city{width:28%;background:#fff3c8;border:2px solid #a84a00}
+#overlay .world .wz.mine{box-shadow:0 0 0 3px #2f9a62}
+#overlay .world .locked{filter:grayscale(.8);opacity:.6}
+#overlay .world .sect{font-size:.68em;padding:3px 5px;min-width:0;color:#fff;background:var(--sect);border:2px solid #3a2117;border-radius:6px}
+#overlay .khuRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:.3em 0 .5em}
+#overlay .khuRow button{min-width:2.4em;padding-inline:6px}
+#overlay .khuRow small{flex-basis:100%}
 @media(max-width:450px){
   #overlay[data-page="tab5"] .destination{gap:7px;padding:8px 3px}
   #overlay .destination button{min-width:6.7em;padding-inline:5px;font-size:.94em}
@@ -5239,6 +5254,12 @@ body:not(.adventure) #names {
           'Cỏ cây cũng chứa linh khí. Ta có đan dược trợ ngươi tu hành.',
           'Một nhát búa, trăm lần tôi luyện. Ngươi muốn rèn món nào?',
           'Chỉ cần 20 Linh Thạch, ta sẽ đưa ngươi trở lại nơi từng đặt chân đến.',
+          '',
+          '',
+          '',
+          '',
+          'Đây là sơn môn của bản tông. Vào trong giữ lễ, đừng làm ồn.',
+          'Đạo không ở xa. Ngồi xuống bồ đoàn, lắng lòng mà thu linh khí.',
         ],
         rarity: ['Phàm', 'Linh', 'Bảo', 'Tiên', 'Thần'],
         colors: ['#f3f5ff', '#77fba3', '#69bfff', '#d495ff', '#ff9b35'],
@@ -5322,6 +5343,319 @@ body:not(.adventure) #names {
         die: 'Ngươi đã trọng thương!',
         wish: 'Ta là Thiên Đạo Thần Long. Ngươi được một điều ước.',
       };
+      /* ===== 02b. DỮ LIỆU 100 MAP (chép nguyên từ tài liệu) ===== */
+// Tu Vi cần để đạt từng bậc L = 0..27
+const MOC_TU_VI = [
+  0, 220, 560, 1100, // Phàm Nhân
+  2000, 3900, 7100, 12000, // Luyện Khí
+  20000, 34000, 57000, 92000, // Trúc Cơ
+  150000, 240000, 390000, 620000, // Kim Đan
+  1000000, 1500000, 2400000, 3800000, // Nguyên Anh
+  6000000, 9000000, 13500000, 20500000, // Hóa Thần
+  30000000, 44000000, 66000000, 100000000, // Đại Thừa
+];
+// Hệ số chỉ số theo bậc L
+const HE_SO = [
+  1, 1.075, 1.15, 1.225,
+  1.3, 1.4, 1.5, 1.6,
+  1.7, 1.85, 2, 2.15,
+  2.3, 2.525, 2.75, 2.975,
+  3.2, 3.525, 3.85, 4.175,
+  4.5, 5, 5.5, 6,
+  6.5, 7, 7.5, 8,
+];
+// [L, id quái thường, tên, id thành tinh, tên thành tinh, khuon, kieu]
+const QUAI = [
+  [0, 0, 'Thỏ Yêu', 12, 'Nguyệt Thỏ Tinh', 'thu', 'can'], // Phàm Nhân Sơ Kỳ
+  [1, 1, 'Lang Yêu', 13, 'Thanh Lang Tinh', 'thu', 'lao'], // Phàm Nhân Trung Kỳ
+  [2, 2, 'Hồ Yêu', 14, 'Hồ Ly Tinh', 'thu', 'ban'], // Phàm Nhân Hậu Kỳ
+  [3, 15, 'Hùng Yêu', 16, 'Hắc Hùng Tinh', 'thu', 'nang'], // Phàm Nhân Viên Mãn
+  [4, 17, 'Xà Yêu', 18, 'Thanh Xà Tinh', 'ran', 'ban'], // Luyện Khí Sơ Kỳ
+  [5, 19, 'Quy Yêu', 20, 'Huyền Quy Tinh', 'thu', 'nang'], // Luyện Khí Trung Kỳ
+  [6, 21, 'Điệp Yêu', 22, 'Hoa Điệp Tinh', 'chim', 'bay'], // Luyện Khí Hậu Kỳ
+  [7, 23, 'Ngư Yêu', 24, 'Kim Lý Tinh', 'ran', 'lao'], // Luyện Khí Viên Mãn
+  [8, 4, 'Kiếm Hồn', 25, 'Cổ Kiếm Tinh', 'hon', 'ban'], // Trúc Cơ Sơ Kỳ
+  [9, 6, 'Phong Ưng', 26, 'Kim Ưng Tinh', 'chim', 'bay'], // Trúc Cơ Trung Kỳ
+  [10, 5, 'Thạch Khôi', 27, 'Thạch Nhân Tinh', 'da', 'nang'], // Trúc Cơ Hậu Kỳ
+  [11, 28, 'Viên Yêu', 29, 'Bạch Viên Tinh', 'thu', 'lao'], // Trúc Cơ Viên Mãn
+  [12, 30, 'Hạt Yêu', 31, 'Kim Hạt Tinh', 'trung', 'can'], // Kim Đan Sơ Kỳ
+  [13, 32, 'Sa Trùng', 33, 'Sa Trùng Tinh', 'ran', 'lao'], // Kim Đan Trung Kỳ
+  [14, 34, 'Tích Dịch Yêu', 35, 'Hỏa Tích Tinh', 'thu', 'chum'], // Kim Đan Hậu Kỳ
+  [15, 36, 'Cổ Thi Binh', 37, 'Thi Vương Tinh', 'binh', 'can'], // Kim Đan Viên Mãn
+  [16, 8, 'Huyết Ma Binh', 38, 'Huyết Ma Tinh', 'binh', 'can'], // Nguyên Anh Sơ Kỳ
+  [17, 39, 'Bức Yêu', 40, 'Huyết Bức Tinh', 'chim', 'bay'], // Nguyên Anh Trung Kỳ
+  [18, 41, 'Viêm Ngưu Yêu', 42, 'Viêm Ngưu Tinh', 'thu', 'lao'], // Nguyên Anh Hậu Kỳ
+  [19, 9, 'Cốt Long', 43, 'Cốt Long Tinh', 'rong', 'chum'], // Nguyên Anh Viên Mãn
+  [20, 44, 'Tuyết Hổ Yêu', 45, 'Bạch Hổ Tinh', 'thu', 'lao'], // Hóa Thần Sơ Kỳ
+  [21, 46, 'Băng Tằm', 47, 'Băng Tằm Tinh', 'trung', 'ban'], // Hóa Thần Trung Kỳ
+  [22, 48, 'U Hồn', 49, 'Hàn Nữ Tinh', 'hon', 'ban'], // Hóa Thần Hậu Kỳ
+  [23, 50, 'Băng Giao', 51, 'Băng Giao Tinh', 'rong', 'chum'], // Hóa Thần Viên Mãn
+  [24, 52, 'Lôi Điểu', 53, 'Lôi Điểu Tinh', 'chim', 'bay'], // Đại Thừa Sơ Kỳ
+  [25, 54, 'Thiên Giáp Binh', 55, 'Thiên Giáp Tinh', 'binh', 'nang'], // Đại Thừa Trung Kỳ
+  [26, 56, 'Kỳ Lân Yêu', 57, 'Hỏa Kỳ Lân Tinh', 'thu', 'lao'], // Đại Thừa Hậu Kỳ
+  [27, 58, 'Vân Long', 59, 'Vân Long Tinh', 'rong', 'chum'], // Đại Thừa Viên Mãn
+];
+// [vùng, id, tên, khuon]. Boss đứng ở Tầng Cuối.
+const BOSS = [
+  [0, 60, 'Thụ Yêu Vương', 'cay'],
+  [1, 61, 'Hắc Giải Vương', 'trung'],
+  [2, 62, 'Vạn Kiếm Ma', 'hon'],
+  [3, 63, 'Sa Mạc Cổ Vương', 'binh'],
+  [4, 64, 'Huyết Ngục Ma Quân', 'binh'],
+  [5, 65, 'Hàn Băng Nữ Vương', 'hon'],
+  [6, 66, 'Cửu Thiên Lôi Đế', 'rong'],
+];
+// id: [máu, công, thủ, tu vi, tiền tối thiểu, tiền tối đa, tầm đánh, tốc độ, hồi sinh (giây)]
+// Cùng thứ tự cột với C.mobs. Id 3, 7, 10, 11 xem mục 3.
+const CHI_SO_QUAI = {
+  0: [60, 8, 0, 9, 2, 5, 35, 40, 8], // Thỏ Yêu
+  12: [720, 10, 0, 72, 12, 30, 43, 48, 60], // Nguyệt Thỏ Tinh
+  1: [140, 15, 3, 12, 2, 5, 45, 55, 8], // Lang Yêu
+  13: [1700, 20, 4, 96, 12, 30, 53, 63, 60], // Thanh Lang Tinh
+  2: [190, 29, 4, 18, 3, 6, 130, 38, 8], // Hồ Yêu
+  14: [2300, 38, 5, 140, 18, 36, 138, 46, 60], // Hồ Ly Tinh
+  15: [230, 37, 5, 28, 4, 8, 45, 28, 8], // Hùng Yêu
+  16: [2800, 48, 6, 220, 24, 48, 53, 36, 60], // Hắc Hùng Tinh
+  17: [320, 48, 6, 55, 5, 9, 130, 38, 8], // Xà Yêu
+  18: [3800, 62, 7, 440, 30, 54, 138, 46, 60], // Thanh Xà Tinh
+  19: [500, 70, 7, 86, 6, 11, 45, 28, 8], // Quy Yêu
+  20: [6000, 91, 8, 690, 36, 66, 53, 36, 60], // Huyền Quy Tinh
+  21: [670, 90, 9, 120, 7, 13, 70, 56, 8], // Điệp Yêu
+  22: [8000, 120, 11, 960, 42, 78, 78, 64, 60], // Hoa Điệp Tinh
+  23: [860, 120, 12, 190, 9, 16, 45, 55, 8], // Ngư Yêu
+  24: [10000, 160, 14, 1500, 54, 96, 53, 63, 60], // Kim Lý Tinh
+  4: [1500, 240, 22, 320, 10, 20, 130, 38, 8], // Kiếm Hồn
+  25: [18000, 310, 26, 2600, 60, 120, 138, 46, 60], // Cổ Kiếm Tinh
+  6: [2000, 300, 29, 490, 13, 24, 70, 56, 8], // Phong Ưng
+  26: [24000, 390, 35, 3900, 78, 140, 78, 64, 60], // Kim Ưng Tinh
+  5: [2900, 430, 41, 710, 16, 30, 45, 28, 8], // Thạch Khôi
+  27: [35000, 560, 49, 5700, 96, 180, 53, 36, 60], // Thạch Nhân Tinh
+  28: [3700, 550, 53, 1100, 19, 36, 45, 55, 8], // Viên Yêu
+  29: [44000, 720, 64, 8800, 110, 220, 53, 63, 60], // Bạch Viên Tinh
+  30: [4800, 690, 68, 1700, 24, 44, 35, 40, 8], // Hạt Yêu
+  31: [58000, 900, 82, 14000, 140, 260, 43, 48, 60], // Kim Hạt Tinh
+  32: [7400, 1000, 97, 2700, 29, 54, 45, 55, 8], // Sa Trùng
+  33: [89000, 1300, 120, 22000, 170, 320, 53, 63, 60], // Sa Trùng Tinh
+  34: [9700, 1300, 130, 3900, 36, 66, 95, 44, 8], // Tích Dịch Yêu
+  35: [120000, 1700, 160, 31000, 220, 400, 103, 52, 60], // Hỏa Tích Tinh
+  36: [13000, 1700, 170, 6200, 45, 81, 35, 40, 8], // Cổ Thi Binh
+  37: [160000, 2200, 200, 50000, 270, 490, 43, 48, 60], // Thi Vương Tinh
+  8: [19000, 2700, 260, 7900, 55, 100, 35, 40, 8], // Huyết Ma Binh
+  38: [230000, 3500, 310, 63000, 330, 600, 43, 48, 60], // Huyết Ma Tinh
+  39: [25000, 3400, 330, 14000, 68, 121, 70, 56, 8], // Bức Yêu
+  40: [300000, 4400, 400, 110000, 410, 730, 78, 64, 60], // Huyết Bức Tinh
+  41: [34000, 4400, 430, 20000, 83, 151, 45, 55, 8], // Viêm Ngưu Yêu
+  42: [410000, 5700, 520, 160000, 500, 910, 53, 63, 60], // Viêm Ngưu Tinh
+  9: [50000, 6000, 590, 31000, 100, 181, 95, 44, 8], // Cốt Long
+  43: [600000, 7800, 710, 250000, 600, 1100, 103, 52, 60], // Cốt Long Tinh
+  44: [65000, 7600, 760, 41000, 130, 231, 45, 55, 8], // Tuyết Hổ Yêu
+  45: [780000, 9900, 910, 330000, 780, 1400, 53, 63, 60], // Bạch Hổ Tinh
+  46: [85000, 9600, 990, 60000, 150, 281, 130, 38, 8], // Băng Tằm
+  47: [1000000, 12000, 1200, 480000, 900, 1700, 138, 46, 60], // Băng Tằm Tinh
+  48: [110000, 13000, 1300, 90000, 190, 341, 130, 38, 8], // U Hồn
+  49: [1300000, 17000, 1600, 720000, 1100, 2000, 138, 46, 60], // Hàn Nữ Tinh
+  50: [150000, 16000, 1700, 120000, 230, 421, 95, 44, 8], // Băng Giao
+  51: [1800000, 21000, 2000, 960000, 1400, 2500, 103, 52, 60], // Băng Giao Tinh
+  52: [200000, 22000, 2200, 170000, 290, 521, 70, 56, 8], // Lôi Điểu
+  53: [2400000, 29000, 2600, 1400000, 1700, 3100, 78, 64, 60], // Lôi Điểu Tinh
+  54: [260000, 27000, 2900, 260000, 350, 641, 45, 28, 8], // Thiên Giáp Binh
+  55: [3100000, 35000, 3500, 2100000, 2100, 3800, 53, 36, 60], // Thiên Giáp Tinh
+  56: [330000, 35000, 3700, 390000, 440, 781, 45, 55, 8], // Kỳ Lân Yêu
+  57: [4000000, 46000, 4400, 3100000, 2600, 4700, 53, 63, 60], // Hỏa Kỳ Lân Tinh
+  58: [460000, 47000, 4900, 560000, 540, 961, 95, 44, 8], // Vân Long
+  59: [5500000, 61000, 5900, 4500000, 3200, 5800, 103, 52, 60], // Vân Long Tinh
+  60: [11000, 44, 5, 450, 120, 240, 60, 60, 0], // Thụ Yêu Vương
+  61: [40000, 140, 12, 3000, 280, 520, 60, 60, 0], // Hắc Giải Vương
+  62: [170000, 640, 53, 18000, 640, 1200, 60, 60, 0], // Vạn Kiếm Ma
+  63: [580000, 2000, 170, 98000, 1400, 2600, 60, 60, 0], // Sa Mạc Cổ Vương
+  64: [2000000, 6600, 560, 500000, 3300, 6000, 60, 60, 0], // Huyết Ngục Ma Quân
+  65: [6600000, 20000, 1700, 2200000, 7600, 14000, 60, 60, 0], // Hàn Băng Nữ Vương
+  66: [20000000, 52000, 4800, 9800000, 18000, 31000, 60, 60, 0], // Cửu Thiên Lôi Đế
+};
+// [id, tên, loại, L, vùng, trai, phai, cua, tinh]
+// loại: nha, thuong, quai, tongmon, phoban. vùng: 0..6 hoặc 'thanh'
+const MAPS = [
+  // Nhà
+  [0, 'Động Phủ', 'nha', 0, 0, -1, 1, [], 0],
+  // Vùng 1 · Phàm Nhân · đồng cỏ, rừng già
+  [1, 'Thanh Vân Thôn', 'thuong', 0, 0, 0, 5, [12], 0],
+  [5, 'Đồng Linh Thảo', 'quai', 0, 0, 1, 6, [], 0], // Phàm Nhân Sơ Kỳ
+  [6, 'Bãi Thỏ Hoang', 'quai', 0, 0, 5, 7, [], 1], // Phàm Nhân Sơ Kỳ
+  [7, 'Đồi Gió Xanh', 'quai', 1, 0, 6, 8, [], 0], // Phàm Nhân Trung Kỳ
+  [8, 'Khe Sói', 'quai', 1, 0, 7, 9, [], 1], // Phàm Nhân Trung Kỳ
+  [9, 'Bìa Rừng Cổ', 'quai', 2, 0, 8, 2, [], 0], // Phàm Nhân Hậu Kỳ
+  [2, 'Rừng Yêu Thú', 'quai', 2, 0, 9, 10, [], 1], // Phàm Nhân Hậu Kỳ
+  [10, 'Đèo Mật Ong', 'quai', 3, 0, 2, 11, [], 0], // Phàm Nhân Viên Mãn
+  [11, 'Hang Gấu Đen', 'quai', 3, 0, 10, 15, [], 1], // Phàm Nhân Viên Mãn
+  [12, 'Hang Thử Luyện Tầng 1', 'phoban', 1, 0, -1, 13, [1], 0], // Phàm Nhân Trung Kỳ
+  [13, 'Hang Thử Luyện Tầng 2', 'phoban', 2, 0, 12, 14, [], 0], // Phàm Nhân Hậu Kỳ
+  [14, 'Hang Thử Luyện Tầng Cuối', 'phoban', 3, 0, 13, -1, [], 0], // Phàm Nhân Viên Mãn
+  // Thiên Long Thành
+  [15, 'Cổng Thành', 'thuong', 4, 'thanh', 11, 20, [16], 0],
+  [16, 'Quảng Trường Thiên Long', 'thuong', 4, 'thanh', 17, 18, [15, 19], 0],
+  [17, 'Chợ Linh Bảo', 'thuong', 4, 'thanh', -1, 16, [], 0],
+  [18, 'Võ Đài', 'thuong', 4, 'thanh', 16, -1, [], 0],
+  [19, 'Tàng Kinh Các', 'thuong', 4, 'thanh', -1, -1, [16], 0],
+  // Vùng 2 · Luyện Khí · sông nước, rừng trúc
+  [20, 'Linh Khê Trấn', 'thuong', 4, 1, 15, 21, [29, 32], 0],
+  [21, 'Rừng Trúc Biếc', 'quai', 4, 1, 20, 22, [], 0], // Luyện Khí Sơ Kỳ
+  [22, 'Đầm Rắn Xanh', 'quai', 4, 1, 21, 23, [], 1], // Luyện Khí Sơ Kỳ
+  [23, 'Bến Sương Mai', 'quai', 5, 1, 22, 24, [], 0], // Luyện Khí Trung Kỳ
+  [24, 'Hồ Rùa Cổ', 'quai', 5, 1, 23, 25, [], 1], // Luyện Khí Trung Kỳ
+  [25, 'Thung Lũng Hoa', 'quai', 6, 1, 24, 26, [], 0], // Luyện Khí Hậu Kỳ
+  [26, 'Vườn Bướm Mê', 'quai', 6, 1, 25, 27, [], 1], // Luyện Khí Hậu Kỳ
+  [27, 'Thác Bạc', 'quai', 7, 1, 26, 28, [], 0], // Luyện Khí Viên Mãn
+  [28, 'Vực Cá Chép', 'quai', 7, 1, 27, 34, [], 1], // Luyện Khí Viên Mãn
+  [29, 'Thủy Cung Chìm Tầng 1', 'phoban', 5, 1, -1, 30, [20], 0], // Luyện Khí Trung Kỳ
+  [30, 'Thủy Cung Chìm Tầng 2', 'phoban', 6, 1, 29, 31, [], 0], // Luyện Khí Hậu Kỳ
+  [31, 'Thủy Cung Chìm Tầng Cuối', 'phoban', 7, 1, 30, -1, [], 0], // Luyện Khí Viên Mãn
+  [32, 'Đan Tông Sơn Môn', 'tongmon', 4, 1, -1, 33, [20], 0],
+  [33, 'Đan Tông Nội Môn', 'tongmon', 4, 1, 32, -1, [], 0],
+  // Vùng 3 · Trúc Cơ · núi cao, kiếm khổng lồ, biển mây
+  [34, 'Kiếm Môn Trấn', 'thuong', 8, 2, 28, 35, [42, 45], 0],
+  [35, 'Sườn Kiếm Gãy', 'quai', 8, 2, 34, 36, [], 0], // Trúc Cơ Sơ Kỳ
+  [36, 'Mộ Kiếm', 'quai', 8, 2, 35, 37, [], 1], // Trúc Cơ Sơ Kỳ
+  [37, 'Vách Ưng Sào', 'quai', 9, 2, 36, 3, [], 0], // Trúc Cơ Trung Kỳ
+  [3, 'Vạn Kiếm Sơn', 'quai', 9, 2, 37, 38, [], 1], // Trúc Cơ Trung Kỳ
+  [38, 'Đường Đá Treo', 'quai', 10, 2, 3, 39, [], 0], // Trúc Cơ Hậu Kỳ
+  [39, 'Trận Địa Đá', 'quai', 10, 2, 38, 40, [], 1], // Trúc Cơ Hậu Kỳ
+  [40, 'Rừng Thông Mây', 'quai', 11, 2, 39, 41, [], 0], // Trúc Cơ Viên Mãn
+  [41, 'Đỉnh Vượn Trắng', 'quai', 11, 2, 40, 47, [], 1], // Trúc Cơ Viên Mãn
+  [42, 'Tháp Kiếm Cổ Tầng 1', 'phoban', 9, 2, -1, 43, [34], 0], // Trúc Cơ Trung Kỳ
+  [43, 'Tháp Kiếm Cổ Tầng 2', 'phoban', 10, 2, 42, 44, [], 0], // Trúc Cơ Hậu Kỳ
+  [44, 'Tháp Kiếm Cổ Tầng Cuối', 'phoban', 11, 2, 43, -1, [], 0], // Trúc Cơ Viên Mãn
+  [45, 'Kiếm Tông Sơn Môn', 'tongmon', 8, 2, -1, 46, [34], 0],
+  [46, 'Kiếm Tông Nội Môn', 'tongmon', 8, 2, 45, -1, [], 0],
+  // Vùng 4 · Kim Đan · sa mạc, phế tích
+  [47, 'Ốc Đảo Trăng Khuyết', 'thuong', 12, 3, 41, 48, [56, 59], 0],
+  [48, 'Cồn Cát Đỏ', 'quai', 12, 3, 47, 49, [], 0], // Kim Đan Sơ Kỳ
+  [49, 'Hố Bọ Cạp', 'quai', 12, 3, 48, 50, [], 1], // Kim Đan Sơ Kỳ
+  [50, 'Biển Cát Lún', 'quai', 13, 3, 49, 51, [], 0], // Kim Đan Trung Kỳ
+  [51, 'Hang Sa Trùng', 'quai', 13, 3, 50, 52, [], 1], // Kim Đan Trung Kỳ
+  [52, 'Khe Nắng Cháy', 'quai', 14, 3, 51, 53, [], 0], // Kim Đan Hậu Kỳ
+  [53, 'Vách Đá Lửa', 'quai', 14, 3, 52, 54, [], 1], // Kim Đan Hậu Kỳ
+  [54, 'Phế Thành Cát', 'quai', 15, 3, 53, 55, [], 0], // Kim Đan Viên Mãn
+  [55, 'Lăng Mộ Cổ', 'quai', 15, 3, 54, 61, [], 1], // Kim Đan Viên Mãn
+  [56, 'Lăng Vua Cát Tầng 1', 'phoban', 13, 3, -1, 57, [47], 0], // Kim Đan Trung Kỳ
+  [57, 'Lăng Vua Cát Tầng 2', 'phoban', 14, 3, 56, 58, [], 0], // Kim Đan Hậu Kỳ
+  [58, 'Lăng Vua Cát Tầng Cuối', 'phoban', 15, 3, 57, -1, [], 0], // Kim Đan Viên Mãn
+  [59, 'Trận Tông Sơn Môn', 'tongmon', 12, 3, -1, 60, [47], 0],
+  [60, 'Trận Tông Nội Môn', 'tongmon', 12, 3, 59, -1, [], 0],
+  // Vùng 5 · Nguyên Anh · đất cháy, xương thú, dung nham
+  [61, 'Trấn Ma Quan', 'thuong', 16, 4, 55, 62, [69, 72], 0],
+  [62, 'Cánh Đồng Xương', 'quai', 16, 4, 61, 63, [], 0], // Nguyên Anh Sơ Kỳ
+  [63, 'Doanh Trại Máu', 'quai', 16, 4, 62, 64, [], 1], // Nguyên Anh Sơ Kỳ
+  [64, 'Hang Dơi Đỏ', 'quai', 17, 4, 63, 4, [], 0], // Nguyên Anh Trung Kỳ
+  [4, 'Huyết Ma Cốc', 'quai', 17, 4, 64, 65, [], 1], // Nguyên Anh Trung Kỳ
+  [65, 'Sông Dung Nham', 'quai', 18, 4, 4, 66, [], 0], // Nguyên Anh Hậu Kỳ
+  [66, 'Bãi Trâu Lửa', 'quai', 18, 4, 65, 67, [], 1], // Nguyên Anh Hậu Kỳ
+  [67, 'Nghĩa Địa Rồng', 'quai', 19, 4, 66, 68, [], 0], // Nguyên Anh Viên Mãn
+  [68, 'Vực Cốt Long', 'quai', 19, 4, 67, 74, [], 1], // Nguyên Anh Viên Mãn
+  [69, 'Huyết Ngục Tầng 1', 'phoban', 17, 4, -1, 70, [61], 0], // Nguyên Anh Trung Kỳ
+  [70, 'Huyết Ngục Tầng 2', 'phoban', 18, 4, 69, 71, [], 0], // Nguyên Anh Hậu Kỳ
+  [71, 'Huyết Ngục Tầng Cuối', 'phoban', 19, 4, 70, -1, [], 0], // Nguyên Anh Viên Mãn
+  [72, 'Ma Tông Sơn Môn', 'tongmon', 16, 4, -1, 73, [61], 0],
+  [73, 'Ma Tông Nội Môn', 'tongmon', 16, 4, 72, -1, [], 0],
+  // Vùng 6 · Hóa Thần · tuyết, băng, cực quang
+  [74, 'Băng Nguyệt Trấn', 'thuong', 20, 5, 68, 75, [83, 86], 0],
+  [75, 'Thảo Nguyên Tuyết', 'quai', 20, 5, 74, 76, [], 0], // Hóa Thần Sơ Kỳ
+  [76, 'Đồi Hổ Trắng', 'quai', 20, 5, 75, 77, [], 1], // Hóa Thần Sơ Kỳ
+  [77, 'Rừng Tùng Băng', 'quai', 21, 5, 76, 78, [], 0], // Hóa Thần Trung Kỳ
+  [78, 'Động Tơ Băng', 'quai', 21, 5, 77, 79, [], 1], // Hóa Thần Trung Kỳ
+  [79, 'Hồ Gương Lạnh', 'quai', 22, 5, 78, 80, [], 0], // Hóa Thần Hậu Kỳ
+  [80, 'Đền Hàn Phong', 'quai', 22, 5, 79, 81, [], 1], // Hóa Thần Hậu Kỳ
+  [81, 'Vách Cực Quang', 'quai', 23, 5, 80, 82, [], 0], // Hóa Thần Viên Mãn
+  [82, 'Vực Băng Giao', 'quai', 23, 5, 81, 88, [], 1], // Hóa Thần Viên Mãn
+  [83, 'Cung Điện Băng Tầng 1', 'phoban', 21, 5, -1, 84, [74], 0], // Hóa Thần Trung Kỳ
+  [84, 'Cung Điện Băng Tầng 2', 'phoban', 22, 5, 83, 85, [], 0], // Hóa Thần Hậu Kỳ
+  [85, 'Cung Điện Băng Tầng Cuối', 'phoban', 23, 5, 84, -1, [], 0], // Hóa Thần Viên Mãn
+  [86, 'Thú Tông Sơn Môn', 'tongmon', 20, 5, -1, 87, [74], 0],
+  [87, 'Thú Tông Nội Môn', 'tongmon', 20, 5, 86, -1, [], 0],
+  // Vùng 7 · Đại Thừa · cung điện trên mây, đào tiên
+  [88, 'Vân Đỉnh Cung', 'thuong', 24, 6, 82, 89, [97], 0],
+  [89, 'Cầu Mây', 'quai', 24, 6, 88, 90, [], 0], // Đại Thừa Sơ Kỳ
+  [90, 'Tổ Lôi Điểu', 'quai', 24, 6, 89, 91, [], 1], // Đại Thừa Sơ Kỳ
+  [91, 'Bậc Thang Trời', 'quai', 25, 6, 90, 92, [], 0], // Đại Thừa Trung Kỳ
+  [92, 'Đài Thiên Binh', 'quai', 25, 6, 91, 93, [], 1], // Đại Thừa Trung Kỳ
+  [93, 'Vườn Đào Tiên', 'quai', 26, 6, 92, 94, [], 0], // Đại Thừa Hậu Kỳ
+  [94, 'Đồi Kỳ Lân', 'quai', 26, 6, 93, 95, [], 1], // Đại Thừa Hậu Kỳ
+  [95, 'Biển Mây Tận Cùng', 'quai', 27, 6, 94, 96, [], 0], // Đại Thừa Viên Mãn
+  [96, 'Thiên Môn', 'quai', 27, 6, 95, -1, [], 1], // Đại Thừa Viên Mãn
+  [97, 'Cửu Thiên Lôi Đài Tầng 1', 'phoban', 25, 6, -1, 98, [88], 0], // Đại Thừa Trung Kỳ
+  [98, 'Cửu Thiên Lôi Đài Tầng 2', 'phoban', 26, 6, 97, 99, [], 0], // Đại Thừa Hậu Kỳ
+  [99, 'Cửu Thiên Lôi Đài Tầng Cuối', 'phoban', 27, 6, 98, -1, [], 0], // Đại Thừa Viên Mãn
+];
+      /* ===== 02c. WORLD DATA ===== */
+      // Bảng tra dựng từ khối dữ liệu ở trên. Không sửa số liệu gốc.
+      const SUB = ['Sơ Kỳ', 'Trung Kỳ', 'Hậu Kỳ', 'Viên Mãn'],
+        MAPI = [],
+        SPEC = {},
+        NORMAL = QUAI.map((q) => q[1]),
+        TINH = QUAI.map((q) => q[3]),
+        TOWN = [1, 20, 34, 47, 61, 74, 88],
+        ZONES = [
+          'Vùng Phàm Nhân',
+          'Vùng Luyện Khí',
+          'Vùng Trúc Cơ',
+          'Vùng Kim Đan',
+          'Vùng Nguyên Anh',
+          'Vùng Hóa Thần',
+          'Vùng Đại Thừa',
+          'Thiên Long Thành',
+        ],
+        // Tông môn theo vùng: tên, màu chính, màu sáng, ký hiệu trên cờ, nhìn của Chưởng Môn.
+        SECTS = {
+          1: ['Đan Tông', '#2f9a62', '#bff5b0', 'đan', 1],
+          2: ['Kiếm Tông', '#3f7fd0', '#cdeaff', 'kiếm', 0],
+          3: ['Trận Tông', '#c98a2c', '#ffe9a6', 'trận', 0],
+          4: ['Ma Tông', '#a2243f', '#ff9aa0', 'ma', 2],
+          5: ['Thú Tông', '#6d55c6', '#e0d4ff', 'thú', 1],
+        };
+      for (const [id, name, type, L, zone, left, right, doors, tinh] of MAPS)
+        MAPI[id] = { id, name, type, L, zone: zone === 'thanh' ? 7 : zone, left, right, doors, tinh };
+      for (const [L, a, na, b, nb, khuon, kieu] of QUAI) {
+        SPEC[a] = { L, khuon, kieu, base: a };
+        SPEC[b] = { L, khuon, kieu, base: a, tinh: true };
+        T.mobs[a] = na;
+        T.mobs[b] = nb;
+      }
+      for (const [z, id, name, khuon] of BOSS) {
+        SPEC[id] = { L: z * 4 + 3, khuon, kieu: 'boss', base: id, boss: true, zone: z };
+        T.mobs[id] = name;
+      }
+      // Tinh anh và boss cũ giữ chỉ số cũ, chỉ đổi cột tu vi.
+      Object.assign(SPEC, {
+        3: { L: 2, khuon: 'thu', kieu: 'lao', base: 3 },
+        7: { L: 9, khuon: 'hon', kieu: 'ban', base: 7 },
+        10: { L: 17, khuon: 'binh', kieu: 'can', base: 10 },
+        11: { L: 17, khuon: 'thu', kieu: 'boss', base: 11 },
+      });
+      for (const id in CHI_SO_QUAI) C.mobs[id] = CHI_SO_QUAI[id].slice();
+      for (const [id, xp] of [
+        [3, 250],
+        [7, 5000],
+        [10, 120000],
+        [11, 400000],
+      ])
+        C.mobs[id][3] = xp;
+      T.quests[4] = 'Hạ 10 Lang Yêu và 5 Hồ Yêu';
+      T.rewards[0] = '200 Linh Thạch · 100 Tu Vi';
+      T.npc.push('Đệ Tử Gác Cổng', 'Chưởng Môn');
+      T.maps = MAPI.map((m) => m.name);
+      // Nhịp nhạc theo vùng thay cho bảng theo id map.
+      C.music = { home: 0.52, city: 0.4, zone: [0.38, 0.4, 0.45, 0.34, 0.27, 0.5, 0.42], town: 0.06 };
+      C.dungeon = { time: 600, runs: 3, stones: 5 };
+      C.tinhLoot = [0.35, 0.5, 0.1];
+      C.khuWait = 10;
+      function levelOf(a) {
+        const base = a.realm * 4;
+        let k = 0;
+        for (let i = 1; i < 4; i++) if (a.xp >= MOC_TU_VI[base + i]) k = i;
+        return base + k;
+      }
+      function rankName(L) {
+        return T.realm[L >> 2].replace(' Kỳ', '') + ' · ' + SUB[L & 3];
+      }
       /* ===== 03. UTILS ===== */
       const $ = (id) => document.getElementById(id),
         W = C.width,
@@ -5671,7 +6005,8 @@ body:not(.adventure) #names {
       function music() {
         if (!audio || !prefs.music || document.hidden || audio.currentTime < nextNote) return;
         let f = scale[melody[note % melody.length]],
-          d = C.music[map?.id ?? 1];
+          i = map?.info,
+          d = !i ? C.music.zone[0] : i.type === 'nha' ? C.music.home : i.zone === 7 ? C.music.city : C.music.zone[i.zone] + (i.type === 'thuong' ? C.music.town : 0);
         tone(f * 0.989, f, 1.18, 0.027);
         tone(f * 2, f * 2, 0.36, 0.004);
         if (note % 4 === 0) tone(f / 4, f / 4, 2, 0.021, 'triangle');
@@ -6594,7 +6929,6 @@ body:not(.adventure) #names {
         for (let id = 0; id < 3; id++)
           for (let s of ['IDLE', 'RUN', 'FLY', 'JUMP', 'FALL', 'CHARGE', 'ATTACK', 'CAST', 'HURT', 'DEAD'])
             for (let f = 0; f < (frameCount[s] || 1); f++) heroSprite(id, s, f, C.trim[id], '', false);
-        for (let id = 0; id < 12; id++) for (let f = 0; f < 4; f++) mobSprite(id, f);
       }
       function beast(c, light, f, tail = 1) {
         let y = f % 2;
@@ -6714,10 +7048,551 @@ body:not(.adventure) #names {
         (f) => soldier(f, true),
         demon,
       ];
+      // Quái theo khuôn thân. Mỗi loài: màu chính, sáng, tối, điểm nhấn, mắt và đặc điểm riêng.
+      const SKIN = {
+        0: { c: '#eadcf1', l: '#fff4df', d: '#b99cc4', a: '#ff91a8', ears: 'long', tail: 'puff' },
+        1: { c: '#444664', l: '#a0afc6', d: '#2a2b44', a: '#c8d4e6', ears: 'point', tail: 'bush' },
+        2: { c: '#e85c25', l: '#ffedaf', d: '#a83a1a', a: '#fff4d8', ears: 'point', tail: 'fox' },
+        15: { c: '#7a4a2c', l: '#b77a4a', d: '#4a2a18', a: '#e8c08a', ears: 'round', big: 1.25 },
+        17: { c: '#3f9b4a', l: '#a7e66c', d: '#1f5a33', a: '#f3e36a' },
+        19: { c: '#5b8f6a', l: '#a7d39a', d: '#2f5a44', a: '#c9a25c', shell: 1, ears: 'none' },
+        21: { c: '#e46fb5', l: '#ffd1ec', d: '#8e3478', a: '#7fe0ff', moth: 1 },
+        23: { c: '#ff8a3a', l: '#ffd59a', d: '#b4471e', a: '#fff3c8', fish: 1 },
+        4: { c: '#268ec4', l: '#bbffff', d: '#164d77', a: '#7afeff', sword: 1 },
+        6: { c: '#80bdd6', l: '#ffffff', d: '#3a5d7a', a: '#ffdf77' },
+        5: { c: '#869199', l: '#b5c0c6', d: '#52546a', a: '#66ffff' },
+        28: { c: '#d8d8d0', l: '#ffffff', d: '#8b8b84', a: '#e2a47a', ears: 'round', ape: 1 },
+        30: { c: '#6a4a8a', l: '#b48ad8', d: '#3a2550', a: '#ffd24a', sting: 1 },
+        32: { c: '#c99a52', l: '#f2d79a', d: '#7a5428', a: '#ffefc0', worm: 1 },
+        34: { c: '#c8432e', l: '#ff9a5a', d: '#7a2018', a: '#ffe36a', ears: 'none', tail: 'lizard', low: 1 },
+        36: { c: '#7f9a7a', l: '#c6d9b5', d: '#47604a', a: '#ffe36a', pale: 1, weapon: 'spear' },
+        8: { c: '#b43038', l: '#ec6441', d: '#6a1a24', a: '#ffbe5c', weapon: 'sword' },
+        39: { c: '#4a2a4a', l: '#9a5a8a', d: '#231327', a: '#ff4a5a', bat: 1 },
+        41: { c: '#a33a22', l: '#ff8a3a', d: '#5a1a12', a: '#ffe36a', ears: 'none', horn: 'ox', big: 1.2, tail: 'thin' },
+        9: { c: '#d1b0a2', l: '#fff8cf', d: '#8a6a5a', a: '#fff4c6', bone: 1 },
+        44: { c: '#f2f4f7', l: '#ffffff', d: '#9aa3b5', a: '#2b2f45', ears: 'round', stripe: 1, tail: 'thin', big: 1.15 },
+        46: { c: '#bfe8ff', l: '#ffffff', d: '#6aa2c8', a: '#7ad8ff', worm: 1 },
+        48: { c: '#8fb4e8', l: '#e6f1ff', d: '#4a6aa8', a: '#2b3a6a', hair: 1 },
+        50: { c: '#5ab8e8', l: '#d6f6ff', d: '#2a6aa0', a: '#ffffff' },
+        52: { c: '#4a5ad8', l: '#a8c8ff', d: '#23286a', a: '#ffe94a', crest: 1 },
+        54: { c: '#d9a83a', l: '#fff0a6', d: '#8a5a1a', a: '#e94a3a', weapon: 'spear', helm: 1 },
+        56: { c: '#3fa88a', l: '#ffd86a', d: '#1f5a4a', a: '#ff7a3a', ears: 'point', horn: 'one', tail: 'bush', scale: 1 },
+        58: { c: '#f4f1e6', l: '#ffffff', d: '#c0a85a', a: '#ffd24a' },
+        60: { c: '#6a4a2a', l: '#4fae4a', d: '#3a2414', a: '#bff56a' },
+        61: { c: '#2a2a3a', l: '#6a6a8a', d: '#141420', a: '#ff5a3a', crab: 1 },
+        62: { c: '#3a3a6a', l: '#c6e0ff', d: '#1a1a34', a: '#ffdf77', sword: 1, many: 1 },
+        63: { c: '#d8c08a', l: '#fff3c8', d: '#8a6a3a', a: '#3ad8c8', weapon: 'staff', wrap: 1, crown: 1 },
+        64: { c: '#6a1a2a', l: '#ff4a4a', d: '#2a0a14', a: '#ffbe5c', weapon: 'sword', horns: 1, crown: 1 },
+        65: { c: '#bfe8ff', l: '#ffffff', d: '#5a8ac8', a: '#7ad8ff', hair: 1, crown: 1 },
+        66: { c: '#3a4ad8', l: '#c8d8ff', d: '#1a1a6a', a: '#ffe94a', crest: 1 },
+      };
+      // Thành tinh: đổi sắc cho dễ nhận, thêm y phục và vũ khí.
+      const TINH_LOOK = {
+        12: { c: '#f6f0ff', a: '#8a6ad8', weapon: 'fan' },
+        13: { c: '#3a8a8a', l: '#a6f0e0', a: '#2a4a6a', weapon: 'sword' },
+        14: { c: '#ff7a3a', a: '#c83a6a', weapon: 'fan' },
+        16: { c: '#2a2230', l: '#6a5a70', a: '#7a2a2a', weapon: 'hammer' },
+        18: { c: '#2fbf8a', a: '#2a6a4a', weapon: 'staff' },
+        20: { c: '#3a5a7a', l: '#8ab0d8', a: '#5a3a2a', weapon: 'hammer' },
+        22: { c: '#ff9ad8', a: '#c84a9a', weapon: 'fan' },
+        24: { c: '#ffc23a', l: '#fff0a0', a: '#c8302a', weapon: 'spear' },
+        25: { c: '#5aa8e8', a: '#2a3a7a', weapon: 'sword' },
+        26: { c: '#e8b84a', l: '#fff0b0', a: '#7a3a1a', weapon: 'spear' },
+        27: { c: '#9aa6ae', a: '#4a5a6a', weapon: 'hammer' },
+        29: { c: '#ffffff', a: '#3a8a5a', weapon: 'staff' },
+        31: { c: '#ffc23a', l: '#fff0a0', a: '#5a2a7a', weapon: 'claw' },
+        33: { c: '#e8b85a', a: '#7a4a1a', weapon: 'claw' },
+        35: { c: '#ff6a2a', a: '#7a1a12', weapon: 'staff' },
+        37: { c: '#a6c29a', a: '#3a2a4a', weapon: 'sword' },
+        38: { c: '#d8303a', a: '#3a0a14', weapon: 'sword' },
+        40: { c: '#7a1a2a', l: '#e84a5a', a: '#2a0a14', weapon: 'claw' },
+        42: { c: '#ff6a2a', a: '#5a1a12', weapon: 'hammer' },
+        43: { c: '#f6efe0', a: '#4a3a5a', weapon: 'staff' },
+        45: { c: '#ffffff', a: '#2a3a6a', weapon: 'sword' },
+        47: { c: '#e6f8ff', a: '#3a7ab8', weapon: 'fan' },
+        49: { c: '#d6ecff', a: '#3a4a9a', weapon: 'fan' },
+        51: { c: '#8ad8ff', a: '#1a4a8a', weapon: 'spear' },
+        53: { c: '#6a7aff', l: '#e0e8ff', a: '#ffd23a', weapon: 'spear' },
+        55: { c: '#ffd86a', a: '#b8302a', weapon: 'hammer' },
+        57: { c: '#ff5a2a', l: '#ffd86a', a: '#7a1a1a', weapon: 'spear' },
+        59: { c: '#ffffff', l: '#fff6d0', a: '#c89a2a', weapon: 'sword' },
+      };
+      function look(id) {
+        const s = SPEC[id] || {},
+          k = { ...SKIN[s.base] };
+        if (s.tinh) Object.assign(k, TINH_LOOK[id]);
+        return k;
+      }
+      function ob(x, y, w, h, c) {
+        box(x - 1, y - 1, w + 2, h + 2, ink);
+        box(x, y, w, h, c);
+      }
+      function oo(x, y, w, h, c) {
+        oval(x, y, w + 1, h + 1, ink);
+        oval(x, y, w, h, c);
+      }
+      function eye(x, y, c = '#ffe342') {
+        box(x, y, 2, 2, ink);
+        box(x + 1, y, 1, 1, c);
+      }
+      function tailArt(k, x, y, f) {
+        const t = k.tail,
+          w = Math.sin(f * 1.6) * 2;
+        if (t === 'puff') oo(x, y, 3, 3, k.l);
+        if (t === 'bush') {
+          line(x + 3, y + 2, x - 4, y - 4 + w, ink, 5);
+          line(x + 3, y + 2, x - 4, y - 4 + w, k.c, 3);
+          box(x - 6, y - 6 + w, 3, 3, k.l);
+        }
+        if (t === 'fox')
+          for (let i = 0; i < 3; i++) {
+            line(x + 3, y + 2, x - 6 - i, y - 6 - i * 3 + w, ink, 5);
+            line(x + 3, y + 2, x - 6 - i, y - 6 - i * 3 + w, k.c, 3);
+            box(x - 8 - i, y - 8 - i * 3 + w, 3, 3, k.l);
+          }
+        if (t === 'thin' || t === 'lizard') {
+          line(x + 3, y + 1, x - 6, y + (t === 'lizard' ? 4 : -5) + w, ink, 3);
+          line(x + 3, y + 1, x - 6, y + (t === 'lizard' ? 4 : -5) + w, t === 'lizard' ? k.c : k.d, 1);
+          if (t === 'thin') box(x - 8, y - 7 + w, 3, 3, k.d);
+        }
+      }
+      function earArt(k, x, y) {
+        const e = k.ears;
+        if (e === 'long')
+          for (let d of [0, 3]) {
+            ob(x - 2 + d, y - 9, 2, 8, k.c);
+            box(x - 2 + d, y - 8, 1, 5, k.a);
+          }
+        if (e === 'point')
+          for (let d of [0, 4]) {
+            poly([x - 3 + d, y - 1, x - 1 + d, y - 7, x + 1 + d, y - 1], ink);
+            poly([x - 2 + d, y - 1, x - 1 + d, y - 5, x + d, y - 1], k.d);
+          }
+        if (e === 'round')
+          for (let d of [0, 5]) {
+            oo(x - 2 + d, y - 2, 2, 2, k.d);
+            box(x - 2 + d, y - 2, 1, 1, k.a);
+          }
+        if (k.horn === 'ox')
+          for (let d of [-2, 3]) {
+            line(x + d, y, x + d * 2 + 1, y - 5, ink, 3);
+            line(x + d, y, x + d * 2 + 1, y - 5, '#fff0c8');
+          }
+        if (k.horn === 'one') {
+          line(x + 3, y, x + 6, y - 7, ink, 3);
+          line(x + 3, y, x + 6, y - 7, k.l);
+        }
+      }
+      // thu: bốn chân, đầu bên phải.
+      function quad(k, f) {
+        const s = k.big || 1,
+          y = f % 2,
+          low = k.low ? 3 : 0;
+        g.save();
+        g.scale(s, s);
+        tailArt(k, -11, -10 + y + low, f);
+        for (const [lx, n] of [
+          [-8, 0],
+          [4, 1],
+        ])
+          for (const d of [0, 1]) ob(lx + d * 3 + ((f + n + d) % 2), -5 + (low ? 1 : 0), 3, 5 - (low ? 1 : 0), d ? k.c : k.d);
+        oo(-1, -9 + y + low, 10, k.shell ? 7 : 6, k.c);
+        box(-9, -6 + y + low, 17, 2, k.d);
+        oval(-2, -12 + y + low, 7, 2, k.l);
+        if (k.shell) {
+          oo(-2, -12 + y, 9, 6, k.a);
+          for (let i = -6; i <= 4; i += 5) box(i, -14 + y, 3, 3, k.d);
+        }
+        if (k.stripe) for (let i = -7; i <= 5; i += 4) box(i, -14 + y, 2, 6, k.a);
+        if (k.scale) for (let i = -7; i <= 5; i += 4) box(i, -12 + y, 2, 2, k.l);
+        if (k.ape) {
+          ob(5, -12 + y, 3, 10, k.c);
+          box(5, -4 + y, 3, 2, k.a);
+        }
+        const hx = 9,
+          hy = -13 + y + low;
+        oo(hx, hy, 6, 5, k.c);
+        ob(hx + 3, hy, 5, 3, k.l);
+        box(hx + 7, hy, 2, 2, ink);
+        eye(hx + 1, hy - 2);
+        earArt(k, hx - 1, hy - 4);
+        if (k.ape) box(hx, hy - 1, 6, 4, k.a);
+        g.restore();
+      }
+      // chim: cánh vỗ theo khung hình.
+      function bird(k, f) {
+        const w = [-6, -2, 3, -2][f % 4];
+        if (k.moth) {
+          for (const d of [1, -1]) {
+            oo(-4, -16 - d * 2 + w * 0.5 * d, 8, 6, k.c);
+            oval(-4, -16 - d * 2 + w * 0.5 * d, 4, 3, k.a);
+            box(-6, -18 - d * 2 + w * 0.5 * d, 2, 2, k.l);
+          }
+          ob(0, -16, 6, 3, k.d);
+          line(5, -16, 9, -22, ink);
+          line(4, -16, 6, -23, ink);
+          eye(4, -16);
+          return;
+        }
+        if (k.bat) {
+          for (const d of [-1, 1]) {
+            poly([0, -14, -13 * d, -18 + w, -11 * d, -10, -6 * d, -13, -3 * d, -9], ink);
+            poly([0, -13, -11 * d, -17 + w, -10 * d, -11, -6 * d, -13], k.c);
+          }
+          oo(0, -12, 4, 5, k.d);
+          for (const d of [-2, 2]) poly([d, -16, d * 2, -21, d * 2 + 1, -16], ink);
+          eye(1, -13, k.a);
+          return;
+        }
+        // cánh xa
+        poly([-2, -12, -12, -18 + w, -14, -12 + w, -4, -9], ink);
+        poly([-2, -12, -11, -17 + w, -12, -12 + w, -4, -10], k.d);
+        // thân, đuôi, đầu
+        poly([-6, -10, -14, -7, -13, -4, -5, -7], ink);
+        poly([-6, -9, -12, -7, -12, -5, -5, -8], k.d);
+        oo(0, -10, 7, 5, k.c);
+        oval(-1, -8, 5, 2, k.l);
+        oo(7, -14, 4, 4, k.c);
+        poly([10, -15, 15, -13, 10, -12], k.a);
+        line(10, -15, 15, -13, ink);
+        eye(7, -15);
+        if (k.crest)
+          for (let i = 0; i < 3; i++) {
+            line(5 - i, -17, 3 - i * 2, -22 + i, ink, 2);
+            box(3 - i * 2, -22 + i, 2, 2, k.a);
+          }
+        // cánh gần
+        poly([1, -12, -8, -20 - w, -11, -13 - w * 0.5, -2, -8], ink);
+        poly([1, -12, -7, -19 - w, -9, -13 - w * 0.5, -2, -9], k.c);
+        line(-2, -13, -7, -18 - w, k.l);
+        for (const d of [-1, 2]) line(d, -5, d, -1, k.a, 2);
+      }
+      // rắn, cá, sâu: thân nhiều đốt uốn theo khung hình.
+      function serpent(k, f) {
+        if (k.fish) {
+          const y = Math.sin(f * 1.5) * 2;
+          poly([-12, -10 + y, -17, -16 + y, -17, -4 + y], ink);
+          poly([-12, -10 + y, -16, -14 + y, -16, -6 + y], k.a);
+          oo(0, -10 + y, 11, 6, k.c);
+          oval(0, -13 + y, 8, 2, k.l);
+          box(-8, -6 + y, 14, 2, k.d);
+          poly([-2, -15 + y, 3, -20 + y, 4, -15 + y], k.d);
+          for (let i = -6; i <= 4; i += 4) box(i, -11 + y, 2, 2, k.l);
+          eye(6, -12 + y);
+          box(10, -9 + y, 2, 1, ink);
+          return;
+        }
+        const n = k.worm ? 7 : 9;
+        for (let i = 0; i < n; i++) {
+          const x = -14 + i * 3.2,
+            y = -4 - Math.abs(Math.sin(i * 0.7 + f * 0.9)) * (k.worm ? 3 : 4) - (i > n - 3 ? (i - n + 3) * 3 : 0),
+            r = k.worm ? 4 : 3;
+          oo(x, y, r, r, i % 2 ? k.c : k.d);
+          box(x - 1, y - r + 1, 2, 1, k.l);
+        }
+        const hx = -14 + n * 3.2,
+          hy = -10 - (k.worm ? 4 : 6);
+        oo(hx, hy, 5, 4, k.c);
+        box(hx - 2, hy - 3, 5, 2, k.l);
+        if (k.worm) {
+          oval(hx + 3, hy + 1, 3, 3, ink);
+          for (let i = 0; i < 3; i++) box(hx + 2, hy - 1 + i * 2, 2, 1, k.a);
+        } else {
+          eye(hx + 1, hy - 2);
+          line(hx + 4, hy + 1, hx + 8, hy + 2, '#e8304a');
+        }
+      }
+      // trùng: bọ cạp, cua, tằm.
+      function bug(k, f) {
+        const y = f % 2;
+        if (k.worm) return serpent(k, f);
+        for (let i = 0; i < 3; i++)
+          for (const d of [0, 1]) line(-6 + i * 5, -5, -8 + i * 5 + d * 4 + ((f + i) % 2), 0, ink, 2);
+        if (k.crab) {
+          oo(0, -9 + y, 12, 6, k.c);
+          oval(0, -12 + y, 9, 2, k.l);
+          for (const d of [-1, 1]) {
+            line(d * 9, -10, d * 14, -16 + y, ink, 3);
+            oo(d * 15, -18 + y, 4, 3, k.a);
+            box(d * 15 - 1, -22 + y, 3, 3, ink);
+          }
+          for (const d of [-3, 3]) {
+            line(d, -14, d, -18, ink);
+            eye(d - 1, -19);
+          }
+          return;
+        }
+        oo(-1, -7 + y, 9, 4, k.c);
+        oval(-1, -9 + y, 6, 1, k.l);
+        if (k.sting) {
+          for (let i = 0; i < 5; i++) {
+            const a = 0.6 + i * 0.5,
+              x = -8 - Math.cos(a) * i * 3,
+              z = -8 - Math.sin(a) * i * 4;
+            oo(x, z + y, 2, 2, i % 2 ? k.c : k.d);
+          }
+          poly([-8, -28 + y, -4, -25 + y, -8, -22 + y], k.a);
+        }
+        for (const d of [-1, 1]) {
+          line(8, -7, 12, -10 + d * 3, ink, 2);
+          oo(13, -10 + d * 3 + y, 3, 2, k.a);
+        }
+        eye(6, -10 + y);
+      }
+      // cây: thân gỗ, tán lá, rễ làm chân.
+      function treeArt(k, f) {
+        const y = f % 2;
+        for (const d of [-1, 1]) {
+          line(d * 2, -6, d * 8 + ((f + d) % 2), 0, ink, 4);
+          line(d * 2, -6, d * 8 + ((f + d) % 2), 0, k.d, 2);
+        }
+        ob(-6, -22 + y, 12, 17, k.c);
+        box(-5, -21 + y, 3, 15, k.d);
+        for (const d of [-1, 1]) {
+          line(d * 5, -16 + y, d * 12, -20 + y + d * f, ink, 3);
+          line(d * 5, -16 + y, d * 12, -20 + y + d * f, k.c, 1);
+        }
+        for (const [x, z, r] of [
+          [-6, -28, 7],
+          [5, -29, 8],
+          [0, -34, 7],
+        ]) {
+          oo(x, z + y, r, r - 2, k.l);
+          oval(x - 1, z + y - 2, r - 3, r - 4, '#8fe07a');
+        }
+        for (const d of [-3, 2]) box(d, -17 + y, 3, 3, k.a);
+        box(-3, -11 + y, 6, 2, ink);
+      }
+      // đá: khối đá có mắt phát sáng.
+      function golem(k, f) {
+        for (const d of [-1, 1]) {
+          ob(d * 6 - 4, -9, 8, 9, k.d);
+          ob(d * 12 - 4, -18 + (f % 2), 7, 10, k.c);
+        }
+        oo(0, -16, 10, 10, k.c);
+        box(-7, -22, 6, 4, k.l);
+        ob(-6, -27, 13, 10, k.l);
+        box(-4, -23, 10, 3, ink);
+        box(-2, -22, 7, 1, k.a);
+      }
+      // hồn: hồn ma lơ lửng, kiếm hồn hoặc tóc dài.
+      function ghost(k, f) {
+        const y = Math.sin(f * 1.6) * 2;
+        glow(0, -12 + y, 14, k.a + '88');
+        for (let i = 0; i < 5; i++) oval(-2 - i * 2, -4 - i + y + Math.sin(f + i) * 2, 5 - i, 3, i % 2 ? k.c : k.d);
+        oo(0, -11 + y, 6, 8, k.c);
+        oval(-1, -14 + y, 4, 3, k.l);
+        box(-2, -14 + y, 6, 3, ink);
+        box(-1, -13 + y, 5, 1, k.l);
+        if (k.hair) {
+          for (let i = 0; i < 6; i++) box(-6 + i, -19 + y + (i % 2), 2, 14 - i, k.a);
+          box(-5, -20 + y, 10, 3, k.a);
+        }
+        if (k.sword) {
+          g.save();
+          g.translate(4, -6 + y);
+          g.rotate(-0.78);
+          blade(0, 0, k.a, 15);
+          g.restore();
+          if (k.many) for (let i = -2; i <= 2; i++) blade(i * 6 - 3, -26 - Math.abs(i) * 2 + y, k.l, 8);
+        }
+      }
+      // binh: lính giáp, giữ vũ khí.
+      function trooper(k, f) {
+        const y = f % 2;
+        for (const d of [-1, 1]) ob(d * 3 - 1 + (d > 0 ? y : 0), -6, 3, 6, k.d);
+        ob(-5, -16 + y, 10, 11, k.c);
+        box(-4, -15 + y, 8, 2, k.l);
+        box(-5, -9 + y, 10, 2, k.a);
+        if (k.wrap) for (let i = 0; i < 4; i++) box(-5, -15 + i * 3 + y, 10, 1, k.d);
+        ob(-4, -24 + y, 9, 8, k.pale ? '#c6d9b5' : k.wrap ? k.l : '#ffcc93');
+        if (k.helm || !k.pale) {
+          box(-5, -25 + y, 11, 4, k.helm ? k.a : k.d);
+          box(-1, -28 + y, 3, 3, k.a);
+        }
+        if (k.pale) {
+          box(-1, -26 + y, 4, 7, '#ffe36a');
+          box(0, -24 + y, 2, 3, '#c8302a');
+        }
+        if (k.horns)
+          for (const d of [-1, 1]) {
+            line(d * 3, -24 + y, d * 7, -30 + y, ink, 3);
+            line(d * 3, -24 + y, d * 7, -30 + y, '#fff0c8');
+          }
+        if (k.crown) for (let i = -4; i <= 4; i += 4) box(i, -29 + y, 2, 4, '#ffdf77');
+        eye(2, -21 + y, k.pale ? '#ff4a4a' : '#121630');
+        weaponArt(k.weapon || 'sword', 6, -13 + y, k);
+        ob(4, -15 + y, 3, 5, k.c);
+      }
+      function weaponArt(w, x, y, k) {
+        if (w === 'spear') {
+          line(x, y + 10, x + 4, y - 16, ink, 3);
+          line(x, y + 10, x + 4, y - 16, '#a9764a');
+          poly([x + 2, y - 15, x + 6, y - 22, x + 6, y - 14], '#e8f4ff');
+          box(x + 2, y - 14, 4, 2, k.a);
+        } else if (w === 'staff') {
+          line(x, y + 10, x + 1, y - 14, ink, 3);
+          line(x, y + 10, x + 1, y - 14, '#8a5a2a');
+          glow(x + 1, y - 16, 7, k.a + 'aa');
+          oo(x + 1, y - 16, 3, 3, k.a);
+        } else if (w === 'hammer') {
+          line(x - 2, y + 4, x + 5, y - 10, ink, 3);
+          line(x - 2, y + 4, x + 5, y - 10, '#8a5a2a');
+          ob(x + 1, y - 15, 9, 6, '#9aa3b5');
+          box(x + 1, y - 15, 9, 2, '#d8dee8');
+        } else if (w === 'fan') {
+          poly([x, y, x + 10, y - 10, x + 12, y - 2], ink);
+          poly([x + 1, y - 1, x + 9, y - 9, x + 11, y - 2], k.a);
+          for (let i = 0; i < 3; i++) line(x + 1, y - 1, x + 8 + i, y - 8 + i * 3, k.l || '#fff');
+        } else if (w === 'claw')
+          for (let i = 0; i < 3; i++) {
+            line(x, y + i * 2, x + 7, y - 4 + i * 3, ink, 2);
+            line(x, y + i * 2, x + 7, y - 4 + i * 3, '#fff4d8');
+          }
+        else {
+          g.save();
+          g.translate(x, y + 4);
+          blade(0, 0, k.l || '#e8f4ff', 15);
+          g.restore();
+        }
+      }
+      // rồng: thân dài nhiều đốt, sừng và râu.
+      function dragonArt(k, f) {
+        for (let i = 0; i < 10; i++) {
+          const x = -22 + i * 3.6,
+            y = -10 - Math.sin(i * 0.6 + f * 0.8) * 5 - i * 0.4,
+            r = 4 - Math.abs(i - 6) * 0.2;
+          if (k.bone) {
+            box(x - 1, y - r, 3, r * 2, k.l);
+            line(x, y - r, x - 1, y - r - 3, k.d);
+          } else {
+            oo(x, y, r, r, i % 2 ? k.c : k.d);
+            box(x - 1, y - r - 2, 2, 2, k.a);
+          }
+        }
+        for (const d of [-14, -2])
+          for (const s of [0, 1]) line(d + s * 2, -8, d - 2 + s * 4, -1, ink, 2);
+        const hx = 16,
+          hy = -16 - Math.sin(10 * 0.6 + f * 0.8) * 3;
+        oo(hx, hy, 6, 4, k.bone ? k.l : k.c);
+        ob(hx + 4, hy - 1, 5, 3, k.l);
+        for (const d of [0, 4]) {
+          line(hx - 3 + d, hy - 3, hx - 7 + d, hy - 9, ink, 3);
+          line(hx - 3 + d, hy - 3, hx - 7 + d, hy - 9, k.a);
+        }
+        line(hx + 7, hy + 2, hx + 12, hy + 6 + (f % 2), k.a);
+        eye(hx, hy - 2, k.bone ? '#ff4a4a' : '#ffe342');
+        if (k.crest) glow(hx, hy, 10, '#ffe94a66');
+      }
+      // Đầu loài cho dạng thành tinh.
+      function spiritHead(k, s, x, y, f) {
+        const sh = s.khuon;
+        if (sh === 'chim') {
+          oo(x, y, 5, 5, k.c);
+          poly([x + 3, y - 1, x + 9, y + 1, x + 3, y + 2], k.a || '#ffdf77');
+          eye(x + 1, y - 2);
+          if (k.moth || k.bat)
+            for (const d of [-2, 2]) {
+              line(x + d, y - 4, x + d * 2, y - 9, ink);
+              box(x + d * 2 - 1, y - 10, 2, 2, k.a);
+            }
+          else
+            for (let i = 0; i < 3; i++) {
+              line(x - 2 - i, y - 4, x - 4 - i * 2, y - 9 + i, ink, 2);
+              box(x - 4 - i * 2, y - 9 + i, 2, 2, k.l);
+            }
+          return;
+        }
+        if (sh === 'ran' || sh === 'rong') {
+          oo(x, y, 5, 5, k.c);
+          ob(x + 3, y - 1, 4, 3, k.l);
+          eye(x + 1, y - 3, sh === 'rong' ? '#ffe342' : '#ff4a4a');
+          if (sh === 'rong' || k.fish)
+            for (const d of [-3, 1]) {
+              line(x + d, y - 4, x + d - 3, y - 10, ink, 3);
+              line(x + d, y - 4, x + d - 3, y - 10, k.a);
+            }
+          else {
+            oo(x - 3, y - 1, 4, 6, k.d);
+            oo(x, y, 5, 5, k.c);
+            eye(x + 1, y - 3, '#ff4a4a');
+          }
+          return;
+        }
+        if (sh === 'trung') {
+          oo(x, y, 5, 4, k.c);
+          for (const d of [-2, 2]) {
+            line(x + d, y - 3, x + d * 2 + 2, y - 9, ink);
+            box(x + d * 2 + 1, y - 10, 2, 2, k.a);
+          }
+          eye(x + 1, y - 2);
+          eye(x + 3, y - 1);
+          return;
+        }
+        if (sh === 'hon') {
+          glow(x, y, 9, k.a + '77');
+          oo(x, y, 5, 6, k.c);
+          box(x - 2, y - 2, 6, 2, ink);
+          box(x - 1, y - 2, 5, 1, k.l);
+          if (k.hair || s.base === 48) for (let i = 0; i < 5; i++) box(x - 5 + i, y - 6 + (i % 2), 2, 12 - i, k.a);
+          return;
+        }
+        if (sh === 'da') {
+          ob(x - 4, y - 5, 9, 9, k.c);
+          box(x - 2, y - 2, 7, 2, ink);
+          box(x - 1, y - 2, 5, 1, k.a);
+          return;
+        }
+        if (sh === 'binh') {
+          ob(x - 4, y - 4, 8, 8, k.pale ? '#c6d9b5' : '#ffcc93');
+          box(x - 5, y - 6, 10, 3, k.d);
+          box(x - 1, y - 9, 3, 3, k.a);
+          eye(x + 1, y - 1, k.pale ? '#ff4a4a' : '#121630');
+          return;
+        }
+        // thu
+        oo(x, y, 5, 5, k.c);
+        ob(x + 3, y, 4, 3, k.l);
+        box(x + 6, y, 2, 2, ink);
+        eye(x, y - 2);
+        earArt(k.ears === 'none' && !k.horn ? { ...k, ears: 'point' } : k, x - 1, y - 4);
+      }
+      // Thành tinh: đứng hai chân, mặc y phục, giữ nét của loài.
+      function spirit(k, s, f) {
+        const y = f % 2,
+          r = k.a,
+          sh = s.khuon;
+        if (sh === 'chim')
+          for (const d of [-1, 1]) {
+            poly([-2, -19 + y, -13, -26 + y + d * f, -11, -12 + y], ink);
+            poly([-2, -18 + y, -11, -24 + y + d * f, -10, -13 + y], k.d);
+          }
+        if (sh === 'ran' || sh === 'rong' || k.tail)
+          for (let i = 0; i < 5; i++) oo(-5 - i * 2, -5 - i * 2 + Math.sin(f + i) * 1.5, 2, 2, i % 2 ? k.c : k.d);
+        if (sh === 'trung' && k.sting) poly([-6, -10, -12, -22 + y, -8, -24 + y, -9, -20 + y, -5, -13], k.c);
+        for (const d of [-1, 1]) ob(d * 3 - 1 + (d > 0 ? (f % 2) * 2 - 1 : 0), -6, 3, 6, k.d);
+        ob(-6, -18 + y, 12, 13, r);
+        box(-5, -17 + y, 10, 2, k.c);
+        box(-6, -10 + y, 12, 2, '#ffdf77');
+        line(-1, -17 + y, 2, -11 + y, k.l || '#fff');
+        for (let i = 0; i < 4; i++) box(-6 - i, -7 + i + y, 12 + i * 2, 1, i === 3 ? '#ffdf77' : r);
+        ob(-7, -16 + y, 3, 7, k.c);
+        spiritHead(k, s, 1, -22 + y, f);
+        weaponArt(k.weapon || 'sword', 6, -12 + y, k);
+        ob(5, -14 + y, 3, 4, k.c);
+      }
+      function tplArt(id, f) {
+        const s = SPEC[id] || { khuon: 'thu', base: 1 },
+          k = look(id);
+        if (s.tinh) return spirit(k, s, f);
+        const fn = { thu: quad, chim: bird, ran: serpent, trung: bug, cay: treeArt, da: golem, hon: ghost, binh: trooper, rong: dragonArt }[s.khuon];
+        (fn || quad)(k, f);
+      }
       function mobSprite(id, f) {
         return sheet('m' + id + '_' + f, 80, 72, () => {
           g.translate(40, 68);
-          monsters[id](f);
+          if (id < 12 && !SPEC[id]?.tinh && monsters[id]) monsters[id](f);
+          else tplArt(id, f);
         });
       }
       function swordAura(x, y, r, c, t) {
@@ -6864,17 +7739,17 @@ function showNames() {
           x = round(e.x),
           y = round(e.y),
           dy = y - e.h - 8;
-        if (n && id >= 4) {
+        if (n && e.prop) {
           prop(e);
           return;
         }
         if (e.onGround) oval(x, y, 9 * scale, 2, '#05132366');
         if (e === player || b || n) {
-          label(n ? T.npc[id] : e.name, x, dy+2, n?gold:b?'#9affd3':'#fff',8,n?3:b?2:0);
+          label(n ? npcName(e) : e.name, x, dy+2, n?gold:b?'#9affd3':'#fff',8,n?3:b?2:0);
           if(e===player && data.title)label(data.title,x,dy+2,'#ffdc70',7.5,1);
           if(n && marker(id))label(marker(id),x,dy-8,'#ffdc39',11,5);
-        } else if (m && (e.show > 0 || e.elite || e.boss)) {
-          label(T.mobs[id], x, dy - 4, e.elite ? gold : '#fff');
+        } else if (m && (e.show > 0 || e.elite || e.boss || e.tinh)) {
+          label(T.mobs[id], x, dy - 4, e.tinh ? '#ffe14a' : e.elite || e.boss ? gold : '#fff');
           box(x - 14, dy - 2, 28, 3, ink);
           box(x - 13, dy - 1, (26 * e.hp) / e.maxHp, 1, '#ff544b');
         }
@@ -6907,7 +7782,8 @@ function showNames() {
               blade(36 * Math.cos(a), -7 + 16 * Math.sin(a), '#64e3ff', 10);
             }
         }
-        if (e.boss) swordAura(0, 0, 29, col, t);
+        if (e.boss) swordAura(0, 0, 29 / scale, col, t);
+        if (e.tinh) swordAura(0, 0, 13, '#ffd24a', t);
         if (e.immune > 0 && f % 2) g.globalAlpha = 0.5;
         const sprite = custom.get((m ? 'mob' : n ? 'npc' : 'hero') + id),
           s = e.state,
@@ -6939,7 +7815,7 @@ function showNames() {
           let cloth = e === player && data.equip[1] ? T.colors[data.equip[1].rarity] : e.trim,
             sword = e === player && data.equip[0] ? T.colors[data.equip[0].rarity] : '';
           if (e.enchant >= 7) glow(-5, -13, 18, '#fff8a982');
-          g.drawImage(heroSprite(id, s, frame, cloth, sword, n && id < 2), -24, -32);
+          g.drawImage(heroSprite(n ? e.look : id, s, frame, cloth, sword, n && (id < 2 || id === 9)), -24, -32);
           if (e.enchant >= 7) {
             g.globalAlpha = 0.65;
             line(-10, -7, -2, -15, sword || gold);
@@ -7250,15 +8126,21 @@ function showNames() {
       class Monster extends Entity {
         constructor(x, y, id) {
           super(x, y, id);
-          let m = C.mobs[id];
+          let m = C.mobs[id],
+            sp = SPEC[id] || {};
+          // Cách đánh và thân hình theo cột kieu và khuon.
+          this.kieu = sp.kieu;
+          this.khuon = sp.khuon;
+          this.tinh = !!sp.tinh;
+          this.tone = SKIN[sp.base]?.a;
           this.elite = C.elite.includes(id);
-          this.scale = this.elite ? (id === 3 ? 2 : 1.5) : 1;
+          this.scale = this.elite ? (id === 3 ? 2 : 1.5) : this.tinh ? 1.4 : 1;
           this.hp = this.maxHp = m[0];
           this.atk = m[1];
           this.def = m[2];
-          this.flying = C.air.includes(id);
+          this.flying = this.kieu === 'bay' || this.khuon === 'hon' || this.khuon === 'rong' || id === 7;
           this.w = (id === 0 ? 13 : 18) * this.scale;
-          this.h = (id === 0 ? 13 : 20) * this.scale;
+          this.h = (id === 0 ? 13 : this.tinh ? 24 : 20) * this.scale;
           this.ai = 'PATROL';
           this.cool = rand(0.2, 1);
           this.think = rand(1, 2);
@@ -7266,16 +8148,22 @@ function showNames() {
           this.target = null;
           this.summon = 0;
           this.turn = 0;
-          this.heavy = id === 5;
+          this.heavy = this.kieu === 'nang';
           this.alert = false;
           this.dive = 0;
         }
       }
       class Boss extends Monster {
-        constructor(x, y) {
-          super(x, y, 11);
-          this.w = 55;
-          this.h = 60;
+        constructor(x, y, id = 11) {
+          super(x, y, id);
+          if (id === 11) {
+            this.w = 55;
+            this.h = 60;
+          } else {
+            this.scale = 2.2;
+            this.w = 40;
+            this.h = 44;
+          }
           this.boss = true;
           this.phase = 1;
           this.heavy = true;
@@ -7287,6 +8175,9 @@ function showNames() {
           super(x, y, id);
           this.facing = -1;
           this.trim = id === 2 ? '#f34631' : gold;
+          // Đồ vật (bảng, vườn, rương, bồ đoàn) tách khỏi người.
+          this.prop = id >= 4 && id <= 7;
+          this.look = id === 8 ? 3 : id === 9 ? 0 : id;
         }
       }
       function aura(e) {
@@ -7296,9 +8187,11 @@ function showNames() {
         let a = e.profile,
           b = e instanceof Companion,
           v = equipment(b ? [] : data.equip),
-          r = C.factor[a.realm],
+          L = levelOf(a),
+          r = HE_SO[L],
           s = C.schools[e.id];
         e.realm = a.realm;
+        e.L = L;
         e.enchant = 0;
         if (!b) for (let i of data.equip) if (i) e.enchant = Math.max(e.enchant, i.plus);
         for (let k of keys) e[k] = v[k] || 0;
@@ -7527,13 +8420,28 @@ function showNames() {
       function earn(e, n) {
         if (e === tree || e?.summoned) e = player;
         if (!(e instanceof Player)) return;
+        // Hơn map từ 8 bậc trở lên chỉ nhận 10% Tu Vi.
         let a = e.profile,
-          v = round(n * (e.realm - C.mapRealms[map.id] >= 2 ? C.low : 1));
+          before = e.L,
+          v = round(n * (levelOf(a) - map.info.L >= 8 ? C.low : 1));
         a.xp += v;
         a.insight += v;
         e.gain += v;
         if (!e.group) e.group = 0.5;
         if (e === pet) growPet();
+        levelCheck(e, before);
+      }
+      // Lên bậc nhỏ tự động, có hiệu ứng ngắn. Đại cảnh giới vẫn cần Đột Phá.
+      function levelCheck(e, before = e.L) {
+        const L = levelOf(e.profile);
+        if (L === e.L && L === before) return;
+        if (L !== e.L) recalc(e);
+        if (L > before) {
+          wave(e, aura(e) || gold, 46);
+          float(e, SUB[L & 3], gold, 2);
+          sound('bell');
+          if (e === player) toast(rankName(L));
+        }
       }
       const plain = {};
       function harm(a, b, m = 1, opt = plain) {
@@ -7577,7 +8485,6 @@ function showNames() {
           }
         }
         if (enemy) {
-          earn(a, n);
           if (a) {
             b.alert = true;
             b.target = a;
@@ -7599,7 +8506,7 @@ function showNames() {
         return n;
       }
       function die(free) {
-        if (!free) data.gold -= Math.floor(data.gold * C.penalty);
+        if (!free && !inDungeon()) data.gold -= Math.floor(data.gold * C.penalty);
         player.hp = 0;
         player.flying = player.demon = false;
         player.cast = 0;
@@ -7618,7 +8525,13 @@ function showNames() {
         player.immune = C.immune;
         player.hurt = 0;
         player.vx = player.vy = 0;
-        if (home) enterMap(0);
+        if (home) {
+          if (inDungeon()) {
+            const town = data.run?.town ?? TOWN[map.info.zone];
+            data.run = null;
+            enterMap(town);
+          } else enterMap(0);
+        }
         save();
       }
       function kill(b, a) {
@@ -7629,10 +8542,14 @@ function showNames() {
         if (b.minion) return;
         const id = b.id,
           m = C.mobs[id],
-          tier = Math.max(0, map.id - 2);
-        earn(a, m[3]);
+          L = map.info.L,
+          tier = L < 8 ? 0 : L < 16 ? 1 : 2;
+        // Người chơi và Đạo Đồng đều nhận đủ Tu Vi, dù ai ra đòn cuối.
+        for (const e of [player, pet]) if (e) earn(e, m[3]);
         questKill(id);
-        if (b.elite || b.boss) data.schedule[id] = now() + 1000 * m[8];
+        if ((b.elite || b.boss) && !inDungeon()) data.schedule[id] = now() + 1000 * m[8];
+        if (b.tinh && b.key) data.schedule[b.key] = now() + 1000 * m[8];
+        if (b.boss && inDungeon()) return dungeonWin(b);
         if (b.boss) {
           data.gold += m[4];
           giveOrb(0);
@@ -7643,7 +8560,14 @@ function showNames() {
           return;
         }
         drop(b, null, int(m[4], m[5]));
-        if (map.id === 2 && Math.random() < C.loot[0]) drop(b, item('herb'));
+        if (map.info.type === 'quai' && map.info.zone === 0 && Math.random() < C.loot[0]) drop(b, item('herb'));
+        if (b.tinh) {
+          // Thành tinh: trang bị 35%, Luyện Khí Thạch 50%, ngọc 10% từ bậc 8.
+          if (Math.random() < C.tinhLoot[0]) drop(b, gear(tier, null, null, true));
+          if (Math.random() < C.tinhLoot[1]) drop(b, item('stone'));
+          if (L >= 8 && Math.random() < C.tinhLoot[2]) drop(b, item('gem' + int(0, 3)));
+          return;
+        }
         if (Math.random() < C.loot[b.elite ? 2 : 1]) drop(b, gear(tier, null, null, b.elite));
         if (Math.random() < C.loot[3]) drop(b, item('stone'));
         if (tier > 0 && Math.random() < C.loot[4]) drop(b, item('gem' + int(0, 3)));
@@ -7778,35 +8702,40 @@ function showNames() {
         }
       }
       function monsterAttack(e, a) {
+        // Cách đánh theo cột kieu. Tinh anh và boss cũ giữ đòn riêng.
         let id = e.id,
+          k = e.kieu,
           x = e.x,
           y = e.y;
-        if (id === 2 || id === 4)
-          shoot(e, id === 2 ? 'fire' : 'sword', id === 2 ? 91 : 165, 205, 1, id === 2 ? '#ff682e' : '#8fffff', a);
-        else if (id === 7) {
+        if (k === 'ban' && id !== 7) {
+          const sw = e.khuon === 'hon' || e.khuon === 'binh';
+          shoot(e, sw ? 'sword' : 'fire', id === 2 ? 91 : sw ? 165 : 120, 205, 1, id === 2 ? '#ff682e' : id === 4 ? '#8fffff' : e.tone || '#ff682e', a);
+          if (e.tinh) shoot(e, sw ? 'sword' : 'fire', 120, 205, 0.6, e.tone || '#ff682e', a).vy -= 30;
+        } else if (id === 7) {
           for (let j = 0; j < 5; j++) {
             let p = shoot(e, 'home', 105, 255, 0.54, '#f3a8ff', a);
             p.x += Math.cos(j * 1.25) * 44;
             p.y += Math.sin(j * 1.25) * 32;
           }
-        } else if (id === 9) {
+        } else if (k === 'chum') {
           for (let j = -2; j <= 2; j++) {
-            let p = shoot(e, 'fire', 135, 125, 0.62, '#ff5928', a);
+            let p = shoot(e, 'fire', 135, 125, 0.62, id === 9 ? '#ff5928' : e.tone || '#ff5928', a);
             p.vy += j * 28;
           }
-        } else if (id === 5) {
-          wave(e, '#ffbc6e', 52);
-          if (dist(e, a) < 57) harm(e, a);
+        } else if (k === 'nang') {
+          wave(e, '#ffbc6e', 52 * e.scale);
+          if (dist(e, a) < 57 * e.scale) harm(e, a);
         } else {
           if (id === 3 && e.turn % 4 === 0) minions(e, 1, 2);
-          if (id === 1 || id === 3 || id === 6) {
+          if (k === 'lao' || k === 'bay') {
             e.dive = 0.21;
-            e.vx = e.facing * (id === 6 ? 350 : 200);
-            e.vy = id === 6 ? (a.y - y) * 4 : -64;
+            e.vx = e.facing * (k === 'bay' ? 350 : 200);
+            e.vy = k === 'bay' ? (a.y - y) * 4 : -64;
             e.hit = false;
           } else if (within(e, a, C.mobs[id][6] + 7)) {
-            harm(e, a, id === 8 ? 0.7 : 1);
-            if (id === 8) e.double = 0.23;
+            const twice = k === 'can' && id !== 0 && id !== 10;
+            harm(e, a, twice ? 0.7 : 1);
+            if (twice) e.double = 0.23;
           }
           emit(x + e.facing * 8, y - e.h * 0.5, '#ff7741', 0, 0, 0.19, e.facing, 'slash');
         }
@@ -7820,8 +8749,8 @@ function showNames() {
           scene.shake = 0.5;
           sound('boom');
           wave(e, '#ff5538', 95);
-          if (phase === 2) minions(e, 8, 4);
-          if (phase === 3) e.atk = C.mobs[11][1] * C.bossRage;
+          if (phase === 2) minions(e, e.id === 11 ? 8 : NORMAL[map.info.L], 4);
+          if (phase === 3) e.atk = C.mobs[e.id][1] * C.bossRage;
         }
         if (e.ai === 'WINDUP') {
           e.think -= dt;
@@ -7879,7 +8808,7 @@ function showNames() {
         if (!e.hp) {
           e.dead += dt;
           e.machine.update(dt);
-          if (!e.minion && !e.elite && !e.boss && e.dead >= C.mobs[e.id][8] && normalCount() < C.maxMobs) {
+          if (!e.minion && !e.elite && !e.boss && !e.tinh && !inDungeon() && e.dead >= C.mobs[e.id][8] && normalCount() < C.maxMobs) {
             Object.assign(e, new Monster(e.sx, e.sy, e.id));
             e.machine.e = e;
           }
@@ -7964,7 +8893,7 @@ function showNames() {
             e.vy = 0;
           } else {
             e.ai = 'CHASE';
-            let ranged = id === 2 || id === 4 || id === 7;
+            let ranged = e.kieu === 'ban' || id === 7;
             e.vx =
               (d > (ranged ? 105 : m[6] * 0.66) ? 1 : ranged && d < 81 ? -1 : 0) *
               e.facing *
@@ -8489,17 +9418,24 @@ function showNames() {
         const a = nearby();
         if (!a) return;
         if (a.portal != null) {
-          transition(a.portal, true);
+          go(a.portal);
           return;
         }
-        if (a.id < 4) {
+        if (!a.prop) {
           a.talking = true;
           a.machine.set('TALK');
+          scene.talkName = npcName(a);
+          scene.talkLook = a.look;
+          scene.talkTrim = a.sect ? SECTS[a.sect][1] : '';
           openPanel('talk', a.id);
         } else if (a.id === 7) {
           player.med = !player.med;
           toast(player.med ? 'Tụ Linh ×2 · Di chuyển để đứng lên' : 'Đã ngừng Tụ Linh');
         } else openPanel(['daily', 'garden', 'chest'][a.id - 4]);
+      }
+      function npcName(e) {
+        if (e.id >= 8 && SECTS[e.sect]) return T.npc[e.id] + ' ' + SECTS[e.sect][0];
+        return T.npc[e.id];
       }
       function marker(id) {
         let q = data.quest;
@@ -8540,7 +9476,10 @@ function showNames() {
         if (data.day === today()) return;
         data.day = today();
         data.daily = [];
-        let ids = player.realm < 2 ? [0, 1, 2] : player.realm < 4 ? [4, 5, 6] : [6, 8, 9];
+        // Ba loài quanh bậc hiện tại của người chơi.
+        const L = levelOf(data),
+          lo = clamp(L - 1, 0, 25);
+        let ids = [NORMAL[lo], NORMAL[lo + 1], NORMAL[lo + 2]];
         while (ids.length) {
           let id = ids.splice(int(0, ids.length - 1), 1)[0],
             n = int(3, 10);
@@ -8586,13 +9525,15 @@ function showNames() {
         return q.i === 1 ? 'Linh Thảo ' + Math.min(count('herb'), 5) + '/5 → Lão Đan Sư' : T.quests[q.i];
       }
       function questMap() {
+        // Map gần nhất có loại quái cần hạ, tính theo đường nối.
         let q = data.quest;
         if (q.i >= 11) return map.id;
-        return !q.active || q.done
-          ? 1
-          : [2, count('herb') >= 5 ? 1 : 2, 1, map.id, 2, 2, 3, map.id, 4, 4, data.orbs.every(Boolean) ? 1 : 4][
-              q.i
-            ];
+        if (!q.active || q.done) return 1;
+        const need = goals[q.i].find(([id, n]) => (q.hits[id] || 0) < n);
+        if (need) return nearestMap(MOBMAPS[need[0]]);
+        if (q.i === 1) return count('herb') >= 5 ? 1 : nearestMap(MOBMAPS[0]);
+        if (q.i === 10) return data.orbs.every(Boolean) ? 1 : 4;
+        return q.i === 2 ? 1 : map.id;
       }
       function elder() {
         let q = data.quest;
@@ -8609,7 +9550,8 @@ function showNames() {
         switch (q.i) {
           case 0:
             data.gold += 200;
-            data.xp += 500;
+            data.xp += 100;
+            levelCheck(player);
             break;
           case 1:
             rewardItem(item('pill', 3));
@@ -8677,7 +9619,8 @@ function showNames() {
         for (let [j, s] of ledges) rows[j] = row(s, w);
         return { id, rows, width: w * 16, height: h * 16 };
       }
-      const maps = [
+      // Địa hình gốc của map 0–4 được giữ nguyên, chỉ thay quái và thêm cửa.
+      const oldMaps = [
         area(0, 30, 17, '.5N.6S.2N.5N.6P'),
         area(1, 60, 17, '.1P.10S.N.9N.8N.8N.7N.7P'),
         area(2, 120, 17, '.1P.3S.4M.6M.7M.7M.6M.7M.7M.6M.6M.8M.6M.6M.10M.8P', [
@@ -8708,7 +9651,8 @@ function showNames() {
           '.16^^^^^.23^^^^^.24^^^^^^.23^^^^'
         ),
       ];
-      const kinds = [
+      // Danh sách quái cũ chỉ còn dùng để tìm chỗ đứng của tinh anh và boss.
+      const oldKinds = [
           [],
           [],
           [0, 0, 0, 0, 0, 1, 1, 2, 1, 2, 1, 2, 3],
@@ -8719,33 +9663,221 @@ function showNames() {
           [5, 7, 6],
           [0, 1, 4, 2, 3],
         ];
-      function normalCount() {
-        return enemies.filter((e) => e.hp && !e.elite && !e.boss).length;
+      // Mỗi vùng có một map quái cao 34 ô. Vùng Trúc Cơ dùng Vạn Kiếm Sơn.
+      const TALL = [9, 25, 52, 65, 79, 93];
+      // Thành phần quái của từng map theo bảng QUAI.
+      function roster(info) {
+        const L = info.L,
+          n = NORMAL[L],
+          p = NORMAL[Math.max(0, L - 1)],
+          t = TINH[L];
+        if (info.type === 'phoban') {
+          if (info.right < 0) return [BOSS[info.zone][1]];
+          return info.left < 0 ? Array(10).fill(n) : [n, n, n, n, n, n, t, n, n, t];
+        }
+        if (info.type !== 'quai') return [];
+        if (L === 0) return info.tinh ? [n, n, n, n, n, n, n, t, n, n, t, n] : Array(12).fill(n);
+        // Quái bậc dưới đứng gần lối vào. Thành tinh đứng ở nửa cuối map.
+        return info.tinh ? [p, n, p, n, p, n, n, t, n, n, t, n] : [p, n, p, n, p, n, p, n, n, n, n, n];
       }
-      function scanMap(m) {
+      // Map nào có loài nào, để tìm map nhiệm vụ gần nhất.
+      const MOBMAPS = {};
+      for (const m of MAPI)
+        if (m.type === 'quai') for (const id of new Set(roster(m))) (MOBMAPS[id] = MOBMAPS[id] || []).push(m.id);
+      Object.assign(MOBMAPS, { 3: [2], 7: [3], 10: [4], 11: [4] });
+      function links(id) {
+        const m = MAPI[id];
+        return [m.left, m.right, ...m.doors].filter((x) => x >= 0);
+      }
+      // Khoảng cách theo đường nối, tính một lần cho mỗi map xuất phát.
+      const hops = {};
+      function route(from) {
+        if (hops[from]) return hops[from];
+        const d = { [from]: 0 },
+          first = { [from]: null },
+          q = [from];
+        while (q.length) {
+          const a = q.shift();
+          for (const b of links(a))
+            if (d[b] == null) {
+              d[b] = d[a] + 1;
+              first[b] = first[a] == null ? b : first[a];
+              q.push(b);
+            }
+        }
+        return (hops[from] = { d, first });
+      }
+      function surface(m, i) {
+        for (let j = 0; j < m.rows.length; j++) if ('#^'.includes(m.rows[j][i])) return j;
+        return m.rows.length - 3;
+      }
+      // Rải quái đều theo chiều dài, cách cổng và cửa ít nhất 8 ô, tránh dung nham.
+      function placeMobs(m) {
+        const list = roster(m.info);
+        m.spawns = m.fixed ? m.fixed.slice() : [];
+        if (!list.length) return;
+        const w = m.rows[0].length,
+          doors = m.actors.filter((a) => a.portal != null && !a.edge).map((a) => Math.floor(a.x / 16)),
+          from = m.info.left >= 0 || m.id === 1 ? 9 : 6,
+          to = w - (m.info.right >= 0 ? 10 : 6),
+          ok = (i) =>
+            i >= from &&
+            i <= to &&
+            doors.every((d) => Math.abs(d - i) >= 8) &&
+            !m.rows.some((s) => s[i] === '^') &&
+            !m.fixed?.some((a) => Math.abs(a.x / 16 - i) < 3);
+        list.forEach((id, k) => {
+          let i = round(from + ((k + 0.5) * (to - from)) / list.length);
+          for (let n = 0; n < 12 && !ok(i); n++) i += n % 2 ? n : -n;
+          if (!ok(i)) i = round(from + ((k + 0.5) * (to - from)) / list.length);
+          m.spawns.push({ x: i * 16 + 8, y: surface(m, i) * 16, id, tinh: !!SPEC[id]?.tinh, k });
+        });
+      }
+      function gate(m, i, portal, edge) {
+        return { x: i * 16 + 8, y: surface(m, i) * 16, portal, edge };
+      }
+      // Map 0–4: đọc ký hiệu cũ, đổi cổng sang bảng nối mới.
+      function oldMap(m) {
+        const info = (m.info = MAPI[m.id]);
         m.actors = [];
-        m.spawns = [];
+        m.fixed = [];
         let n = 0,
           k = 0;
         m.rows.forEach((s, j) => {
           for (let i = 0; i < s.length; i++) {
-            let c = s[i],
+            const c = s[i],
               x = i * 16 + 8,
               y = j * 16 + 16;
             if (c === 'S') m.start = { x, y };
-            if (c === 'P') m.actors.push({ x, y, portal: m.id + (i < s.length / 2 ? -1 : 1) });
+            if (c === 'P') {
+              const left = i < s.length / 2,
+                to = left ? info.left : info.right;
+              if (to >= 0) m.actors.push({ x, y, portal: to, edge: left ? -1 : 1 });
+            }
             if (c === 'N') m.actors.push(new NPC(x, y, npcOrder[m.id][n++]));
-            if (c === 'M' || c === 'B') m.spawns.push({ x, y, id: c === 'B' ? 11 : kinds[m.id][k++] });
+            if (c === 'M' || c === 'B') {
+              const id = c === 'B' ? 11 : oldKinds[m.id][k++];
+              if (C.elite.includes(id) || id === 11) m.fixed.push({ x, y, id });
+            }
           }
         });
+        m.rows = m.rows.map((s) => s.replace(/[MB]/g, '.'));
+        // Map cũ chưa có cổng ở mép nào thì thêm cổng theo bảng nối.
+        const w = m.rows[0].length;
+        if (info.left >= 0 && !m.actors.some((a) => a.edge === -1)) m.actors.push(gate(m, 1, info.left, -1));
+        if (info.right >= 0 && !m.actors.some((a) => a.edge === 1)) m.actors.push(gate(m, w - 2, info.right, 1));
+        for (const [j, to] of info.doors.entries()) m.actors.push(gate(m, [29][j] ?? 30 + j * 6, to, 0));
+        placeMobs(m);
+        return m;
       }
-      function spawnTime() {
-        let time = now();
-        for (let a of map.spawns) {
-          if (!C.elite.includes(a.id) && a.id !== 11) continue;
-          if (data.schedule[a.id] > time || enemies.some((b) => b.id === a.id && b.hp)) continue;
-          enemies.push(a.id === 11 ? new Boss(a.x, a.y) : new Monster(a.x, a.y, a.id));
+      // Map mới: dựng địa hình theo rng(id), cố định giữa các lần vào.
+      function makeMap(info) {
+        const id = info.id,
+          r = rng(id * 7919 + 13),
+          q = info.type,
+          flat = q !== 'quai' && q !== 'phoban',
+          w = q === 'quai' ? 90 + Math.floor(r() * 51) : 45 + Math.floor(r() * 36),
+          h = TALL.includes(id) ? 34 : 17,
+          top = Array(w);
+        let base = h - 3;
+        for (let i = 0; i < w; ) {
+          const run = 6 + Math.floor(r() * 9);
+          for (let k = 0; k < run && i < w; k++) top[i++] = base;
+          if (!flat) base = clamp(base + (r() < 0.5 ? -1 : 1) * (r() < 0.3 ? 2 : 1), h - 6, h - 3);
         }
+        for (let i = 0; i < 7; i++) {
+          top[i] = top[7];
+          top[w - 1 - i] = top[w - 8];
+        }
+        const rows = [];
+        for (let j = 0; j < h; j++) {
+          let s = '';
+          for (let i = 0; i < w; i++) s += j >= top[i] ? '#' : '.';
+          rows.push(s);
+        }
+        const set = (j, i, c) => (rows[j] = rows[j].slice(0, i) + c + rows[j].slice(i + 1));
+        const m = { id, info, rows, width: w * 16, height: h * 16, actors: [] };
+        // Bục một chiều: mỗi tầng cao 3 ô so với chỗ đứng bên dưới.
+        if (!flat) {
+          const tiers = h > 17 ? 7 : 2;
+          for (let i = 10; i < w - 12; i += 7 + Math.floor(r() * 9)) {
+            if (r() < 0.35) continue;
+            let len = 4 + Math.floor(r() * 4),
+              x = i,
+              floor = Math.min(...top.slice(x, x + len));
+            for (let t = 0; t < tiers; t++) {
+              const j = floor - 3;
+              if (j < 3 || x + len >= w - 8) break;
+              for (let k = 0; k < len; k++) set(j, x + k, '=');
+              floor = j;
+              if (t && r() < 0.3) break;
+              x += Math.floor(r() * 5) - 2;
+              len = 4 + Math.floor(r() * 4);
+            }
+          }
+          // Dung nham ở vùng Nguyên Anh, xa cổng.
+          if (info.zone === 4 && q === 'quai')
+            for (let i = 16; i < w - 18; i += 18 + Math.floor(r() * 14)) {
+              const len = 3 + Math.floor(r() * 3);
+              if (top.slice(i - 1, i + len + 1).every((v) => v === top[i])) for (let k = 0; k < len; k++) set(top[i], i + k, '^');
+            }
+        }
+        if (info.left >= 0) m.actors.push(gate(m, 1, info.left, -1));
+        if (info.right >= 0) m.actors.push(gate(m, w - 2, info.right, 1));
+        // Người và cửa trong map an toàn, chia đều theo chiều dài.
+        const npcs =
+          q === 'thuong'
+            ? { 15: [3], 16: [3, 4], 17: [1, 2], 18: [], 19: [7] }[id] || [3, 1, 2]
+            : q === 'tongmon'
+              ? info.left < 0
+                ? [8]
+                : [9, 7]
+              : [];
+        const slots = [...info.doors.map((to) => ({ to })), ...npcs.map((n) => ({ n }))];
+        slots.forEach((s, k) => {
+          const i = round(10 + ((k + 0.5) * (w - 20)) / slots.length);
+          if (s.to != null) m.actors.push(gate(m, i, s.to, 0));
+          else {
+            const a = new NPC(i * 16 + 8, surface(m, i) * 16, s.n);
+            if (s.n >= 8) {
+              a.sect = info.zone;
+              a.trim = SECTS[info.zone][1];
+            }
+            m.actors.push(a);
+          }
+        });
+        const i0 = info.left >= 0 ? 4 : 6;
+        m.start = { x: i0 * 16 + 8, y: surface(m, i0) * 16 };
+        placeMobs(m);
+        return m;
+      }
+      const maps = MAPI.map((info) => (info.id < 5 ? oldMap(oldMaps[info.id]) : makeMap(info)));
+      function normalCount() {
+        return enemies.filter((e) => e.hp && !e.elite && !e.boss && !e.tinh).length;
+      }
+      function inDungeon() {
+        return map?.info.type === 'phoban';
+      }
+      function runsLeft(zone) {
+        const r = data.runs;
+        if (r.day !== today()) {
+          r.day = today();
+          r.n.fill(0);
+        }
+        return C.dungeon.runs - r.n[zone];
+      }
+      // Tinh anh, boss và thành tinh hồi sinh theo giờ đã lưu.
+      function spawnTime() {
+        if (!map || inDungeon()) return;
+        let time = now();
+        map.spawns.forEach((a, i) => {
+          const key = a.tinh ? 't' + map.id + '_' + i : a.id;
+          if (!a.tinh && !C.elite.includes(a.id) && a.id !== 11) return;
+          if (data.schedule[key] > time || enemies.some((b) => b.key === key && b.hp)) return;
+          const b = a.id === 11 ? new Boss(a.x, a.y, 11) : new Monster(a.x, a.y, a.id);
+          b.key = key;
+          enemies.push(b);
+        });
         if (
           data.schedule[11] > time &&
           data.schedule[11] - time <= C.bossNotice * 1000 &&
@@ -8762,36 +9894,113 @@ function showNames() {
         cut = { type: 'map', id, gate, time: 0 };
         sound('menu');
       }
+      // Kiểm tra trước khi sang map: cảnh giới, lượt phó bản, cổng tầng bị khóa.
+      function canGo(id) {
+        const info = MAPI[id],
+          here = map.info,
+          L = levelOf(data);
+        if (!info) return false;
+        if (info.type === 'quai' && L < info.L - 2) return fail('Cần đạt ' + rankName(info.L - 2));
+        if (info.type === 'phoban' && here.type !== 'phoban') {
+          if (L < info.zone * 4 + 1) return fail('Cần đạt ' + rankName(info.zone * 4 + 1));
+          if (runsLeft(info.zone) <= 0) return fail('Hôm nay đã hết lượt phó bản này');
+        }
+        if (here.type === 'phoban' && info.type === 'phoban' && id === here.right && !data.run?.cleared.includes(here.id))
+          return fail('Hạ hết quái để mở cổng');
+        return true;
+      }
+      function go(id) {
+        if (cut || !canGo(id)) return;
+        if (MAPI[id].type === 'phoban' && !inDungeon())
+          data.run = { zone: MAPI[id].zone, town: map.id, ends: now() + C.dungeon.time * 1000, cleared: [] };
+        transition(id, true);
+      }
+      function leaveDungeon(why) {
+        const town = data.run?.town ?? TOWN[map.info.zone] ?? 1;
+        data.run = null;
+        if (why) toast(why);
+        transition(town, true);
+      }
+      // Giữ trong cache nền của map hiện tại và map vừa rời.
+      function evict(keep) {
+        for (const k of cache.keys()) {
+          const m = /^(?:bg|ground|layer)(\d+)_?/.exec(k) || (/^van/.test(k) ? [0, '1'] : null);
+          if (m && !keep.includes(+m[1])) cache.delete(k);
+          else if (/^m\d+_/.test(k) && cache.size > 160) cache.delete(k);
+        }
+        for (const m of maps) if (!keep.includes(m.id)) m.layers = m.land = null;
+      }
       function enterMap(id, gate = false, load = false) {
         let old = map?.id;
         map = maps[id];
+        map.actors = map.actors.filter((a) => !a.exit);
         actors = map.actors;
         enemies = [];
         drops = [];
         shots = [];
         tree = null;
+        scene.khu = null;
         particles.reset();
         let start = gate ? actors.find((a) => a.portal === old) : map.start;
         if (!start) start = map.start;
-        player.x = load ? clamp(data.x, 8, map.width - 8) : start.x + (gate ? Math.sign(id - old) * 28 : 0);
+        const dir = start === map.start ? 0 : start.edge ? -start.edge : start.x < map.width / 2 ? 1 : -1;
+        player.x = load ? clamp(data.x, 8, map.width - 8) : clamp(start.x + dir * 28, 8, map.width - 8);
         player.y = load ? clamp(data.y, 26, map.height - 48) : start.y;
         player.vx = player.vy = 0;
-        player.facing = gate ? Math.sign(id - old) : 1;
+        player.facing = dir || 1;
         player.med = player.flying = player.charging = false;
         player.onGround = '#=^'.includes(tile(player.x, player.y));
         player.dash = player.rain = 0;
+        scene.lock = 0.5;
         data.map = id;
+        if (!inDungeon()) data.run = null;
+        else if (!data.run)
+          data.run = { zone: map.info.zone, town: TOWN[map.info.zone], ends: now() + C.dungeon.time * 1000, cleared: [] };
         if (!data.visited.includes(id)) {
           data.visited.push(id);
           scene.banner = 2;
         }
-        for (let a of map.spawns)
-          if (!C.elite.includes(a.id) && a.id !== 11) enemies.push(new Monster(a.x, a.y, a.id));
+        if (!(inDungeon() && data.run?.cleared.includes(id)))
+          map.spawns.forEach((a, i) => {
+            if (inDungeon()) enemies.push(SPEC[a.id]?.boss ? new Boss(a.x, a.y, a.id) : new Monster(a.x, a.y, a.id));
+            else if (!a.tinh && !C.elite.includes(a.id) && a.id !== 11) enemies.push(new Monster(a.x, a.y, a.id));
+          });
         spawnTime();
         camera(true);
         summonPet();
+        evict([id, old]);
         backgrounds();
+        for (const a of new Set(map.spawns.map((s) => s.id))) for (let f = 0; f < 4; f++) mobSprite(a, f);
         miniMap();
+        save();
+      }
+      // Phó bản: mở cổng khi hạ hết quái, đếm giờ, trao thưởng boss.
+      function dungeonStep() {
+        const run = data.run;
+        if (!inDungeon() || !run || cut) return;
+        if (now() > run.ends) return leaveDungeon('Hết giờ phó bản');
+        if (!run.cleared.includes(map.id) && !enemies.some((e) => e.hp && !e.minion)) {
+          run.cleared.push(map.id);
+          if (map.info.right >= 0) {
+            toast('Đã mở cổng sang ' + T.maps[map.info.right]);
+            sound('bell');
+          }
+        }
+      }
+      function dungeonWin(b) {
+        const z = map.info.zone,
+          m = C.mobs[b.id],
+          L = map.info.L,
+          tier = L < 8 ? 0 : L < 16 ? 1 : 2;
+        data.runs.n[z]++;
+        data.gold += int(m[4], m[5]);
+        rewardItem(gear(tier, Math.random() < 0.3 ? 3 : 2));
+        rewardItem(item('stone', C.dungeon.stones));
+        if (z >= 2) rewardItem(item('gem' + int(0, 3)));
+        actors.push({ x: b.sx, y: b.sy, portal: data.run?.town ?? TOWN[z], exit: true });
+        scene.shake = 0.5;
+        toast('Đã hạ ' + T.mobs[b.id] + ' · Còn ' + runsLeft(z) + ' lượt hôm nay');
+        sound('bell');
         save();
       }
       const skies = [
@@ -9218,6 +10427,7 @@ function vanBackgrounds() {
 
       function backgrounds() {
         if(map.id===1)return vanBackgrounds();
+        if (map.id >= 5) return worldBackgrounds();
         let id = map.id,
           r = rng(197 + id),
           base = id === 3 ? 496 : 224;
@@ -9328,7 +10538,8 @@ function vanBackgrounds() {
                 box(x, y, 16, 16, id === 4 ? '#371b2a' : '#162439');
                 for (let q = 0; q < 4; q++)
                   box(x + r() * 9, y + r() * 11, 3 + r() * 6, 2 + r() * 5, id === 4 ? '#592533' : '#24374b');
-                if (y === base) {
+                // Cỏ chỉ mọc khi ô phía trên trống.
+                if (!'#^'.includes(map.rows[j - 1]?.[i] ?? '#')) {
                   box(x, y, 16, 6, id === 4 ? '#8f3934' : '#32815e');
                   box(x, y, 16, 2, id === 4 ? '#ff9155' : '#bce769');
                   for (let k = 0; k < 7; k++)
@@ -9354,6 +10565,358 @@ function vanBackgrounds() {
           });
         });
       }
+      // Bộ cảnh nền theo vùng: trời (sáng, chiều, đêm), núi xa, vách gần, đất và cỏ.
+      const THEMES = [
+        {
+          sky: [['#5fb6e8', '#a8e2f0', '#eaf7c8'], ['#3a5a9a', '#e88a6a', '#ffd38a'], ['#10183a', '#2a3a6a', '#4a5a7a']],
+          far: ['#4c839b', '#679fb0', '#9bc6bd'],
+          near: ['#2b6476', '#337a84', '#539d94', '#90cca7'],
+          soil: ['#2a2a1e', '#3e3a26'],
+          top: ['#3f9a4a', '#bce769', '#76bf55'],
+          ledge: ['#7a4a2a', '#c58a4a'],
+          dust: '#fcffb5b0',
+        },
+        {
+          sky: [['#7ad0f0', '#c2ecf2', '#f2fbe6'], ['#4a6aa0', '#f0a07a', '#ffe0a0'], ['#0c1a34', '#1e3a5a', '#3a6a7a']],
+          far: ['#5a9aa8', '#7ab8b8', '#a8d8c8'],
+          near: ['#1f5a4a', '#2f7a5a', '#4a9a6a', '#8ad08a'],
+          soil: ['#1a2a2a', '#2a3e3a'],
+          top: ['#2f8a6a', '#a8f0a0', '#5ac080'],
+          ledge: ['#5a7a3a', '#a8d06a'],
+          dust: '#c8fff0a0',
+        },
+        {
+          sky: [['#6ab0e8', '#b8dcf6', '#fff0d8'], ['#3a4a8a', '#c87aa0', '#ffd8a8'], ['#0e1430', '#24346a', '#5a6aa8']],
+          far: ['#5a6a8a', '#7a8aa8', '#b8c6d8'],
+          near: ['#3a4a5a', '#526a7a', '#7a98a8', '#c8dce6'],
+          soil: ['#1e2232', '#2e3448'],
+          top: ['#5a8a7a', '#d8f0e8', '#8ab8a8'],
+          ledge: ['#92d1ef', '#fffbe1'],
+          dust: '#ffffffa0',
+          cloudLedge: 1,
+        },
+        {
+          sky: [['#f0b86a', '#f8d898', '#fff2c8'], ['#a8503a', '#f08a4a', '#ffd06a'], ['#1a1430', '#4a2a4a', '#8a4a4a']],
+          far: ['#c88a4a', '#d8a868', '#eac898'],
+          near: ['#8a5a2a', '#a8743a', '#c8985a', '#ead098'],
+          soil: ['#5a3a1e', '#7a5428'],
+          top: ['#d8a85a', '#fff0b8', '#c89048'],
+          ledge: ['#8a6a4a', '#d8b888'],
+          dust: '#ffe8b0a0',
+        },
+        {
+          sky: [['#3a1a2a', '#a12934', '#ff9844'], ['#2b1733', '#7a1a2a', '#e8582a'], ['#120a18', '#3a0a1a', '#7a1a1a']],
+          far: ['#842036', '#a43937', '#c74f31'],
+          near: ['#35162c', '#591836', '#842235', '#ee5537'],
+          soil: ['#371b2a', '#592533'],
+          top: ['#8f3934', '#ff9155', '#c1412e'],
+          ledge: ['#5a2a2a', '#c8603a'],
+          dust: '#ff6a21',
+        },
+        {
+          sky: [['#8ac8f0', '#d0ecff', '#ffffff'], ['#5a6ab0', '#c8a0d0', '#ffe0e8'], ['#081a2a', '#0e3a4a', '#1a6a6a']],
+          far: ['#8aa8c8', '#b0c8e0', '#e0f0ff'],
+          near: ['#4a6a8a', '#6a8aaa', '#a8c8e0', '#f0faff'],
+          soil: ['#2a3a5a', '#3a4e6e'],
+          top: ['#d8eeff', '#ffffff', '#a8d0f0'],
+          ledge: ['#8ad0f0', '#e8faff'],
+          dust: '#ffffffd0',
+          aurora: 1,
+        },
+        {
+          sky: [['#a8c8ff', '#e0d8ff', '#fff6e0'], ['#7a6ad0', '#f0a8c8', '#ffe8b0'], ['#1a1a4a', '#3a2a7a', '#8a5ab0']],
+          far: ['#b8b0e8', '#d8d0f8', '#fff0f8'],
+          near: ['#8a7ab8', '#a898d0', '#d0c0f0', '#fff8ff'],
+          soil: ['#4a3a6a', '#5e4e80'],
+          top: ['#f0e0ff', '#ffffff', '#ffc8e0'],
+          ledge: ['#e8e0ff', '#ffffff'],
+          dust: '#fff0c8c0',
+          cloudLedge: 1,
+        },
+        {
+          sky: [['#6ab8f0', '#b0e0f8', '#fff4d0'], ['#4a5aa0', '#e89a7a', '#ffe0a0'], ['#101a3a', '#2a3a6a', '#6a5a8a']],
+          far: ['#6a8ab0', '#8aa8c8', '#c8d8e8'],
+          near: ['#5a3a3a', '#7a4a3a', '#a86a4a', '#e8c08a'],
+          soil: ['#2a2430', '#3a3444'],
+          top: ['#8a8a9a', '#e8e8f0', '#b8b8c8'],
+          ledge: ['#a95038', '#f0bf68'],
+          dust: '#fff6c0a0',
+        },
+      ];
+      // Đồ vật trên nền gần, đổi theo vùng để mỗi map một vẻ.
+      function sceneryNear(z, x, y, r, s) {
+        if (z === 0) {
+          if (r() < 0.55) pine(x, y, 30 + r() * 50, r);
+          else peach(x, y, 60 + r() * 50, r, true);
+        } else if (z === 1) {
+          for (let i = 0; i < 4; i++) {
+            const u = x + i * 7,
+              hgt = 60 + r() * 70;
+            box(u, y - hgt, 3, hgt, '#2f8a5a');
+            for (let j = 0; j < hgt; j += 14) box(u, y - j, 3, 1, '#1a5a3a');
+            line(u + 2, y - hgt + 10, u + 12, y - hgt + 4, '#5ac080', 2);
+          }
+        } else if (z === 2) {
+          pine(x, y, 25 + r() * 40, r);
+          if (r() < 0.2) summitSword(x + 10, y + 6, 0.5 + r() * 0.3, r() * 0.6 - 0.3);
+        } else if (z === 3) {
+          if (r() < 0.5) {
+            const hgt = 30 + r() * 60;
+            box(x, y - hgt, 12, hgt, ink);
+            box(x + 1, y - hgt + 1, 10, hgt - 1, '#d8b070');
+            box(x + 1, y - hgt + 1, 3, hgt - 1, '#f0d098');
+            box(x - 2, y - hgt - 4, 16, 5, '#b88a50');
+          } else {
+            for (const d of [-1, 1]) line(x, y, x + d * 6, y - 22, '#4a7a3a', 3);
+            box(x - 1, y - 30, 3, 30, '#5a8a3a');
+          }
+        } else if (z === 4) {
+          cliff(x, y - 45 * r(), 37, 106, r, ['#25152b', '#361931', '#582137', '#8b2d34']);
+          for (let j = 0; j < 5; j++) line(x + j * 8, y, x + j * 9 - 6, y - 20 - Math.sin(j * 0.8) * 12, '#c3957a', 3);
+        } else if (z === 5) {
+          pine(x, y, 30 + r() * 45, r, ['#1a3a5a', '#3a6a8a', '#a8d0e8', '#ffffff']);
+          if (r() < 0.4) poly([x + 20, y, x + 26, y - 30 - r() * 20, x + 32, y], '#c8f0ff');
+        } else if (z === 6) {
+          if (r() < 0.5) peach(x, y, 60 + r() * 40, r);
+          else cloud(x, y - 20 - r() * 40, 50, 18, ['#ffffffcc', '#f0e8ffaa', '#d8c8f088'], r);
+        } else temple(x, y - 2, 80 + r() * 30, 1 + ((r() * 2) | 0), r);
+      }
+      function worldBackgrounds() {
+        const info = map.info,
+          id = map.id,
+          z = info.zone,
+          th = THEMES[z],
+          r = rng(197 + id * 31),
+          hour = id % 3,
+          sky = th.sky[info.type === 'phoban' ? 2 : hour];
+        map.layers = [0.2, 0.5, 0.8].map((speed, i) => {
+          const w = Math.ceil((map.width - W) * speed) + W + 2,
+            h = Math.ceil((map.height - H) * speed) + H + 1,
+            y = h - 47;
+          return sheet('bg' + id + '_' + i, w, h, () => {
+            if (i === 0) {
+              gradient(0, h, sky, w);
+              if (hour === 2 || info.type === 'phoban')
+                for (let j = 0; j < 70; j++) box(r() * w, r() * y * 0.7, 1, 1, '#ffffffb0');
+              const sx = 120 + r() * 300;
+              glow(sx, 70, 70, hour === 2 ? '#c8d8ff66' : '#ffdf94b0');
+              oval(sx, 70, 22, 22, hour === 2 ? '#eef2ff' : z === 4 ? '#ff5c26' : '#fffacc');
+              if (th.aurora)
+                for (let k = 0; k < 3; k++)
+                  for (let x = 0; x < w; x += 3)
+                    box(x, 30 + k * 14 + Math.sin(x * 0.02 + k) * 10, 3, 10, ['#5affc855', '#7ac8ff44', '#c88aff33'][k]);
+              for (let j = 0; j < w / 40; j++)
+                cloud(r() * w, r() * y * 0.6, 25 + r() * 42, 9 + r() * 16, ['#fffddfa0', '#f1fffb88', '#a3ddea66'], r);
+              for (let x = 0; x < w + 50; x += 20 + r() * 55) mount(x, y - 55 - r() * (h > 300 ? 228 : 96), 15 + r() * 45, 245, r, th.far);
+            } else if (i === 1) {
+              for (let x = -20; x < w; x += 25 + r() * 42) {
+                const top = y - 32 - r() * 86;
+                cliff(x, top, 26 + r() * 53, 214, r, th.near);
+                if (z === 0 || z === 1 || z === 5) pine(x + 14, top, 14 + r() * 26, r);
+                if (z === 2 && r() < 0.24) summitSword(x + 12, top, 0.64 + r() * 0.38, r() * 0.6 - 0.3);
+                if ((z === 6 || z === 7) && r() < 0.3) temple(x + 29, top, 31, 3, r);
+              }
+              gradient(y - 103, 115, [th.near[3] + '00', th.near[3] + 'aa'], w);
+            } else {
+              for (let x = -24; x < w + 48; x += 46 + r() * 40) sceneryNear(z, x, y, r, w);
+              gradient(y - 53, 59, ['#10203500', '#112135ac'], w);
+            }
+          });
+        });
+        map.land = sheet('ground' + id, map.width, map.height, () => {
+          const [fill, speck] = th.soil,
+            [grass, lit, blade] = th.top;
+          map.rows.forEach((s, j) => {
+            for (let i = 0; i < s.length; i++) {
+              const x = i * 16,
+                y = j * 16,
+                c = s[i];
+              if (c === '#') {
+                box(x, y, 16, 16, fill);
+                for (let q = 0; q < 3; q++) box(x + r() * 9, y + r() * 11, 3 + r() * 6, 2 + r() * 5, speck);
+                // Cỏ chỉ mọc khi ô phía trên trống.
+                if (!'#^'.includes(map.rows[j - 1]?.[i] ?? '#')) {
+                  box(x, y, 16, 6, grass);
+                  box(x, y, 16, 2, lit);
+                  for (let k = 0; k < 6; k++) box(x + r() * 15, y - 2 + r() * 6, 2, r() * 5, blade);
+                }
+              } else if (c === '^') {
+                box(x, y, 16, 16, '#ff591c');
+                box(x, y, 16, 3, '#ffea51');
+              } else if (c === '=') {
+                if (th.cloudLedge) {
+                  oval(x + 8, y + 5, 11, 5, th.ledge[0]);
+                  oval(x + 8, y + 4, 11, 4, th.ledge[1]);
+                  box(x, y, 16, 2, '#fffbe1');
+                } else {
+                  box(x, y, 16, 7, ink);
+                  box(x, y, 15, 5, th.ledge[0]);
+                  box(x, y, 15, 2, th.ledge[1]);
+                  box(x + 3, y + 4, 2, 5, '#00000055');
+                }
+              }
+            }
+          });
+          landmarks(r);
+        });
+      }
+      // Công trình chính: nhà trấn, chợ, võ đài, tông môn, cột phó bản.
+      function landmarks(r) {
+        const info = map.info,
+          q = info.type,
+          sect = info.type === 'tongmon' && SECTS[info.zone];
+        if (q === 'thuong' && info.zone < 7) {
+          for (let x = 40; x < map.width - 60; x += 150 + r() * 60) {
+            if (map.actors.some((a) => Math.abs(a.x - x - 30) < 50)) continue;
+            const y = surface(map, Math.floor((x + 30) / 16)) * 16;
+            vanHouseLite(x, y, r, info.zone);
+          }
+        }
+        if (info.zone === 7) {
+          // Thiên Long Thành: tường thành, cờ và đèn lồng.
+          const y = surface(map, 5) * 16;
+          for (let x = 0; x < map.width; x += 32) {
+            box(x, y - 40, 32, 40, '#6a5a5a');
+            box(x, y - 40, 32, 3, '#9a8a8a');
+            box(x + 4, y - 48, 10, 8, '#6a5a5a');
+          }
+          for (let x = 60; x < map.width; x += 140) {
+            box(x, y - 74, 2, 34, ink);
+            box(x + 2, y - 72, 14, 10, '#c8302a');
+            box(x + 4, y - 70, 6, 2, '#ffdf77');
+            glow(x + 40, y - 52, 12, '#ff9f3988');
+            oval(x + 40, y - 52, 4, 6, '#e8402a');
+          }
+          if (map.id === 18) {
+            const c = map.width / 2;
+            box(c - 90, y - 10, 180, 10, ink);
+            box(c - 89, y - 9, 178, 8, '#a95038');
+            box(c - 89, y - 9, 178, 2, '#f0bf68');
+            for (const d of [-1, 1]) {
+              box(c + d * 90 - 2, y - 60, 4, 50, ink);
+              box(c + d * 90 - 8, y - 66, 16, 8, '#c8302a');
+            }
+          }
+          if (map.id === 19) temple(map.width / 2, y, 200, 3, r);
+          if (map.id === 17)
+            for (let x = 80; x < map.width - 80; x += 110) {
+              box(x, y - 30, 60, 30, ink);
+              box(x + 1, y - 29, 58, 28, '#d8b070');
+              poly([x - 6, y - 30, x + 30, y - 48, x + 66, y - 30], '#c8302a');
+            }
+          if (map.id === 16) {
+            const c = map.width / 2;
+            for (let k = 0; k < 4; k++) box(c - 40 + k * 6, y - 8 - k * 6, 80 - k * 12, 6, ['#8a7a7a', '#a89a9a', '#c8baba', '#e8dada'][k]);
+            summitSword(c, y - 30, 0.55, 0);
+          }
+        }
+        if (sect) sectArt(sect, info, r);
+      }
+      function vanHouseLite(x, y, r, z) {
+        const wall = ['#f0e0c0', '#e8f0e0', '#e0e6f0', '#e8c890', '#5a3a3a', '#e8f4ff', '#fff0f8'][z],
+          roof = ['#c8402a', '#2f8a6a', '#3a5a9a', '#c88a3a', '#2a1a2a', '#6aa0c8', '#8a6ad8'][z];
+        box(x, y - 34, 60, 34, ink);
+        box(x + 1, y - 33, 58, 33, wall);
+        box(x + 24, y - 20, 12, 20, '#5a3a2a');
+        box(x + 6, y - 26, 10, 8, '#5a3a2a');
+        box(x + 44, y - 26, 10, 8, '#5a3a2a');
+        poly([x - 10, y - 32, x + 30, y - 56, x + 70, y - 32], ink);
+        poly([x - 8, y - 33, x + 30, y - 54, x + 68, y - 33], roof);
+        box(x - 8, y - 35, 76, 3, '#ffdf77');
+        if (z === 5) box(x - 8, y - 38, 76, 4, '#ffffff');
+      }
+      function flag(x, y, sect) {
+        box(x, y - 70, 3, 70, ink);
+        box(x + 3, y - 68, 22, 30, ink);
+        box(x + 4, y - 67, 20, 28, sect[1]);
+        box(x + 4, y - 67, 20, 3, sect[2]);
+        oval(x + 14, y - 53, 6, 6, sect[2]);
+        box(x + 12, y - 56, 4, 6, sect[1]);
+      }
+      function sectArt(sect, info, r) {
+        const inner = info.left >= 0,
+          c = map.width / 2,
+          y = surface(map, Math.floor(c / 16)) * 16;
+        for (let x = 30; x < map.width; x += 120) flag(x, surface(map, Math.floor(x / 16)) * 16, sect);
+        if (!inner) {
+          // Sơn Môn: cổng lớn hai tầng mái, bậc đá.
+          const gx = map.width * 0.7;
+          for (const d of [-1, 1]) {
+            box(gx + d * 50 - 6, y - 90, 12, 90, ink);
+            box(gx + d * 50 - 5, y - 89, 10, 89, sect[1]);
+            box(gx + d * 50 - 5, y - 89, 3, 89, sect[2]);
+          }
+          for (const [w, k] of [
+            [140, 0],
+            [110, 1],
+          ]) {
+            poly([gx - w / 2, y - 92 - k * 22, gx, y - 110 - k * 22, gx + w / 2, y - 92 - k * 22], ink);
+            poly([gx - w / 2 + 2, y - 93 - k * 22, gx, y - 108 - k * 22, gx + w / 2 - 2, y - 93 - k * 22], '#3a2a3a');
+            box(gx - w / 2, y - 92 - k * 22, w, 4, sect[1]);
+          }
+          box(gx - 30, y - 84, 60, 14, ink);
+          box(gx - 29, y - 83, 58, 12, '#ffdf77');
+          for (let k = 0; k < 3; k++) box(gx - 60 - k * 8, y - 4 - k * 4, 120 + k * 16, 4, ['#8a8a9a', '#a8a8b8', '#c8c8d8'][k]);
+        } else {
+          // Nội Môn: đại điện nhiều tầng.
+          temple(c, y, 230, 3, r);
+          for (const d of [-1, 1]) {
+            box(c + d * 130 - 4, y - 50, 8, 50, ink);
+            box(c + d * 130 - 3, y - 49, 6, 49, sect[1]);
+            glow(c + d * 130, y - 56, 14, sect[2] + '99');
+            oval(c + d * 130, y - 56, 5, 7, sect[2]);
+          }
+        }
+      }
+      function gateLocked(a) {
+        const to = MAPI[a.portal],
+          L = levelOf(data);
+        if (a.exit) return false;
+        if (to.type === 'quai') return L < to.L - 2;
+        if (to.type === 'phoban' && !inDungeon()) return L < to.zone * 4 + 1 || runsLeft(to.zone) <= 0;
+        return inDungeon() && a.portal === map.info.right && !data.run?.cleared.includes(map.id);
+      }
+      // Cổng: biển tên map đến và cảnh giới đề nghị.
+      function gateArt(a) {
+        const to = MAPI[a.portal],
+          lock = gateLocked(a),
+          t = scene.sim,
+          x = clamp(a.x, 39, map.width - 39);
+        if (!a.edge) {
+          const c = a.exit ? '#2f9a62' : to.type === 'phoban' ? '#7a3aa8' : to.type === 'tongmon' ? (SECTS[to.zone]?.[1] ?? '#a95038') : '#a95038';
+          box(a.x - 20, a.y - 46, 6, 46, ink);
+          box(a.x + 14, a.y - 46, 6, 46, ink);
+          box(a.x - 19, a.y - 45, 4, 45, c);
+          box(a.x + 15, a.y - 45, 4, 45, c);
+          box(a.x - 26, a.y - 52, 52, 8, ink);
+          box(a.x - 25, a.y - 51, 50, 6, c);
+          box(a.x - 25, a.y - 51, 50, 2, gold);
+          box(a.x - 14, a.y - 44, 28, 44, lock ? '#1a0a0ad0' : '#0d0a1aa0');
+          glow(a.x, a.y - 22, 16 + Math.sin(t * 3) * 2, lock ? '#ff3a3a44' : to.type === 'phoban' ? '#c86aff77' : '#7afff077');
+        } else if (map.id !== 1) {
+          glow(a.x, a.y - 18, 27, lock ? '#ff4a3a80' : '#32fffaa0');
+          ring(a.x, a.y - 18, 12, lock ? '#ff8a7a' : '#87fff1', 18);
+          ring(a.x, a.y - 18, 9, gold, 16);
+          for (let i = 0; i < 7; i++)
+            spark(a.x + 12 * Math.sin(t * 2 + i * 0.9), a.y - 18 + 18 * Math.cos(t * 2 + i * 0.9), 1, '#fff');
+        }
+        const top = a.edge ? (map.id === 1 ? 54 : 43) : 60,
+          sub = a.exit
+            ? 'Rời phó bản'
+            : to.type === 'quai'
+              ? rankName(to.L)
+              : to.type === 'phoban'
+                ? inDungeon()
+                  ? lock
+                    ? 'Hạ hết quái để mở'
+                    : 'Tầng kế tiếp'
+                  : 'Cần ' + rankName(to.zone * 4 + 1) + ' · ' + Math.max(0, runsLeft(to.zone)) + '/' + C.dungeon.runs + ' lượt'
+                : to.type === 'tongmon'
+                  ? 'Tông môn'
+                  : 'An toàn';
+        label(T.maps[a.portal], x, a.y - top, lock ? '#ffb0a0' : map.id === 1 ? '#fff6ac' : '#98ffed');
+        label(sub, x, a.y - top + 11, lock ? '#ff8a7a' : '#ffe9a0', 6.5);
+      }
       function terrain() {
         for (let i = 0; i < 3; i++) {
           let f = i === 0 ? 0.2 : i === 1 ? 0.5 : 0.8;
@@ -9367,20 +10930,7 @@ function vanBackgrounds() {
         for (let a of actors) {
           if (a.x < cam.x - 96 || a.x > cam.x + 580) continue;
           if (a.portal == null) actorArt(a);
-          else if(map.id===1)label(T.maps[a.portal],clamp(a.x,39,map.width-39),a.y-54,'#fff6ac');
-          else {
-            glow(a.x, a.y - 18, 27, '#32fffaa0');
-            ring(a.x, a.y - 18, 12, '#87fff1', 18);
-            ring(a.x, a.y - 18, 9, gold, 16);
-            for (let i = 0; i < 7; i++)
-              spark(
-                a.x + 12 * Math.sin(scene.sim * 2 + i * 0.9),
-                a.y - 18 + 18 * Math.cos(scene.sim * 2 + i * 0.9),
-                1,
-                '#fff'
-              );
-            label(T.maps[a.portal], clamp(a.x, 39, map.width - 39), a.y - 43, '#98ffed');
-          }
+          else gateArt(a);
         }
         if(map.id===1)return;
         for (let j = 0; j < 42; j++) {
@@ -9391,7 +10941,7 @@ function vanBackgrounds() {
             y,
             2,
             1,
-            map.id === 1 ? '#ffadba' : map.id === 4 ? '#ff6a21' : '#fcffb5b0'
+            map.id === 4 ? '#ff6a21' : THEMES[map.info.zone].dust
           );
         }
       }
@@ -9417,7 +10967,7 @@ function vanBackgrounds() {
         while (a.xp >= C.levels[a.realm + 1]) {
           a.realm++;
           wave(pet, gold, 38);
-          toast(a.name + ' · ' + T.realm[a.realm]);
+          toast(a.name + ' · ' + rankName(levelOf(a)));
         }
         let total = a.auto.reduce((v, n) => v + n, 0) + a.insight;
         for (let i = 0; i < 4; i++)
@@ -9588,7 +11138,7 @@ function vanBackgrounds() {
         }
       }
       function callDragon() {
-        if (map.id > 1) return fail('Hãy trở về Thôn hoặc Động Phủ');
+        if (!['nha', 'thuong'].includes(map.info.type)) return fail('Hãy trở về trấn hoặc Động Phủ');
         if (!data.orbs.every(Boolean)) return;
         closePanel();
         cut = { type: 'dragon', time: 0 };
@@ -10090,7 +11640,7 @@ function hudSkill(id, i) {
           battleIcon('menu') +
           '</button></div><button id="mission" data-do="tab:5" aria-label="Bản Đồ">'+menuStamp('map')+
           '<span><strong id="qtitle">Bản Đồ</strong><span id="goal">Dịch chuyển nhanh</span></span></button></div>' +
-          '<div id="boss" hidden><b>' +
+          '<div id="boss" hidden><b id="bossName">' +
           T.mobs[11] +
           '</b><progress id="bossLife"></progress><small id="bossNum"></small></div><div id="loot"></div><div id="qArrow" hidden></div><div id="skills">' +
           buttons +
@@ -10109,7 +11659,7 @@ function hudSkill(id, i) {
         let s = '<i id="dot" style="background:#fff4a5"></i>';
         for (let a of actors) if (a.portal != null) s += '<i style="left:' + (a.x / map.width) * 100 + '%"></i>';
         $('strip').innerHTML = s + '<i id="bossDot" style="background:red" hidden></i>';
-        text('mapName', T.maps[map.id]);
+        text('mapName', T.maps[map.id] + (map.info.type === 'quai' ? ' · Khu ' + data.khu : ''));
       }
       function width(id, v) {
         let a = $(id),
@@ -10142,22 +11692,24 @@ function hudSkill(id, i) {
           width(k + 'Lag', v);
           text(k + 'v', exact(p[k]) + '/' + exact(max));
         }
-        width(
-          'xp',
-          a.realm === 6 ? 1 : clamp((a.xp - C.levels[p.realm]) / (C.levels[p.realm + 1] - C.levels[p.realm]), 0, 1)
-        );
+        const L = levelOf(a);
+        width('xp', L >= 27 ? 1 : clamp((a.xp - MOC_TU_VI[L]) / (MOC_TU_VI[L + 1] - MOC_TU_VI[L]), 0, 1));
         text('cash', num(a.gold));
-        text('realm', T.realm[p.realm]);
+        text('realm', rankName(L));
         text('xpVal', num(a.xp) + ' TV · ' + num(a.insight) + ' NT');
         let left = round((p.x / map.width) * 100) + '%';
         if ($('dot').style.left !== left) $('dot').style.left = left;
         text(
           'timer',
-          map.id === 4
-            ? a.schedule[11] > t
-              ? 'Yêu Vương ' + clock((a.schedule[11] - t) / 1000)
-              : 'Yêu Vương xuất thế'
-            : ''
+          scene.khu
+            ? 'Sang Khu ' + scene.khu.to + ' · ' + clock((scene.khu.at - t) / 1000)
+            : inDungeon() && a.run
+              ? 'Phó bản ' + clock((a.run.ends - t) / 1000)
+              : map.id === 4
+                ? a.schedule[11] > t
+                  ? 'Yêu Vương ' + clock((a.schedule[11] - t) / 1000)
+                  : 'Yêu Vương xuất thế'
+                : ''
         );
         let boss = enemies.find((b) => b.boss && b.hp),
           show = boss && dist(p, boss) < 320;
@@ -10169,6 +11721,7 @@ function hudSkill(id, i) {
           $('bossDot').style.left = (boss.x / map.width) * 100 + '%';
           $('bossLife').value = boss.hp / boss.maxHp;
           text('bossNum', 'Giai đoạn ' + boss.phase + ' · ' + exact(boss.hp));
+          text('bossName', T.mobs[boss.id]);
         }
         text(
           'icons',
@@ -10199,14 +11752,15 @@ function hudSkill(id, i) {
         if (near)
           text(
             'interact',
-            (scene.touch ? '' : '[E] ') + (near.portal != null ? 'Đến ' + T.maps[near.portal] : T.npc[near.id])
+            (scene.touch ? '' : '[E] ') + (near.exit ? 'Rời phó bản' : near.portal != null ? 'Đến ' + T.maps[near.portal] : npcName(near))
           );
         visible('ascend', a.realm < 6 && a.xp >= C.levels[a.realm + 1] && !cut);
         $('game').classList.toggle('ready', !$('ascend').hidden && !$('interact').hidden);
         visible('tutorial', a.tutorial < 5 && !cut);
         if (a.tutorial < 5) text('tip', T.tutorial[+scene.touch][a.tutorial]);
         if (pet) $('petBar').style.setProperty('--pet', round((pet.hp / pet.maxHp) * 100) + '%');
-        let dir = questMap() - map.id;
+        let way = nextGate(questMap()),
+          dir = way ? (way.x < p.x ? -1 : 1) : 0;
         visible('qArrow', dir !== 0 && !cut);
         if (dir) {
           text('qArrow', dir < 0 ? '❮' : '❯');
@@ -10215,7 +11769,7 @@ function hudSkill(id, i) {
         visible('banner', !cut && (scene.banner > 0 || scene.success > 0));
         text(
           'banner',
-          scene.success > 0 ? 'ĐỘT PHÁ THÀNH CÔNG\n' + T.realm[a.realm].toUpperCase() : T.maps[map.id]
+          scene.success > 0 ? 'ĐỘT PHÁ THÀNH CÔNG\n' + T.realm[a.realm].toUpperCase() : T.maps[map.id] + (map.info.type === 'quai' ? '\n' + rankName(map.info.L) : '')
         );
         visible('saved', scene.save > 0);
         visible('fps', prefs.fps);
@@ -10400,10 +11954,10 @@ function hudSkill(id, i) {
           button('tab:0','‹ Hành trang')+'</div>'+
           '<div class="profileSheet"><section class="card characterCard">'+
           '<div class="row identity">'+cvs('profileAvatar',32)+'<div class="grow">'+esc(a.name)+
-          '<small>'+T.school[player.id]+' · '+T.realm[a.realm]+'</small></div></div>'+
+          '<small>'+T.school[player.id]+' · '+rankName(levelOf(a))+'</small></div></div>'+
           (a.title ? row('Danh hiệu',esc(a.title)) : '')+
           row('Tu Vi',exact(a.xp))+row('Ngộ Tính',exact(a.insight))+
-          row('Hệ số cảnh giới','×'+C.factor[a.realm])+row('Thần Long','+'+a.wishes*10+'%')+
+          row('Hệ số cảnh giới','×'+HE_SO[levelOf(a)])+row('Thần Long','+'+a.wishes*10+'%')+
           '<h3 class="article">Chỉ số chính</h3>'+main.map(stat).join('')+'</section>'+
           '<section class="card"><h3>Chỉ số bổ trợ</h3>'+
           keys.slice(5).map((k,i)=>stat(k,i+5)).join('')+gemSummary()+'</section></div>';
@@ -10824,7 +12378,7 @@ function hudSkill(id, i) {
           ' · ' +
           T.school[p.id] +
           ' · ' +
-          T.realm[a.realm] +
+          rankName(levelOf(a)) +
           '</h3><p>' +
           num(a.xp) +
           ' Tu Vi · ' +
@@ -10923,30 +12477,117 @@ function hudSkill(id, i) {
           '<path fill="'+ground+'" d="M0 8H2V12H4V14H7V16H10V18H14V16H16V14H20V10H22V8H24V20H0Z"/>'+
           '<path fill="'+light+'" stroke="#3a2117" d="'+feature+'"/>'+detail+'</svg>';
       }
-      function mapTab(debug = false) {
+      function mapBadgeOf(info) {
+        if (info.type === 'nha') return mapBadge(0);
+        if (info.type === 'thuong') return mapBadge(1);
+        if (info.type === 'phoban') return mapBadge(4);
+        if (info.type === 'tongmon') return mapBadge(3);
+        return mapBadge(info.zone === 4 ? 4 : info.zone === 2 || info.zone === 5 ? 3 : 2);
+      }
+      // Xếp theo đường đi: nhà, trấn, map quái theo bậc, phó bản, tông môn.
+      function order(m) {
+        return { nha: 0, thuong: 1, quai: 2, phoban: 3, tongmon: 4 }[m.type] * 1000 + m.L * 10 + m.tinh + m.id / 1000;
+      }
+      function zoneOf(id) {
+        return MAPI[id].type === 'nha' ? 0 : MAPI[id].zone;
+      }
+      function mapLine(info, debug) {
+        const i = info.id,
+          here = i === map.id,
+          seen = data.visited.includes(i),
+          quest = questMap() === i,
+          mobs = [...new Set(roster(info))].map((id) => T.mobs[id]).join(', '),
+          note =
+            info.type === 'quai'
+              ? rankName(info.L) + ' · ' + mobs
+              : info.type === 'phoban'
+                ? 'Phó bản · cần ' + rankName(info.zone * 4 + 1) + ' · ' + mobs
+                : info.type === 'tongmon'
+                  ? 'Tông môn · Chưởng Môn và bồ đoàn Tụ Linh'
+                  : info.type === 'nha'
+                    ? 'Nhà riêng'
+                    : 'Khu an toàn · Thủ Vệ Trận Pháp';
+        const can = debug || (seen && info.type !== 'phoban');
         return (
-          (debug ? '<p>Dịch chuyển tự do</p>' :
-          '<div class="trainHead"><h3>Dịch chuyển nhanh</h3><b>'+menuStamp('coin')+' '+C.travel+' Linh Thạch / lần</b></div>') +
-          T.maps
-            .map(
-              (s, i) =>
-                '<div class="line split destination'+(i===map.id?' here':'')+'">'+
-                (debug ? '' : mapBadge(i))+'<div class="grow"><b>' +
-                s +
-                '</b><small>' +
-                ['Nhà riêng', 'Khu an toàn', 'Phàm Nhân – Luyện Khí', 'Trúc Cơ – Kim Đan', 'Nguyên Anh trở lên'][
-                  i
-                ] +
-                '</small></div>' +
-                button(
-                  (debug ? 'warp:' : 'travel:') + i,
-                  i === map.id ? 'Đang ở đây' : debug || data.visited.includes(i) ? 'Đến' : 'Chưa mở',
-                  i === map.id || (!debug && (!data.visited.includes(i) || conflict()))
-                ) +
-                '</div>'
-            )
-            .join('')
+          '<div class="line split destination' + (here ? ' here' : '') + (seen || debug ? '' : ' unseen') + '">' +
+          (debug ? '' : mapBadgeOf(info)) +
+          '<div class="grow"><b>' + (quest ? '✦ ' : '') + esc(info.name) + '</b><small>' + esc(note) + '</small></div>' +
+          button(
+            (debug ? 'warp:' : 'travel:') + i,
+            here ? 'Đang ở đây' : can ? 'Đến' : info.type === 'phoban' ? 'Vào từ trấn' : 'Chưa mở',
+            here || !can || (!debug && conflict())
+          ) +
+          '</div>'
         );
+      }
+      // Bản đồ thế giới: 7 vùng quanh Thiên Long Thành, 5 tông môn ở rìa.
+      function worldMap() {
+        const z = scene.wz,
+          myZone = zoneOf(map.id),
+          qZone = zoneOf(questMap());
+        if (z != null)
+          return (
+            '<div class="trainHead"><h3>' + ZONES[z] + '</h3>' + button('wz:-1', '‹ Toàn cảnh') + '</div>' +
+            MAPI.filter((m) => zoneOf(m.id) === z)
+              .sort((a, b) => order(a) - order(b))
+              .map((m) => mapLine(m))
+              .join('')
+          );
+        const ring = [0, 1, 2, 3, 4, 5, 6].map((k) => {
+          const a = -Math.PI / 2 + (k * TAU) / 7;
+          return [k, 50 + 35 * Math.cos(a), 50 + 35 * Math.sin(a)];
+        });
+        ring.push([7, 50, 50]);
+        const cell = ([k, x, y]) => {
+          const open = MAPI.some((m) => zoneOf(m.id) === k && data.visited.includes(m.id)),
+            maps = MAPI.filter((m) => zoneOf(m.id) === k && m.type !== 'tongmon');
+          return (
+            '<button class="wz' + (k === 7 ? ' city' : '') + (open ? '' : ' locked') + (k === myZone ? ' mine' : '') +
+            '" style="left:' + x + '%;top:' + y + '%" data-do="wz:' + k + '"><b>' + ZONES[k].replace('Vùng ', '') +
+            '</b><small>' + maps.filter((m) => data.visited.includes(m.id)).length + '/' + maps.length + ' map' +
+            '</small>' + (k === myZone ? '<i>◉ Bạn</i>' : '') + (k === qZone ? '<i class="q">✦ Nhiệm vụ</i>' : '') + '</button>'
+          );
+        };
+        const sects = [1, 2, 3, 4, 5].map((k) => {
+          const a = -Math.PI / 2 + ((k + 0.5) * TAU) / 7,
+            s = SECTS[k],
+            id = MAPI.find((m) => m.type === 'tongmon' && m.zone === k).id;
+          return (
+            '<button class="sect' + (data.visited.includes(id) ? '' : ' locked') + '" style="left:' + (50 + 47 * Math.cos(a)) + '%;top:' +
+            (50 + 47 * Math.sin(a)) + '%;--sect:' + s[1] + '" data-do="wz:' + k + '">' + s[0] + '</button>'
+          );
+        });
+        return '<div class="world">' + ring.map(cell).join('') + sects.join('') + '</div><p class="dim">Chạm một vùng để xem các map, cảnh giới, loại quái và dịch chuyển.</p>';
+      }
+      function khuRow() {
+        if (map.info.type !== 'quai') return '';
+        const wait = scene.khu ? Math.ceil((scene.khu.at - now()) / 1000) : 0;
+        return (
+          '<div class="khuRow"><b>Khu</b>' +
+          [1, 2, 3, 4, 5].map((n) => button('khu:' + n, String(n), n === data.khu || !!scene.khu, n === data.khu ? 'active' : '')).join('') +
+          (wait > 0 ? '<small>Đổi sang Khu ' + scene.khu.to + ' sau ' + wait + ' giây</small>' : '') +
+          '</div>'
+        );
+      }
+      function mapTab(debug = false) {
+        if (debug) return '<p>Dịch chuyển tự do</p>' + MAPI.map((m) => mapLine(m, true)).join('');
+        return (
+          '<div class="trainHead"><h3>Dịch chuyển nhanh</h3><b>' + menuStamp('coin') + ' ' + C.travel + ' Linh Thạch / lần</b></div>' +
+          khuRow() +
+          worldMap()
+        );
+      }
+      // Bản đồ chỉ đường: lối ra kế tiếp trên đường ngắn nhất tới map nhiệm vụ.
+      function nextGate(target) {
+        if (target === map.id) return null;
+        const hop = route(map.id).first[target];
+        return hop == null ? null : actors.find((a) => a.portal === hop && !a.exit) || null;
+      }
+      function nearestMap(ids) {
+        const d = route(map.id).d;
+        let best = null;
+        for (const i of ids || []) if (d[i] != null && (best == null || d[i] < d[best])) best = i;
+        return best ?? map.id;
       }
       function systemTab() {
         return (
@@ -10973,6 +12614,7 @@ function hudSkill(id, i) {
         return (
           '<h3 class="article">Điều chỉnh so với bảng ban đầu</h3><table style="width:100%;text-align:left"><tr><th>Quái</th><th>Khí Huyết</th><th>Công Kích</th></tr>' +
           C.mobs
+            .slice(0, 12)
             .map((m, i) => {
               const old = C.original[i];
               if (m[0] === old[0] && m[1] === old[1]) return '';
@@ -10991,7 +12633,7 @@ function hudSkill(id, i) {
         );
       }
       function simulation() {
-        let rows = C.mobs.map((m, i) => {
+        let rows = C.mobs.slice(0, 12).map((m, i) => {
           let a = C.bench[i],
             e = { atk: a[0], crit: a[3], pierce: 0 },
             n = 0,
@@ -11053,6 +12695,7 @@ function hudSkill(id, i) {
             ['milestone', 'Mốc đột phá'],
             ['testPet', 'Nhận Đạo Đồng Trúc Cơ'],
             ['simulate', 'Mô phỏng'],
+            ['fullchar', 'Nhân vật full cấp'],
           ]
             .map(([k, v]) => button(k, v, false, scene[k] === true || prefs[k] ? 'active' : ''))
             .join('') +
@@ -11063,7 +12706,7 @@ function hudSkill(id, i) {
       function talk() {
         let q = data.quest,
           i = scene.index;
-        typeLine = T.speech[i];
+        typeLine = T.speech[i] || '';
         let s =
           '<div class="row speaker"><div class="faceFrame">' +
           cvs('face', 32) +
@@ -11095,6 +12738,7 @@ function hudSkill(id, i) {
             button('tab:0', 'Bán đồ trong túi') +
             '</div>';
         if (i === 3) s += primary('tab:5', 'Dịch chuyển nhanh');
+        if (i === 9) s += '<p class="dim">Tông môn chưa nhận đệ tử mới. Ngươi có thể ngồi bồ đoàn Tụ Linh trong điện.</p>';
         return s;
       }
       function forgePanel() {
@@ -11235,23 +12879,25 @@ function hudSkill(id, i) {
           case 'tab':
             tabs = true;
             small = false;
-            title = i===5 ? T.tabs[5] : esc(data.name) + '<span class="rankName">' + T.realm[data.realm] + '</span>';
+            title = i===5 ? T.tabs[5] : esc(data.name) + '<span class="rankName">' + rankName(levelOf(data)) + '</span>';
             s = [inventory, characterInfo, skillTab, petTab, questTab, mapTab, systemTab, debugTab][i]();
             break;
           case 'dead':
             title = T.die;
             s =
               '<p>Tu Vi và vật phẩm được giữ lại.</p><div class="wrap">' +
-              primary('revive:1', 'Về Động Phủ') +
-              button(
-                'revive:0',
-                'Hồi sinh tại chỗ · ' + C.revive * (data.realm + 1) + ' ◈',
-                data.gold < C.revive * (data.realm + 1)
-              ) +
+              primary('revive:1', inDungeon() ? 'Về trấn' : 'Về Động Phủ') +
+              (inDungeon()
+                ? ''
+                : button(
+                    'revive:0',
+                    'Hồi sinh tại chỗ · ' + C.revive * (data.realm + 1) + ' ◈',
+                    data.gold < C.revive * (data.realm + 1)
+                  )) +
               '</div>';
             break;
           case 'talk':
-            title = T.npc[i];
+            title = scene.talkName || T.npc[i];
             s = talk();
             break;
           case 'chest':
@@ -11329,7 +12975,7 @@ function hudSkill(id, i) {
         if (tabs && i===1) drawPortrait($('profileAvatar'),player.id,player.trim);
         if (k === 'create') previews();
         if (k === 'export') $('code').value = encodeSave();
-        if (k === 'talk') drawPortrait($('face'), i, i === 2 ? '#f34631' : gold, i < 2);
+        if (k === 'talk') drawPortrait($('face'), scene.talkLook ?? i, i === 2 ? '#f34631' : scene.talkTrim || gold, i < 2 || i === 9);
         if (k === 'garden') paint($('grove'), () => gardenArt(data.garden));
         if (k === 'store')
           for (const canvas of el.querySelectorAll('[id^="shop-"]'))
@@ -11407,6 +13053,10 @@ function hudSkill(id, i) {
         }
         if (k === 'no') return cancel();
         if (k === 'back') return back();
+        if (k === 'fullchar' && scene.debug) {
+          save();
+          return begin(ascended(a.name, player.id, a.color));
+        }
         if (k === 'full') {
           let op = document.fullscreenElement
             ? document.exitFullscreen?.()
@@ -11457,6 +13107,7 @@ function hudSkill(id, i) {
         }
         if (k === 'read') return importSave();
         if (k === 'tab') {
+          if (i === 5 && scene.panel !== 'tab') scene.wz = null;
           if (!cut) openPanel('tab', i);
           return;
         }
@@ -11555,7 +13206,18 @@ function hudSkill(id, i) {
         if (k === 'wish') return wish(i);
         if (k === 'travel') {
           if (conflict()) return fail(T.safe);
-          if (a.visited.includes(i) && pay(C.travel)) transition(i);
+          if (a.visited.includes(i) && MAPI[i].type !== 'phoban' && canGo(i) && pay(C.travel)) transition(i);
+          return;
+        }
+        if (k === 'wz') {
+          scene.wz = i < 0 ? null : i;
+          return refresh();
+        }
+        if (k === 'khu') {
+          if (map.info.type !== 'quai' || scene.khu || i === a.khu) return;
+          scene.khu = { to: i, at: now() + C.khuWait * 1000 };
+          closePanel();
+          toast('Sang Khu ' + i + ' sau ' + C.khuWait + ' giây');
           return;
         }
         if (k === 'save') {
@@ -11588,6 +13250,7 @@ function hudSkill(id, i) {
           if (k === 'boss') {
             a.schedule[11] = 0;
             closePanel();
+            a.run = null;
             enterMap(4);
             let b = enemies.find((e) => e.boss);
             player.x = b.x - 100;
@@ -11667,6 +13330,9 @@ function hudSkill(id, i) {
           pet: null,
           visited: [],
           garden: { level: 1, fruits: 5, lastTick: now(), upgradeEndsAt: 0 },
+          khu: 1,
+          runs: { day: '', n: [0, 0, 0, 0, 0, 0, 0] },
+          run: null,
           schedule: { 3: 0, 7: 0, 10: 0, 11: now() + C.mobs[11][8] * 1000 },
           settings: { ...prefs },
           tutorial: 0,
@@ -11708,13 +13374,20 @@ function hudSkill(id, i) {
         }
         let a = merge(fresh(s.name, 0, 0), s);
         person(a, s);
-        a.map = num(s.map, 4, 1);
+        a.map = num(s.map, MAPI.length - 1, 1);
+        a.khu = clamp(num(s.khu, 5, 1), 1, 5);
+        // Giờ hồi sinh của thành tinh lưu theo map, dùng chung cho 5 khu.
+        for (const k in s.schedule || {})
+          if (/^t\d+_\d+$/.test(k) && Number.isFinite(s.schedule[k])) a.schedule[k] = num(s.schedule[k], 1e14);
+        if (s.runs && typeof s.runs.day === 'string' && Array.isArray(s.runs.n))
+          a.runs = { day: s.runs.day.slice(0, 40), n: a.runs.n.map((_, i) => num(s.runs.n[i], C.dungeon.runs)) };
+        a.run = null;
         a.wishes = num(a.wishes, C.wishes);
         a.title = ['Trảm Yêu', 'Thiên Mệnh Chi Tử'].includes(a.title) ? a.title : '';
         a.visited = Array.isArray(s.visited) ? maps.map((m) => m.id).filter((i) => s.visited.includes(i)) : [1];
         a.orbs = a.orbs.map((_, i) => s.orbs?.[i] === true);
         a.quest.i = num(a.quest.i, 11);
-        for (let i = 0; i < 12; i++) a.quest.hits[i] = num(s.quest?.hits?.[i], 1000);
+        for (let i = 0; i < T.mobs.length; i++) a.quest.hits[i] = num(s.quest?.hits?.[i], 1000);
         if (
           Array.isArray(s.daily) &&
           s.daily.length === 3 &&
@@ -11905,11 +13578,19 @@ function hudSkill(id, i) {
           $('name').focus();
           return fail('Hãy nhập tên nhân vật');
         }
-        let run = () => begin(ascended(name, role, color));
+        let run = () => begin(fresh(name, role, color));
         if (saved) ask('Tạo nhân vật mới sẽ thay thế bản lưu hiện tại. Tiếp tục?', run);
         else run();
       }
       function begin(a) {
+        // Tải lại trang giữa phó bản thì về trấn, không mất Linh Thạch.
+        if (!MAPI[a.map]) a.map = 1;
+        if (MAPI[a.map].type === 'phoban') {
+          a.map = TOWN[MAPI[a.map].zone];
+          a.x = maps[a.map].start.x;
+          a.y = maps[a.map].start.y;
+        }
+        a.run = null;
         closePanel();
         cut = null;
         lastToast = 0;
@@ -11948,6 +13629,18 @@ function hudSkill(id, i) {
         sound('bell');
         if (player.hp <= 0) die(true);
       }
+      // Chạm mép có lối ra thì sang map kế. Khóa 0,5 giây sau khi tới.
+      function edgeStep(dt) {
+        scene.lock -= dt;
+        const p = player;
+        if (scene.lock > 0 || cut || !p.hp) return;
+        const side = p.x <= p.w / 2 + 1 ? -1 : p.x >= map.width - p.w / 2 - 1 ? 1 : 0;
+        if (!side) return;
+        const to = side < 0 ? map.info.left : map.info.right;
+        if (to < 0) return;
+        scene.lock = 0.8;
+        go(to);
+      }
       function update(dt) {
         scene.sim += dt;
         scene.save -= dt;
@@ -11975,6 +13668,9 @@ function hudSkill(id, i) {
         if (!e.cast) move(e, dt);
         if (e.enchant >= 10 && Math.random() < 0.16) emit(e.x + rand(-8, 8), e.y - 8, gold, 0, -52, 0.32);
         petStep(dt);
+        edgeStep(dt);
+        dungeonStep();
+        if (!playing() || cut) return;
         if (tree) {
           if ((tree.life -= dt) <= 0 || !tree.hp) tree = null;
           else if ((tree.timer -= dt) <= 0) {
@@ -11986,7 +13682,7 @@ function hudSkill(id, i) {
         for (let i = enemies.length - 1; i >= 0; i--) {
           let a = enemies[i];
           monsterStep(a, dt);
-          if (a.dead > C.fade && (a.minion || a.boss || a.elite)) enemies.splice(i, 1);
+          if (a.dead > C.fade && (a.minion || a.boss || a.elite || a.tinh)) enemies.splice(i, 1);
           if (cut) break;
         }
         projectileStep(dt);
@@ -12056,6 +13752,15 @@ function hudSkill(id, i) {
           gardenTick();
           daily();
           spawnTime();
+          if (scene.khu && now() >= scene.khu.at) {
+            const to = scene.khu.to;
+            data.x = player.x;
+            data.y = player.y;
+            enterMap(map.id, false, true);
+            data.khu = to;
+            miniMap();
+            toast('Đã sang Khu ' + to);
+          }
           if (
             (before !== data.garden.level && scene.panel === 'garden') ||
             (day !== data.day && scene.panel === 'daily')
@@ -12107,11 +13812,10 @@ function hudSkill(id, i) {
         requestAnimationFrame(loop);
       }
       window.loadCustomSprite = loadCustomSprite;
-      maps.forEach(scanMap);
       function ascended(name, school, color) {
         const a = fresh(name, school, color);
         const power = {realm:6, xp:C.levels[6], insight:100000000, skills:[7,7,7,7,7], points:[1800,700,1600,450,25]};
-        Object.assign(a,power,{gold:99999999, tutorial:5, visited:[0,1,2,3,4], high:12, title:'Thiên Mệnh Chi Tử'});
+        Object.assign(a,power,{gold:99999999, tutorial:5, visited:MAPI.filter(m=>m.type!=='phoban').map(m=>m.id), high:12, title:'Thiên Mệnh Chi Tử'});
         a.pet = {...profile('Tiểu Vân',school===1?0:1),...power,skills:[...power.skills],points:[900,350,750,230,25],mode:1,returns:0,auto:[0,0,0,0]};
         a.quest.i=11;
         a.orbs.fill(true);
@@ -12127,7 +13831,8 @@ function hudSkill(id, i) {
         return a;
       }
       saved = readSave();
-      begin(saved || ascended('Thiên Long',0,0));
+      if (saved) begin(saved);
+      else titleScreen();
       warm();
       requestAnimationFrame(loop);
     </script>
