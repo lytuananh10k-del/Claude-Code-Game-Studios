@@ -1,0 +1,16 @@
+L1	pass	evidence/figures.png	Pixel-art procedural 480×270, nhân vật ghép bộ phận có viền tối, hào quang lighter (charge.png), phi kiếm sáng dưới chân (fly.png), số sát thương font bitmap (combat.png); không emoji
+L2	pass	evidence/nearest-game.txt	Chỉ lấy cơ chế cày của Ngọc Rồng Online; tên, nhân vật, hình ảnh đều mới (dragon.png, figures.png)
+L3	pass	evidence/fly.png	2D cuộn ngang, camera vùng chết 40×30 nhìn trước 30 px (index.html:280, index.html:3100); Vạn Kiếm Sơn cao 2 màn hình cuộn dọc
+F1	pass	evidence/touch-667x375.png	Bước cố định 1/60 (index.html:6944), vật lý tile + bục một chiều (index.html:3035), bay (fly.png), Tụ Linh (charge.png), bàn phím + cảm ứng không đè nhau ở 3 cỡ (touch-844x390.png, touch-1280x720.png)
+F2	pass	evidence/create.png	3 đạo thống; 15 kỹ năng (index.html:3453, menu-skills.png); trạng thái (index.html:2260); 7 cảnh giới và độ kiếp 3 tia sét (tribulation.png, breakthrough.png)
+F3	pass	evidence/figures.png	5 bản đồ (index.html:4501), 11 loài quái + 3 tinh anh + Boss 3 giai đoạn (boss-perf.png ở giai đoạn 2, index.html:2890), AI máy trạng thái
+F4	pass	evidence/forge.png	5 ô trang bị (menu-inv.png), 5 phẩm, cường hóa tới +12 với tỉ lệ và tụt cấp từ +7 (index.html:5211), đục lỗ và khảm (sockets.png)
+F5	pass	evidence/dialog.png	Làng 4 NPC, hộp thoại có lựa chọn, 11 nhiệm vụ chính tuyến (index.html:443), nhiệm vụ hằng ngày ở Bảng Cáo Thị (index.html:4469)
+F6	pass	evidence/garden.png	Động Phủ, vườn 7 cấp theo giờ thật kể cả lúc tắt game (index.html:5323), Rương 60 ô (chest.png), Đạo Đồng 4 chế độ + Hợp Thể (companion.png, index.html:5114)
+F7	pass	evidence/dragon.png	7 Linh Châu, cảnh Thần Long ~6 s lần đầu không bỏ qua, 3 điều ước (wish.png, index.html:5491)
+F8	pass	evidence/menu-sys.png	Lưu localStorage tienlong_save, xuất/nhập mã base64 (index.html:6456, index.html:6474), xóa 2 lần xác nhận; gỡ lỗi ?debug=1 kèm mô phỏng cân bằng (index.html:7130)
+M1	pass	evidence/title-continue.png	Tiêu đề ánh kim → tạo nhân vật (create.png) → làng cạnh Trưởng Lão, thẻ hướng dẫn theo thiết bị (play.png bàn phím, touch-844x390.png joystick) → nhận Hạ 5 Thỏ Yêu (dialog.png) → Rừng Yêu Thú, số sát thương bay lên, thanh Tu Vi nhích (combat.png)
+C1	pass	evidence/combat.png	Thỏ Yêu bị động (index.html:355); Lang Yêu chủ động lao cắn; Hồ Ly Tinh giữ 100 px và bắn hỏa cầu
+C2	pass	evidence/tribulation.png	3 tia sét mỗi tia 20% Khí Huyết tối đa bỏ qua Hộ Thể; dưới 60% máu thì thất bại, giữ 1 máu, chờ 60 s (index.html:6535)
+C3	pass	evidence/death.png	Trọng thương mất 10% Linh Thạch đang mang, chọn Về Động Phủ hoặc Hồi sinh tại chỗ (index.html:6249)
+C4	pass	evidence/boss-perf.png	Theo mô phỏng cân bằng: tinh anh 26–29 s, Boss 178 s ở cảnh giới đề nghị (index.html:7130); chưa có người chơi thật xác nhận cảm giác

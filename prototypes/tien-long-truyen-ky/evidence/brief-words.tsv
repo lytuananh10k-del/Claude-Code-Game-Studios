@@ -1,0 +1,7 @@
+2D	Cuộn ngang 2D trên canvas 480×270, camera bám người chơi có vùng chết; Vạn Kiếm Sơn cuộn dọc	evidence/play.png
+pixel-art	Mọi hình vẽ procedural từng điểm ảnh, phóng to bội số nguyên, viền tối 1 px, font bitmap 3×5	evidence/figures.png
+parallax	Hậu cảnh 3 lớp chạy 0,2/0,5/0,8 theo chủ đề mỗi bản đồ	evidence/combat.png
+phương Đông tu tiên	Nhà mái cong, cây đào, đèn lồng, cổng trận pháp, kiếm khổng lồ, độ kiếp sét	evidence/play.png
+phi kiếm phát sáng	Thanh kiếm phát sáng dưới chân khi bay	evidence/fly.png
+hào quang lighter	Hào quang màu cảnh giới, cột sáng khi Tụ Linh	evidence/charge.png
+Ngọc Rồng Online	Chỉ lấy cơ chế (Tu Vi/Ngộ Tính, Đạo Đồng, vườn linh thảo, 7 Linh Châu); tên, nhân vật, hình đều mới	evidence/dragon.png

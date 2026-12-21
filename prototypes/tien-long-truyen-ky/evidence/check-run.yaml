@@ -1,0 +1,106 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-21 04:26:36"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: pixel-art 480×270 procedural, phương Đông tu tiên; nhân vật 16×24 ghép bộ phận, bảng màu 3 sắc độ, viền tối 1 px; hào quang theo màu cảnh giới vẽ chế độ \"lighter\"; hậu cảnh 3 lớp parallax theo chủ đề từng bản đồ; số sát thương bằng font bitmap 3×5. Chi tiết đặc trưng: phi kiếm phát sáng dưới chân khi bay. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/nearest-game.txt"
+    item: "References: Ngọc Rồng Online (vòng cày Sức Mạnh/Tiềm Năng, Đệ Tử, cây đậu thần, ngọc rồng — chỉ lấy cơ chế, không lấy tên, nhân vật, hình ảnh)."
+  - id: L3
+    result: pass
+    evidence: "evidence/fly.png"
+    item: "View: 2D · Camera: cuộn ngang bám người chơi, vùng chết 40×30, nhìn trước 30 px; Vạn Kiếm Sơn cuộn dọc."
+  - id: F1
+    result: pass
+    evidence: "evidence/touch-667x375.png"
+    item: "Nền móng: vòng lặp bước cố định, vật lý tile, bục một chiều, bay, Tụ Linh, điều khiển PC + cảm ứng"
+  - id: F2
+    result: pass
+    evidence: "evidence/create.png"
+    item: "3 đạo thống, đánh thường + 15 kỹ năng, hiệu ứng trạng thái, 7 cảnh giới và độ kiếp"
+  - id: F3
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "5 bản đồ, 11 loại quái + 3 tinh anh + Boss 3 giai đoạn, AI máy trạng thái"
+  - id: F4
+    result: pass
+    evidence: "evidence/forge.png"
+    item: "Trang bị 5 ô, 5 phẩm, Thợ Rèn cường hóa +12, đục lỗ, khảm"
+  - id: F5
+    result: pass
+    evidence: "evidence/dialog.png"
+    item: "Làng, 4 NPC, hộp thoại, 11 nhiệm vụ chính tuyến, nhiệm vụ hằng ngày"
+  - id: F6
+    result: pass
+    evidence: "evidence/garden.png"
+    item: "Động Phủ, Vườn Linh Thảo thời gian thực, Rương Trữ Vật, Đạo Đồng 4 chế độ + Hợp Thể"
+  - id: F7
+    result: pass
+    evidence: "evidence/dragon.png"
+    item: "Thất Tinh Linh Châu, cảnh triệu hồi Thần Long, 3 điều ước"
+  - id: F8
+    result: pass
+    evidence: "evidence/menu-sys.png"
+    item: "Lưu game, xuất/nhập mã, chế độ gỡ lỗi kèm mô phỏng cân bằng"
+  - id: M1
+    result: pass
+    evidence: "evidence/title-continue.png"
+    item: "Màn hình tiêu đề ánh kim → tạo nhân vật (tên, 1 trong 3 đạo thống, màu áo) → xuất hiện ở Thanh Vân Thôn trước Trưởng Lão; thẻ hướng dẫn dạy lần lượt di chuyển, nhảy, đánh, bay, Tụ Linh bằng đúng phím hoặc nút của thiết bị → nhận nhiệm vụ \"Hạ 5 Thỏ Yêu\" → qua cổng trận pháp sang Rừng Yêu Thú, chém con Thỏ đầu tiên, số sát thương bay lên và thanh Tu Vi nhích lên."
+  - id: C1
+    result: pass
+    evidence: "evidence/combat.png"
+    item: "Thỏ Yêu không đánh trước; Lang Yêu chủ động lao cắn từ phút thứ 2–3; Hồ Ly Tinh bắn hỏa cầu giữ khoảng cách."
+  - id: C2
+    result: pass
+    evidence: "evidence/tribulation.png"
+    item: "Độ kiếp thất bại nếu không Tụ Linh trước."
+  - id: C3
+    result: pass
+    evidence: "evidence/death.png"
+    item: "Chết mất 10% Linh Thạch đang mang."
+  - id: C4
+    result: pass
+    evidence: "evidence/boss-perf.png"
+    item: "Về sau: tinh anh 20–40 giây, Boss 3 giai đoạn 2–4 phút."
+measures:
+  - id: step-time
+    value: 3.100
+    unit: ms
+    by: browser
+    detail: "mean 0.038 ms, slowest 3.100 ms, 412 steps"
+not_assessed:
+  - what: "keep"
+    why: "no config.js"

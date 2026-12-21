@@ -1,0 +1,50 @@
+time	2026-12-21 04:26:36
+not_assessed	keep	no config.js
+briefword	2D	unlisted	no shot at play.png
+briefword	pixel-art	unlisted	no shot at figures.png
+checklist	L1	noevidence	figures.png	Look: pixel-art 480×270 procedural, phương Đông tu tiên; nhân vật 16×24 ghép bộ phận, bảng màu 3 sắc độ, viền tối 1 px; hào quang theo màu cảnh giới vẽ chế độ "lighter"; hậu cảnh 3 lớp parallax theo chủ đề từng bản đồ; số sát thương bằng font bitmap 3×5. Chi tiết đặc trưng: phi kiếm phát sáng dưới chân khi bay. Every figure drawn, no emoji, no plain circles.	Pixel-art procedural 480×270, nhân vật ghép bộ phận có viền tối, hào quang lighter (charge.png), phi kiếm sáng dưới chân (fly.png), số sát thương font bitmap (combat.png); không emoji
+checklist	L2	noevidence	nearest-game.txt	References: Ngọc Rồng Online (vòng cày Sức Mạnh/Tiềm Năng, Đệ Tử, cây đậu thần, ngọc rồng — chỉ lấy cơ chế, không lấy tên, nhân vật, hình ảnh).	Chỉ lấy cơ chế cày của Ngọc Rồng Online; tên, nhân vật, hình ảnh đều mới (dragon.png, figures.png)
+checklist	L3	noevidence	fly.png	View: 2D · Camera: cuộn ngang bám người chơi, vùng chết 40×30, nhìn trước 30 px; Vạn Kiếm Sơn cuộn dọc.	2D cuộn ngang, camera vùng chết 40×30 nhìn trước 30 px (index.html:280, index.html:3100); Vạn Kiếm Sơn cao 2 màn hình cuộn dọc
+checklist	F1	noevidence	touch-667x375.png	Nền móng: vòng lặp bước cố định, vật lý tile, bục một chiều, bay, Tụ Linh, điều khiển PC + cảm ứng	Bước cố định 1/60 (index.html:6944), vật lý tile + bục một chiều (index.html:3035), bay (fly.png), Tụ Linh (charge.png), bàn phím + cảm ứng không đè nhau ở 3 cỡ (touch-844x390.png, touch-1280x720.png)
+checklist	F2	noevidence	create.png	3 đạo thống, đánh thường + 15 kỹ năng, hiệu ứng trạng thái, 7 cảnh giới và độ kiếp	3 đạo thống; 15 kỹ năng (index.html:3453, menu-skills.png); trạng thái (index.html:2260); 7 cảnh giới và độ kiếp 3 tia sét (tribulation.png, breakthrough.png)
+checklist	F3	noevidence	figures.png	5 bản đồ, 11 loại quái + 3 tinh anh + Boss 3 giai đoạn, AI máy trạng thái	5 bản đồ (index.html:4501), 11 loài quái + 3 tinh anh + Boss 3 giai đoạn (boss-perf.png ở giai đoạn 2, index.html:2890), AI máy trạng thái
+checklist	F4	noevidence	forge.png	Trang bị 5 ô, 5 phẩm, Thợ Rèn cường hóa +12, đục lỗ, khảm	5 ô trang bị (menu-inv.png), 5 phẩm, cường hóa tới +12 với tỉ lệ và tụt cấp từ +7 (index.html:5211), đục lỗ và khảm (sockets.png)
+checklist	F5	noevidence	dialog.png	Làng, 4 NPC, hộp thoại, 11 nhiệm vụ chính tuyến, nhiệm vụ hằng ngày	Làng 4 NPC, hộp thoại có lựa chọn, 11 nhiệm vụ chính tuyến (index.html:443), nhiệm vụ hằng ngày ở Bảng Cáo Thị (index.html:4469)
+checklist	F6	noevidence	garden.png	Động Phủ, Vườn Linh Thảo thời gian thực, Rương Trữ Vật, Đạo Đồng 4 chế độ + Hợp Thể	Động Phủ, vườn 7 cấp theo giờ thật kể cả lúc tắt game (index.html:5323), Rương 60 ô (chest.png), Đạo Đồng 4 chế độ + Hợp Thể (companion.png, index.html:5114)
+checklist	F7	noevidence	dragon.png	Thất Tinh Linh Châu, cảnh triệu hồi Thần Long, 3 điều ước	7 Linh Châu, cảnh Thần Long ~6 s lần đầu không bỏ qua, 3 điều ước (wish.png, index.html:5491)
+checklist	F8	noevidence	menu-sys.png	Lưu game, xuất/nhập mã, chế độ gỡ lỗi kèm mô phỏng cân bằng	Lưu localStorage tienlong_save, xuất/nhập mã base64 (index.html:6456, index.html:6474), xóa 2 lần xác nhận; gỡ lỗi ?debug=1 kèm mô phỏng cân bằng (index.html:7130)
+checklist	M1	noevidence	title-continue.png	Màn hình tiêu đề ánh kim → tạo nhân vật (tên, 1 trong 3 đạo thống, màu áo) → xuất hiện ở Thanh Vân Thôn trước Trưởng Lão; thẻ hướng dẫn dạy lần lượt di chuyển, nhảy, đánh, bay, Tụ Linh bằng đúng phím hoặc nút của thiết bị → nhận nhiệm vụ "Hạ 5 Thỏ Yêu" → qua cổng trận pháp sang Rừng Yêu Thú, chém con Thỏ đầu tiên, số sát thương bay lên và thanh Tu Vi nhích lên.	Tiêu đề ánh kim → tạo nhân vật (create.png) → làng cạnh Trưởng Lão, thẻ hướng dẫn theo thiết bị (play.png bàn phím, touch-844x390.png joystick) → nhận Hạ 5 Thỏ Yêu (dialog.png) → Rừng Yêu Thú, số sát thương bay lên, thanh Tu Vi nhích (combat.png)
+checklist	C1	noevidence	combat.png	Thỏ Yêu không đánh trước; Lang Yêu chủ động lao cắn từ phút thứ 2–3; Hồ Ly Tinh bắn hỏa cầu giữ khoảng cách.	Thỏ Yêu bị động (index.html:355); Lang Yêu chủ động lao cắn; Hồ Ly Tinh giữ 100 px và bắn hỏa cầu
+checklist	C2	noevidence	tribulation.png	Độ kiếp thất bại nếu không Tụ Linh trước.	3 tia sét mỗi tia 20% Khí Huyết tối đa bỏ qua Hộ Thể; dưới 60% máu thì thất bại, giữ 1 máu, chờ 60 s (index.html:6535)
+checklist	C3	noevidence	death.png	Chết mất 10% Linh Thạch đang mang.	Trọng thương mất 10% Linh Thạch đang mang, chọn Về Động Phủ hoặc Hồi sinh tại chỗ (index.html:6249)
+checklist	C4	noevidence	boss-perf.png	Về sau: tinh anh 20–40 giây, Boss 3 giai đoạn 2–4 phút.	Theo mô phỏng cân bằng: tinh anh 26–29 s, Boss 178 s ở cảnh giới đề nghị (index.html:7130); chưa có người chơi thật xác nhận cảm giác
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	create
+saved	play	64	localstorage	tienlong_save
+scene	play	65	play
+measure	step-time	play	0.038	3.100	412
+lane	play	stop	6.9	210
+uncaught	play	0
+text	play	html	221,93,284,112	24.0	17.51	inside	Vô Danh
+text	play	html	276,114,333,130	19.5	15.06	inside	200/200
+text	play	html	282,131,327,147	19.5	14.51	inside	110/110
+text	play	html	221,148,370,165	22.5	14.73	inside	Phàm Nhân · 0/2.000
+text	play	html	239,174,256,191	22.5	17.51	inside	50
+text	play	html	942,102,1064,121	24.0	17.47	inside	Thanh Vân Thôn
+text	play	html	1030,156,1111,171	19.5	14.36	inside	Hạ 5 Thỏ Yêu
+text	play	html	940,171,1111,187	19.5	16.57	inside	Gặp Trưởng Lão Thanh Vân
+text	play	html	515,579,521,594	19.5	18.22	inside	1
+text	play	html	551,610,556,624	18.0	13.17	inside	1
+text	play	html	568,579,576,594	19.5	18.22	inside	2
+text	play	html	620,579,628,594	19.5	18.22	inside	3
+text	play	html	672,579,681,594	19.5	18.22	inside	4
+text	play	html	724,579,733,594	19.5	18.22	inside	5
+text	play	html	501,282,779,321	45.0	17.42	inside	Thanh Vân Thôn
+text	play	html	431,158,473,177	22.5	16.06	inside	Nhấn
+text	play	html	473,158,481,177	22.5	13.92	inside	J
+text	play	html	525,158,595,177	22.5	13.92	inside	chuột trái
+text	play	html	814,158,849,177	22.5	6.29	inside	(3/5)
+screen	play	drawn
+shot	play	prototypes/tien-long-truyen-ky/evidence/play.png
+responds	changed	64
