@@ -8144,15 +8144,6 @@ function showNames() {
             swordAura(0, 1, 18, gold, t, 3);
             ring(0, -14, 13, gold, 17);
           }
-          if (e.demon)
-            for (let d of [-1, 1])
-              for (let i = 0; i < 7; i++)
-                line(d * 4, -12, d * (18 - i), -23 + i * 3 + Math.sin(t * 6) * 3, i % 3 ? '#56132e' : '#fb2b34', 2);
-          if (e.orbit > 0)
-            for (let i = 0; i < C.orbit; i++) {
-              let a = (i * TAU) / C.orbit + t * 4;
-              blade(36 * Math.cos(a), -7 + 16 * Math.sin(a), '#64e3ff', 10);
-            }
         }
         if (e.boss) swordAura(0, 0, 29 / scale, col, t);
         if (e.tinh) swordAura(0, 0, 13, '#ffd24a', t);
@@ -9177,11 +9168,15 @@ function spiritFox(t, ride) {
               break;
             }
           }
-          if (p.life <= 0 || p.x < 0 || p.x > map.width) shots.splice(i, 1);
+          if (p.life <= 0 || p.x < 0 || p.x > map.width) {
+            tmHet(p);
+            shots.splice(i, 1);
+          }
         }
       }
       function projectiles() {
         for (let p of shots) {
+          if (tmDan(p)) continue;
           let { x, y, kind, c, vx } = p;
           if (kind === 'arc') {
             for (let i = -11; i <= 11; i++) {
@@ -9518,12 +9513,10 @@ function spiritFox(t, ride) {
         }
         e.casting = 0.23;
         sound('slash');
-        burst(e.x, e.y - 10, C.trim[id], 8);
+        tmCast(e, i, k);
         if (id === 0) {
           if (i === 1) shoot(e, 'arc', 275, r, mult, '#60f7ff');
           if (i === 2) {
-            scene.flash = 0.2;
-            wave(e, '#fff', r);
             for (let b of enemies) if (dist(e, b) <= r) harm(e, b, mult, { stun: time });
           }
           if (i === 3) dash(e, k);
@@ -9547,7 +9540,6 @@ function spiritFox(t, ride) {
                 b.hot = time;
                 b.hotPower = power;
                 b.hotTick = 1;
-                wave(b, '#64ff88', 25);
               }
           if (i === 3) {
             e.cast = 3;
@@ -9573,7 +9565,6 @@ function spiritFox(t, ride) {
               for (let z of b.dot) amount += computeDamage(z.a, b, z.mult) * z.ticks;
               b.dot.length = 0;
               harm(e, b, 1, { raw: amount * mult, poison: true });
-              wave(b, '#c36aff', r);
             }
             for (let b of list)
               for (let z of enemies)
@@ -9583,7 +9574,6 @@ function spiritFox(t, ride) {
         } else {
           if (i === 1) dash(e, k);
           if (i === 2) {
-            wave(e, '#ff4024', r);
             scene.shake = 0.17;
             for (let b of enemies) if (dist(e, b) <= r) harm(e, b, mult, { launch: true });
           }
@@ -9599,7 +9589,6 @@ function spiritFox(t, ride) {
             e.y = b.y;
             e.facing = b.facing;
             harm(e, b, mult);
-            wave(e, '#ff5b38', 30);
           }
           if (i === 5) {
             e.cast = 5;
@@ -9627,7 +9616,6 @@ function spiritFox(t, ride) {
         }
         if (e.hot > 0) {
           e.hot -= dt;
-          emit(e.x + rand(-12, 12), e.y - 28, '#8bff6d', -3, 5, 0.54);
           if ((e.hotTick -= dt) <= 0) {
             heal(e, C.hot * e.maxHp * e.hotPower);
             e.hotTick = 1;
@@ -9647,7 +9635,6 @@ function spiritFox(t, ride) {
         }
         if (e.cast) {
           e.castTime -= dt;
-          emit(e.x + rand(-12, 12), e.y - 5, e.cast === 5 ? gold : '#5fef88', 0, -90, 0.35, 2);
           if (e.castTime <= 0) {
             if (e.cast === 3) {
               if (count('herb') >= C.herbs && give(item('pill', 1, data.garden.level))) {
@@ -9658,8 +9645,8 @@ function spiritFox(t, ride) {
               let k = skill(e, 5);
               for (let b of enemies)
                 if (dist(e, b) <= k.range) harm(e, b, 1, { raw: (e.hp + e.mp) * k.mult * (b.boss ? 1.5 : 1) });
-              wave(e, gold, k.range);
-              scene.flash = 0.25;
+              tmNo(e, k.range);
+              scene.flash = 0.12;
               e.mp = 0;
               die(true);
             }
@@ -9667,7 +9654,6 @@ function spiritFox(t, ride) {
           }
         }
         if (e.dash > 0) {
-          emit(e.x, e.y - 10, C.trim[e.id], 0, 0, 0.17, 5);
           for (let b of enemies)
             if (within(e, b, 16) && !e.dashHits.includes(b)) {
               e.dashHits.push(b);
@@ -9682,6 +9668,8 @@ function spiritFox(t, ride) {
           p.y = e.y - 176;
           p.vx = 0;
           p.vy = 320;
+          p.tm = 'mua';
+          p.gy = e.y;
           e.rain--;
           e.rainTick += e.interval;
         }
@@ -10616,6 +10604,8 @@ function spiritFox(t, ride) {
         tree = null;
         scene.khu = null;
         particles.reset();
+        tmFx.length = tmHat.length = 0;
+        tmCayCu = null;
         const guard=keepers[gate?.meet] || (gate&&MAPI[old]?.type==='phoban'?keepers[MAPI[old].zone]:null);
         let start = guard?.town===id ? guard.npc : gate ? actors.find((a) => a.portal === old) : map.start;
         if (!start) start = map.start;
@@ -13858,6 +13848,7 @@ paintHD($('doll'), 184, 42, () => {
         if (cut) {
           cinematic(dt);
           particlesStep(dt);
+          tmStep(dt);
           return;
         }
         let e = player;
@@ -13868,6 +13859,7 @@ paintHD($('doll'), 184, 42, () => {
         if (!playing()) return;
         skillStep(e, dt);
         vucStep(dt);
+        tmStep(dt);
         if (!playing()) return;
         if (!e.flying && !e.cast && e.dash <= 0) e.vy = Math.min(C.fall, e.vy + C.gravity * dt);
         if (!e.cast) move(e, dt);
@@ -13923,19 +13915,17 @@ paintHD($('doll'), 184, 42, () => {
         g.translate(originX,originY);
         if (!vucKin()) terrain();
         vucVeDuoi();
+        tmVe(0);
         drawDrops();
         for (let a of enemies) {
           warning(a);
           actorArt(a);
         }
-        if (tree) {
-          oval(tree.x, tree.y - 14, 10, 9, '#38b971');
-          box(tree.x - 2, tree.y - 13, 5, 13, '#ae5a30');
-        }
         actorArt(pet);
         actorArt(player);
         projectiles();
         effects();
+        tmVe(1);
         vucVeTren();
         if (scene.boxes)
           for (let e of [player, ...enemies]) {
@@ -13961,7 +13951,7 @@ paintHD($('doll'), 184, 42, () => {
           if (cut.type === 'dead') box(0, 0, W, H, 'rgba(43,43,50,' + Math.min(0.65, t) + ')');
         }
         if (scene.mode === 'play') chayNV();
-if (scene.mode === 'play' && !vuc) vucChuanBi();
+if (scene.mode === 'play' && !vuc) vucChuanBi() || tmChuanBi();
       }
       function uiStep() {
         if (scene.t > lastToast) visible('toast', false);
@@ -16708,6 +16698,1246 @@ function vucDong() {
   const mo = player.realm >= VUC.canh, he = VUC_DON.reduce((s, v) => s + v[1], VUC.hac * 1.3) * (1 + Math.max(0, player.realm - VUC.canh) * VUC.tang);
   return '<div class="line row"><div class="sicon">' + cvs('skill6', 72) + '</div><div class="grow"><b>' + VUC.ten + '</b> · Tuyệt kỹ<br><small>Mở lĩnh vực Thái Cực trấn áp kẻ địch, gọi vạn kiếm, tiên hạc và song long đen trắng.<br>' + round(VUC.ton * 100) + '% LL · ' + VUC.hoi + 's · tổng ×' + round(he) + '</small></div><small>' + (mo ? 'Mạnh theo cảnh giới' : T.realm[VUC.canh]) + '</small></div>';
 }
+/* ===== THỦY MẶC: HIỆU ỨNG KỸ NĂNG ===== */
+// Cùng lối vẽ với Lưỡng Nghi Kiếm Vực: vẽ sẵn tranh mực một lần, lúc chơi chỉ xoay, dời, làm mờ.
+// Mỗi hệ: nền mực tối, màu chủ đạo, màu nhạt và ánh trắng.
+const TM_HE = {
+  0: { ten: 'Kiếm Tu', nen: '#041418', muc: '#0b2f37', chinh: '#2bc9bd', nhat: '#8ff0e4', sang: '#f2fffd' },
+  1: { ten: 'Đan Đạo', nen: '#04140a', muc: '#113a1a', chinh: '#43c158', nhat: '#b9f39a', sang: '#f6ffef' },
+  2: { ten: 'Ma Tu', nen: '#0b0204', muc: '#2c040b', chinh: '#cf1730', nhat: '#ff6252', sang: '#ffe9e4' },
+};
+// Nhịp và cỡ của hình, tính bằng giây và px game. Sát thương, tầm và hồi chiêu vẫn lấy từ C.skills.
+const TM = {
+  toiDa: 60, // số hiệu ứng cùng lúc
+  hat: 220, // số hạt mực tối đa
+  fpsYeu: 45, // dưới mức này thì giảm một nửa số hạt và bỏ lớp mực phụ
+  cao: { chem: 52, kiem: 1.5, mua: 1.9, ran: 30, dinh: 34, cay: 54, quy: 58, anh: 22, nhat: 64, la: 13 },
+  tan: 0.6, // thời gian tan thành mực
+};
+const TM_ANH = {};
+let tmFx = [],
+  tmHat = [],
+  tmCayCu = null;
+const tmQ = () => (scene.fps && scene.fps < TM.fpsYeu ? 0.5 : 1);
+const tmA = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+};
+const TM_TP = (u) => Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.55);
+/* --- Nét cọ dùng khi vẽ sẵn --- */
+function tmBien(p, w, tp) {
+  const n = p.length, L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, k = (w / 2) * tp(i / (n - 1));
+    L.push([p[i][0] - (dy / l) * k, p[i][1] + (dx / l) * k]);
+    R.push([p[i][0] + (dy / l) * k, p[i][1] - (dx / l) * k]);
+  }
+  return [L, R];
+}
+// Thân nét: một mảng mực liền, hai đầu thon.
+function tmThan(c, p, w, mau, tp = TM_TP) {
+  const [L, R] = tmBien(p, w, tp);
+  c.beginPath();
+  [...L, ...R.reverse()].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = mau;
+  c.fill();
+}
+// Lông cọ: nhiều sợi song song, đứt quãng như cọ khô.
+function tmCo(c, p, w, mau, r, kho = 0.3, tp = TM_TP, a = 1) {
+  const n = p.length, so = Math.max(3, Math.round(w / 1.5));
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = mau;
+  for (let s = 0; s < so; s++) {
+    const o = s / (so - 1) - 0.5, bat = r() * kho * 0.6, het = 1 - r() * kho * 0.6;
+    c.globalAlpha = a * (0.3 + r() * 0.7);
+    c.lineWidth = 0.8 + r() * 1.6 * Math.max(1, w / 14);
+    c.beginPath();
+    let on = false;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      if (u < bat || u > het || r() < kho * 0.06) {
+        on = false;
+        continue;
+      }
+      const q = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], dx = b[0] - q[0], dy = b[1] - q[1], l = Math.hypot(dx, dy) || 1, k = o * w * tp(u);
+      const x = p[i][0] - (dy / l) * k, y = p[i][1] + (dx / l) * k;
+      on ? c.lineTo(x, y) : c.moveTo(x, y);
+      on = true;
+    }
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+const tmCung = (cx, cy, R, a0, a1, n = 48, k = 1) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / (n - 1);
+    return [cx + Math.cos(a) * R, cy + Math.sin(a) * R * k];
+  });
+const tmDoan = (x0, y0, x1, y1, n = 16) => Array.from({ length: n }, (_, i) => [x0 + ((x1 - x0) * i) / (n - 1), y0 + ((y1 - y0) * i) / (n - 1)]);
+// Vết mực loang, bờ rách.
+function tmBot(c, x, y, R, mau, r, rach = 0.3, n = 56) {
+  const v = Array.from({ length: n }, () => r());
+  c.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const j = i % n, k = (v[j] * 2 + v[(j + 1) % n] + v[(j + n - 1) % n]) / 4, gai = v[(j * 7) % n] > 0.9 ? rach * 0.8 : 0;
+    const a = (i / n) * TAU, q = R * (1 - rach / 2 + k * rach + gai);
+    i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  c.fillStyle = mau;
+  c.fill();
+}
+function tmGiot(c, x, y, R0, R1, so, mau, r, to = 3) {
+  for (let i = 0; i < so; i++) {
+    const a = r() * TAU, q = R0 + (R1 - R0) * r();
+    tmBot(c, x + Math.cos(a) * q, y + Math.sin(a) * q, 0.6 + r() * to, mau, r, 0.4, 10);
+  }
+}
+/* --- Tranh vẽ sẵn, mỗi hệ một bộ --- */
+const TM_VE = {
+  // Vết chém hình trăng khuyết, lồi về phía trước. Đỉnh ở (132, 128).
+  chem(H) {
+    const [cv, c] = vTranh(160, 256), r = vNgau(11);
+    c.globalAlpha = 0.6;
+    tmThan(c, tmCung(20, 128, 94, -1.2, 1.2), 34, H.muc);
+    c.globalAlpha = 1;
+    tmCo(c, tmCung(20, 128, 96, -1.2, 1.2), 30, H.nen, r, 0.55);
+    tmCo(c, tmCung(20, 128, 103, -1.08, 1.08), 20, H.chinh, r, 0.4);
+    tmCo(c, tmCung(20, 128, 109, -0.95, 0.95), 9, H.nhat, r, 0.25);
+    tmThan(c, tmCung(20, 128, 112, -0.86, 0.86), 3.2, H.sang);
+    tmGiot(c, 60, 128, 50, 90, 12, H.muc, r, 3);
+    return cv;
+  },
+  loang(H) {
+    const [cv, c] = vTranh(128, 128), r = vNgau(23);
+    c.globalAlpha = 0.45;
+    tmBot(c, 64, 64, 46, H.chinh, r, 0.35);
+    c.globalAlpha = 0.9;
+    tmBot(c, 64, 64, 38, H.muc, r, 0.4);
+    c.globalAlpha = 1;
+    tmBot(c, 64, 64, 24, H.nen, r, 0.45);
+    for (let i = 0; i < 10; i++) {
+      const a = r() * TAU, l = 48 + r() * 14;
+      tmThan(c, tmDoan(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20, 64 + Math.cos(a) * l, 64 + Math.sin(a) * l, 8), 5 + r() * 4, H.muc, (u) => Math.pow(1 - u, 0.8));
+    }
+    tmGiot(c, 64, 64, 44, 62, 16, H.muc, r, 3);
+    return cv;
+  },
+  cham(H) {
+    const [cv, c] = vTranh(48, 48), r = vNgau(31);
+    c.globalAlpha = 0.5;
+    tmBot(c, 24, 24, 20, H.chinh, r, 0.4);
+    c.globalAlpha = 1;
+    tmBot(c, 24, 24, 15, H.muc, r, 0.45);
+    tmBot(c, 23, 23, 8, H.nen, r, 0.5);
+    return cv;
+  },
+  hoa(H) {
+    const [cv, c] = vTranh(48, 48), r = vNgau(37), gr = c.createRadialGradient(24, 24, 0, 24, 24, 24);
+    gr.addColorStop(0, H.sang);
+    gr.addColorStop(0.35, tmA(H.nhat, 0.8));
+    gr.addColorStop(1, tmA(H.chinh, 0));
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 48, 48);
+    c.globalAlpha = 0.7;
+    tmBot(c, 24, 24, 9, H.nhat, r, 0.5);
+    c.globalAlpha = 1;
+    tmBot(c, 24, 24, 4.5, H.sang, r, 0.3);
+    return cv;
+  },
+  // Trận đồ tròn, lúc chơi ép dẹt xuống đất. Vành ngoài ở bán kính 240.
+  tran(H) {
+    const S = 512, o = 256, [cv, c] = vTranh(S, S), r = vNgau(41), gr = c.createRadialGradient(o, o, 0, o, o, 240);
+    gr.addColorStop(0, tmA(H.chinh, 0.28));
+    gr.addColorStop(0.7, tmA(H.chinh, 0.1));
+    gr.addColorStop(1, tmA(H.chinh, 0));
+    c.fillStyle = gr;
+    c.fillRect(0, 0, S, S);
+    const vong = (R, w, mau, kho) => tmCo(c, tmCung(o, o, R, 0, TAU, 140), w, mau, r, kho, () => 1);
+    vong(232, 18, H.nen, 0.5);
+    vong(236, 9, H.chinh, 0.35);
+    vong(241, 2.5, H.sang, 0.2);
+    vong(196, 5, H.chinh, 0.4);
+    vong(197, 1.5, H.nhat, 0.2);
+    vong(120, 4, H.muc, 0.6);
+    vong(118, 2, H.chinh, 0.3);
+    vong(40, 6, H.chinh, 0.4);
+    const diem = (a, R, t, n) => [o + Math.cos(a) * (R + n) - Math.sin(a) * t, o + Math.sin(a) * (R + n) + Math.cos(a) * t];
+    // Phù văn giữa hai vành.
+    for (let k = 0; k < 24; k++) {
+      const a = (k * TAU) / 24 + 0.1;
+      for (let j = 0; j < 3; j++) {
+        const t0 = (r() - 0.5) * 12, n0 = (r() - 0.5) * 16, t1 = t0 + (r() - 0.5) * 14, n1 = n0 + (r() - 0.5) * 14;
+        tmThan(c, [diem(a, 215, t0, n0), diem(a, 215, (t0 + t1) / 2, (n0 + n1) / 2), diem(a, 215, t1, n1)], 3, H.nhat, (u) => 0.6 + 0.4 * Math.sin(Math.PI * u));
+      }
+    }
+    // Tám quẻ.
+    for (let k = 0; k < 8; k++) {
+      const a = (k * TAU) / 8;
+      for (let b = 0; b < 3; b++) {
+        const n = -12 + b * 12;
+        for (const [t0, t1] of r() < 0.5 ? [[-14, -3], [3, 14]] : [[-14, 14]]) tmThan(c, [diem(a, 158, t0, n), diem(a, 158, t1, n)], 5, H.chinh, () => 1);
+      }
+      tmCo(c, tmDoan(...diem(a + TAU / 16, 124, 0, 0), ...diem(a + TAU / 16, 190, 0, 0), 10), 3, H.muc, r, 0.4);
+    }
+    c.globalAlpha = 0.6;
+    tmBot(c, o, o, 14, H.nhat, r, 0.3);
+    c.globalAlpha = 1;
+    return cv;
+  },
+  // Phi kiếm mực, mũi ở bên phải.
+  kiem(H) {
+    const [cv, c] = vTranh(104, 16), vet = c.createLinearGradient(0, 0, 52, 0);
+    c.translate(0, 8);
+    vet.addColorStop(0, tmA(H.nhat, 0));
+    vet.addColorStop(1, tmA(H.nhat, 0.75));
+    vKhoi(c, [[0, -0.6], [52, -2.4], [52, 2.4], [0, 0.6]], vet);
+    c.translate(48, 0);
+    vKhoi(c, [[18, -2.6], [46, -2], [54, 0], [46, 2], [18, 2.6]], H.sang, H.nen, 1.4);
+    vKhoi(c, [[18, 0], [52, 0], [46, 2], [18, 2.6]], H.nhat);
+    vKhoi(c, [[15, -6], [19, -5], [19, 5], [15, 6]], H.chinh, H.nen, 1.2);
+    vKhoi(c, [[4, -1.6], [15, -1.6], [15, 1.6], [4, 1.6]], H.muc, H.nen, 1);
+    return cv;
+  },
+  // Vệt cọ ngang, đầu đậm ở bên phải.
+  vet(H) {
+    const [cv, c] = vTranh(256, 48), r = vNgau(53), p = Array.from({ length: 60 }, (_, i) => [6 + i * 4, 24 + Math.sin(i * 0.21) * 1.5]), tp = (u) => Math.pow(u, 0.7) * Math.pow(1 - u, 0.12);
+    c.globalAlpha = 0.55;
+    tmThan(c, p, 30, H.muc, tp);
+    c.globalAlpha = 1;
+    tmCo(c, p, 28, H.nen, r, 0.7, tp);
+    tmCo(c, p, 18, H.chinh, r, 0.5, tp);
+    tmCo(c, p, 8, H.nhat, r, 0.3, tp);
+    tmThan(c, p.slice(20), 2.5, H.sang, (u) => Math.pow(u, 0.5) * Math.pow(1 - u, 0.1));
+    tmGiot(c, 140, 24, 10, 30, 12, H.muc, r, 2.5);
+    return cv;
+  },
+  // Mặt trời mực có tia cọ.
+  nhat(H) {
+    const [cv, c] = vTranh(256, 256), r = vNgau(61), o = 128;
+    for (let k = 0; k < 16; k++) {
+      const a = (k * TAU) / 16 + (r() - 0.5) * 0.15, L = 98 + r() * 26;
+      tmCo(c, tmDoan(o + Math.cos(a) * 66, o + Math.sin(a) * 66, o + Math.cos(a) * L, o + Math.sin(a) * L), k % 2 ? 7 : 11, k % 2 ? H.nhat : H.chinh, r, 0.4, (u) => Math.pow(1 - u, 0.6));
+    }
+    const gr = c.createRadialGradient(o, o, 0, o, o, 66);
+    gr.addColorStop(0, H.sang);
+    gr.addColorStop(0.55, H.nhat);
+    gr.addColorStop(0.85, tmA(H.chinh, 0.85));
+    gr.addColorStop(1, tmA(H.chinh, 0));
+    c.fillStyle = gr;
+    c.beginPath();
+    c.arc(o, o, 66, 0, TAU);
+    c.fill();
+    tmCo(c, tmCung(o, o, 62, 0, TAU, 90), 9, H.muc, r, 0.55, () => 1);
+    tmCo(c, tmCung(o, o, 64, 0.4, 5.6, 70), 3, H.sang, r, 0.3);
+    return cv;
+  },
+  la(H) {
+    const [cv, c] = vTranh(48, 24), r = vNgau(71), p = Array.from({ length: 20 }, (_, i) => [4 + i * 2.1, 12 - Math.sin((i / 19) * Math.PI) * 2]);
+    tmThan(c, p, 14, H.chinh, (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.8));
+    tmCo(c, p, 10, H.muc, r, 0.5, TM_TP, 0.6);
+    tmThan(c, p, 1.4, H.nen);
+    tmThan(c, p.slice(2, 12).map(([x, y]) => [x, y - 2.5]), 2, H.nhat);
+    return cv;
+  },
+  // Đầu rồng độc nhìn ngang, quay phải. Cổ ở (18, 32).
+  ran(H) {
+    const [cv, c] = vTranh(96, 64), r = vNgau(81);
+    for (let k = 0; k < 3; k++) tmThan(c, [[22 - k * 5, 30], [12 - k * 5, 16 + k * 2], [4 - k * 4, 14 + k * 4]], 5, H.chinh, (u) => 1 - u * 0.9);
+    tmThan(c, [[40, 20], [30, 10], [16, 4], [6, 4]], 6, H.muc, (u) => 1 - u * 0.8);
+    tmThan(c, [[44, 22], [36, 14], [26, 12]], 4, H.chinh, (u) => 1 - u * 0.8);
+    vKhoi(c, [[22, 40], [50, 52, 80, 44], [60, 44, 22, 40]], H.muc, H.nen, 1.2);
+    vKhoi(c, [[16, 34], [20, 16, 50, 18], [74, 20, 90, 32], [72, 38, 50, 38], [26, 46, 16, 34]], H.muc, H.nen, 1.6);
+    tmCo(c, [[22, 26], [40, 20], [60, 22], [82, 30]], 8, H.chinh, r, 0.4);
+    tmCo(c, [[30, 24], [50, 21], [70, 25]], 3, H.nhat, r, 0.3);
+    for (const x of [62, 70, 78]) vKhoi(c, [[x, 38], [x + 2, 44], [x + 4, 38]], H.sang);
+    c.fillStyle = H.nhat;
+    c.beginPath();
+    c.ellipse(58, 26, 4.4, 2.6, -0.2, 0, TAU);
+    c.fill();
+    c.fillStyle = H.nen;
+    c.fillRect(57, 24, 1.5, 4);
+    c.fillStyle = H.sang;
+    c.fillRect(59, 25, 1.5, 1.5);
+    tmThan(c, [[84, 34], [92, 42], [94, 54]], 2, H.nhat, (u) => 1 - u);
+    return cv;
+  },
+  // Đỉnh luyện đan, chân ở (64, 124).
+  dinh(H) {
+    const [cv, c] = vTranh(128, 128), r = vNgau(91);
+    for (const [x0, x1] of [[42, 34], [64, 64], [86, 94]]) tmThan(c, [[x0, 86], [(x0 + x1) / 2, 106], [x1, 124]], 9, H.nen, (u) => 1 - u * 0.5);
+    c.fillStyle = H.muc;
+    c.beginPath();
+    c.ellipse(64, 72, 44, 32, 0, 0, TAU);
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.ellipse(64, 72, 44, 32, 0, 0, TAU);
+    c.clip();
+    for (let i = 0; i < 6; i++) tmCo(c, [[20, 50 + i * 6], [64, 46 + i * 6], [108, 50 + i * 6]], 5, H.chinh, r, 0.6, TM_TP, 0.55);
+    tmCo(c, tmCung(64, 74, 14, 0, TAU, 40), 3, H.nhat, r, 0.3, () => 1);
+    tmThan(c, [[56, 74], [72, 74]], 2.4, H.sang, () => 1);
+    tmThan(c, [[64, 66], [64, 82]], 2.4, H.sang, () => 1);
+    c.restore();
+    tmCo(c, tmCung(64, 72, 44, 0.1, Math.PI - 0.1, 40), 8, H.nen, r, 0.4);
+    tmCo(c, tmCung(64, 72, 44, Math.PI + 0.3, TAU - 0.3, 40), 3, H.nhat, r, 0.3);
+    c.strokeStyle = H.nen;
+    c.lineWidth = 5;
+    c.lineJoin = 'round';
+    for (const d of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(64 + d * 30, 44);
+      c.lineTo(64 + d * 36, 26);
+      c.lineTo(64 + d * 24, 26);
+      c.stroke();
+    }
+    c.fillStyle = H.nen;
+    c.beginPath();
+    c.ellipse(64, 44, 40, 8, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = H.chinh;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.fillStyle = tmA(H.nhat, 0.8);
+    c.beginPath();
+    c.ellipse(64, 44, 30, 4.5, 0, 0, TAU);
+    c.fill();
+    return cv;
+  },
+  // Mộc Linh, gốc ở (48, 124).
+  cay(H) {
+    const [cv, c] = vTranh(96, 128), r = vNgau(101);
+    for (const [x, y] of [[20, 126], [34, 127], [62, 127], [78, 125]]) tmThan(c, [[48, 112], [(48 + x) / 2, 118], [x, y]], 6, H.nen, (u) => 1 - u * 0.8);
+    const than = [[48, 124], [45, 100], [47, 80], [50, 60]];
+    tmThan(c, than, 16, H.nen, (u) => 1 - u * 0.4);
+    tmCo(c, than, 14, H.muc, r, 0.5, (u) => 1 - u * 0.4);
+    tmCo(c, than.map(([x, y]) => [x - 3, y]), 4, H.chinh, r, 0.4, (u) => 1 - u * 0.4, 0.7);
+    for (const [x, y] of [[24, 54], [74, 50]]) tmThan(c, [[48, 74], [(48 + x) / 2, (74 + y) / 2 - 4], [x, y]], 5, H.nen, (u) => 1 - u * 0.7);
+    for (const [x, y, R] of [[48, 36, 30], [24, 48, 20], [72, 46, 20], [34, 22, 18], [62, 22, 18]]) {
+      c.globalAlpha = 0.9;
+      tmBot(c, x, y, R, H.muc, r, 0.35);
+      c.globalAlpha = 0.85;
+      tmBot(c, x - 3, y - 4, R * 0.78, H.chinh, r, 0.4);
+      c.globalAlpha = 0.7;
+      tmBot(c, x - 6, y - 8, R * 0.4, H.nhat, r, 0.5);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = H.sang;
+    for (const x of [42, 54]) {
+      c.beginPath();
+      c.ellipse(x, 84, 2.6, 3.4, 0, 0, TAU);
+      c.fill();
+    }
+    c.strokeStyle = H.nhat;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(48, 92, 4, 0.3, Math.PI - 0.3);
+    c.stroke();
+    return cv;
+  },
+  // Pháp tướng ma, chân ở (96, 222).
+  quy(H) {
+    const [cv, c] = vTranh(192, 224), r = vNgau(111);
+    c.globalAlpha = 0.92;
+    vKhoi(c, [[36, 222], [28, 170, 40, 132], [60, 110], [74, 100, 80, 86], [70, 70], [72, 46, 96, 40], [120, 46, 122, 70], [112, 86], [118, 100, 132, 110], [152, 132, 164, 170], [156, 222]], H.nen, null);
+    c.globalAlpha = 1;
+    for (const d of [-1, 1]) {
+      tmThan(c, [[96 + d * 14, 52], [96 + d * 30, 34], [96 + d * 40, 14], [96 + d * 34, 2]], 10, H.nen, (u) => 1 - u * 0.9);
+      tmCo(c, [[96 + d * 14, 52], [96 + d * 30, 34], [96 + d * 40, 14]], 5, H.chinh, r, 0.5, (u) => 1 - u * 0.9, 0.6);
+    }
+    for (let i = 0; i < 34; i++) {
+      const u = r(), side = r() < 0.5 ? -1 : 1, y = 40 + u * 170, x = 96 + side * (24 + (y > 100 ? (y - 100) * 0.45 + 34 : 6));
+      tmCo(c, [[x, y], [x + side * 6, y - 14], [x + side * 2 + (r() - 0.5) * 8, y - 30]], 6 + r() * 6, r() < 0.4 ? H.chinh : H.muc, r, 0.5, (u) => 1 - u);
+    }
+    for (const d of [-1, 1]) {
+      tmThan(c, [[96 + d * 4, 64], [96 + d * 12, 60], [96 + d * 18, 56]], 5, H.nhat, (u) => 1 - u * 0.3);
+      tmThan(c, [[96 + d * 6, 63], [96 + d * 12, 60]], 2, H.sang);
+    }
+    tmCo(c, [[84, 80], [90, 84], [96, 80], [102, 84], [108, 80]], 3, H.chinh, r, 0.3, () => 1);
+    for (let i = 0; i < 5; i++) tmCo(c, [[70 + i * 2, 130 + i * 16], [96, 120 + i * 16], [122 - i * 2, 130 + i * 16]], 4, H.muc, r, 0.6, TM_TP, 0.7);
+    return cv;
+  },
+  // Nguyên Anh ngồi trên đài sen, tâm ở (32, 44).
+  anh(H) {
+    const [cv, c] = vTranh(64, 80), r = vNgau(121), gr = c.createRadialGradient(32, 40, 2, 32, 40, 32);
+    gr.addColorStop(0, tmA(H.nhat, 0.9));
+    gr.addColorStop(0.5, tmA(H.chinh, 0.45));
+    gr.addColorStop(1, tmA(H.chinh, 0));
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 64, 80);
+    for (const [x, w] of [[20, 12], [44, 12], [32, 14]]) vKhoi(c, [[x - w / 2, 68], [x, 52, x + w / 2, 68], [x, 74, x - w / 2, 68]], H.chinh, H.nen, 1);
+    vKhoi(c, [[20, 64], [18, 46, 32, 40], [46, 46, 44, 64], [32, 68, 20, 64]], H.sang, H.muc, 1.2);
+    c.fillStyle = H.sang;
+    c.beginPath();
+    c.arc(32, 32, 8, 0, TAU);
+    c.fill();
+    c.strokeStyle = H.muc;
+    c.lineWidth = 1.4;
+    c.stroke();
+    tmCo(c, tmCung(32, 32, 13, Math.PI * 1.1, Math.PI * 1.9, 20), 2.4, H.nhat, r, 0.3);
+    c.fillStyle = H.chinh;
+    c.fillRect(31, 26, 2, 3);
+    return cv;
+  },
+  // Nền mực tối loang, đặt sau mỗi chiêu cho nổi trên mọi nền map.
+  nenmuc(H) {
+    const S = 256, o = 128, [cv, c] = vTranh(S, S), r = vNgau(141);
+    for (let i = 0; i < 7; i++) {
+      c.globalAlpha = 0.17;
+      tmBot(c, o + (r() - 0.5) * 20, o + (r() - 0.5) * 20, 66 + i * 8, H.nen, r, 0.35);
+    }
+    c.globalAlpha = 1;
+    c.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const R = 20 + r() * 96, a = r() * TAU;
+      c.strokeStyle = tmA(i % 5 ? H.muc : H.chinh, 0.08 + r() * 0.22);
+      c.lineWidth = 1 + r() * 4;
+      c.beginPath();
+      c.arc(o, o, R, a, a + 0.3 + r() * 0.9);
+      c.stroke();
+    }
+    tmGiot(c, o, o, 100, 124, 14, tmA(H.nen, 0.6), r, 3);
+    return cv;
+  },
+  // Cột lửa mực, chân ở (24, 158).
+  cot(H) {
+    const [cv, c] = vTranh(48, 160), r = vNgau(131);
+    for (let k = 0; k < 7; k++) {
+      const x0 = 24 + (r() - 0.5) * 14, cao = 90 + r() * 60, p = Array.from({ length: 20 }, (_, i) => {
+        const u = i / 19;
+        return [x0 + Math.sin(u * 5 + k) * 6 * u, 158 - u * cao];
+      });
+      tmCo(c, p, [20, 16, 14, 10, 10, 5, 6][k], [H.nen, H.muc, H.nen, H.chinh, H.muc, H.nhat, H.chinh][k], r, 0.45, (u) => Math.pow(1 - u, 0.6) * Math.min(1, u * 6 + 0.4));
+    }
+    return cv;
+  },
+};
+const tmAnh = (ten, p) => TM_ANH[ten + p] || (TM_ANH[ten + p] = TM_VE[ten](TM_HE[p]));
+// Vẽ sẵn mỗi khung một tấm cho hệ của người chơi và Đạo Đồng.
+function tmChuanBi() {
+  for (const e of [player, pet])
+    if (e && TM_HE[e.id]) for (const k in TM_VE) if (!TM_ANH[k + e.id]) return tmAnh(k, e.id);
+}
+/* --- Vẽ lúc chơi --- */
+function tmDat(img, x, y, w, h, goc = 0, a = 1, ax = 0.5, ay = 0.5, lat = 1) {
+  if (a <= 0.003 || w <= 0.2 || h <= 0.2) return;
+  g.save();
+  g.translate(x, y);
+  if (goc) g.rotate(goc);
+  if (lat < 0) g.scale(-1, 1);
+  g.globalAlpha = Math.min(1, a);
+  g.drawImage(img, -w * ax, -h * ay, w, h);
+  g.restore();
+}
+// Trận đồ nằm dẹt trên mặt đất.
+function tmPhang(img, x, y, R, k, goc, a) {
+  if (R <= 0.5 || a <= 0.003) return;
+  const s = (R * 256) / 240;
+  g.save();
+  g.translate(x, y);
+  g.scale(1, k);
+  g.rotate(goc);
+  g.globalAlpha = Math.min(1, a);
+  g.drawImage(img, -s, -s, s * 2, s * 2);
+  g.restore();
+}
+// Vành mực trên đất: nửa sau vẽ ở lớp dưới, nửa trước ở lớp trên.
+function tmVongDat(x, y, R, k, H, a, lop, day = 3) {
+  if (R <= 0.5 || a <= 0.003) return;
+  g.save();
+  g.lineCap = 'round';
+  if (tmQ() < 1) {
+    g.globalAlpha = a;
+    g.strokeStyle = H.chinh;
+    g.lineWidth = day * 1.4;
+    g.beginPath();
+    g.ellipse(x, y, R, R * k, 0, lop ? 0 : Math.PI, lop ? Math.PI : TAU);
+    g.stroke();
+    g.restore();
+    return;
+  }
+  g.setLineDash([R * 0.45, R * 0.05, R * 0.2, R * 0.03]);
+  for (const [w, m, al] of [[day * 3.2, H.muc, 0.5], [day * 1.8, H.chinh, 0.8], [day * 0.6, H.sang, 1]]) {
+    g.globalAlpha = a * al;
+    g.strokeStyle = m;
+    g.lineWidth = w;
+    g.beginPath();
+    g.ellipse(x, y, R, R * k, 0, lop ? 0 : Math.PI, lop ? Math.PI : TAU);
+    g.stroke();
+  }
+  g.restore();
+}
+// Vết chém trăng khuyết. h là chiều cao vết, dir là hướng lồi.
+function tmChem(p, x, y, h, goc, dir, a, sx = 1) {
+  if (a <= 0.003 || sx <= 0.01) return;
+  const s = h / 210;
+  g.save();
+  g.translate(x, y);
+  g.rotate(goc);
+  g.scale(dir * sx, 1);
+  g.globalAlpha = Math.min(1, a);
+  g.drawImage(tmAnh('chem', p), -132 * s, -128 * s, 160 * s, 256 * s);
+  g.restore();
+}
+function tmKiem(p, x, y, goc, s = 1, a = 1) {
+  if (a <= 0.003) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(goc);
+  g.globalAlpha = Math.min(1, a);
+  g.drawImage(tmAnh('kiem', p), -27 * s, -2.85 * s, 37 * s, 5.7 * s);
+  g.restore();
+}
+// Tia sáng hình nêm từ (x0, y0) tới (x1, y1).
+function tmNen(p, x, y, R, k, a) {
+  tmDat(tmAnh('nenmuc', p), x, y, R * 2.2, R * 2.2 * k, 0, a);
+}
+function tmTia(x0, y0, x1, y1, H, a, w = 4) {
+  if (a <= 0.003) return;
+  const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * w, ny = ((x1 - x0) / l) * w;
+  g.save();
+  g.globalAlpha = a * 0.4;
+  g.fillStyle = H.chinh;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1 + nx, y1 + ny);
+  g.lineTo(x1 - nx, y1 - ny);
+  g.fill();
+  g.globalAlpha = a * 0.85;
+  g.strokeStyle = H.sang;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+  g.restore();
+}
+// Nhịp tụ khí: chấm mực xoáy vào một điểm.
+function tmTu(f, x, y, R, d0, n = 10, sz = 6) {
+  const u = f.t / d0;
+  if (u >= 1) return;
+  const m = Math.round(n * tmQ());
+  for (let i = 0; i < m; i++) {
+    const a = i * 2.39 + f.s + u * 2.2, q = R * Math.pow(1 - u, 1.4) + 2, s = sz * (1 - u * 0.5);
+    tmDat(tmAnh(i % 3 ? 'cham' : 'hoa', f.p), x + Math.cos(a) * q, y + Math.sin(a) * q * 0.6, s, s, 0, Math.sin(Math.PI * u) * 1.2);
+  }
+}
+/* --- Hạt mực --- */
+function tmRai(x, y, vx, vy, life, ten, p, s, them) {
+  if (tmHat.length >= TM.hat * tmQ()) return;
+  tmHat.push({ x, y, vx, vy, life, max: life, ten, p, s, goc: rand(0, TAU), vg: rand(-4, 4), ay: 0, ...them });
+}
+function tmVoMuc(x, y, p, n, v, len = 0, ten = 'cham') {
+  n = Math.round(n * tmQ());
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), w = v * rand(0.4, 1);
+    tmRai(x, y, Math.cos(a) * w, Math.sin(a) * w * 0.7 + len, rand(0.35, 0.7), i % 4 ? ten : 'hoa', p, rand(3, 7), { ay: 140 });
+  }
+}
+function tmHatVe() {
+  for (const h of tmHat) tmDat(tmAnh(h.ten, h.p), h.x, h.y, h.s, h.ten === 'la' ? h.s * 0.5 : h.s, h.goc, Math.min(1, (h.life / h.max) * 1.6));
+}
+/* --- Từng chiêu: mo (mở), buoc (mỗi khung), duoi (lớp sau người), tren (lớp trước người) --- */
+function tmMoi(k, e, them = {}) {
+  const c = TM_CHIEU[k];
+  const f = { k, t: 0, o: e, p: e?.id ?? 0, x: e?.x ?? 0, y: e?.y ?? 0, dir: e?.facing || 1, m: map.id, s: rand(0, TAU), d: c.d, ...them };
+  c.mo?.(f);
+  if (tmFx.length >= TM.toiDa) tmFx.shift();
+  tmFx.push(f);
+  return f;
+}
+// Gọi từ castSkill khi chiêu đã thi triển.
+function tmCast(e, i, k) {
+  const key = e.id + '' + i, ten = { '03': 'luot', '21': 'luot' }[key] || key;
+  if (TM_CHIEU[ten]) tmMoi(ten, e, { r: k.range });
+}
+// Tự Bạo Nguyên Anh nổ.
+function tmNo(e, R) {
+  tmMoi('no', e, { r: R });
+}
+// Dấu tay khi bắn: chấm mực tụ vào lòng bàn tay.
+const tmTay = (d = 0.2) => ({ d, tren: (f) => tmTu(f, f.x + f.dir * 9, f.y - 13, 24, d, 9, 5) });
+const tmTan = (f) => {
+  const u = f.t / f.d;
+  tmDat(tmAnh('loang', f.p), f.x, f.y, f.w * (0.5 + 0.7 * u), f.w * (f.dep ?? 1) * (0.5 + 0.7 * u), f.s, 0.9 * Math.pow(1 - u, 1.5));
+};
+function tmLuotVet(f, h) {
+  const L = Math.abs(f.x1 - f.x0);
+  if (L < 2) return;
+  const tan = f.he < 0 ? 0 : vEm(f.t, f.he + 0.03, f.he + TM.tan), a = 1 - tan, k = 1 + tan * 0.7;
+  tmNen(f.p, (f.x0 + f.x1) / 2, f.y0 + 4, L * 0.5 + 20, 0.6, 0.7 * a);
+  g.save();
+  g.translate(f.x1, f.y0 + tan * 3);
+  g.scale(f.dir, 1);
+  if (tmQ() === 1) {
+    g.globalAlpha = a * 0.55;
+    g.drawImage(tmAnh('vet', f.p), -L - 20, -h * k, L + 30, h * 2 * k);
+  }
+  g.globalAlpha = a;
+  g.drawImage(tmAnh('vet', f.p), -L - 12, (-h / 2) * k, L + 18, h * k);
+  g.restore();
+}
+function tmCot(f, lop) {
+  f.co.forEach((c, i) => {
+    if (c.z !== lop) return;
+    const t = f.t, len = vEm(t, 0.06 + i * 0.025, 0.24 + i * 0.025) * (1 - vEm(t, 0.55, 0.95));
+    tmDat(tmAnh('cot', f.p), f.x + c.x, f.y + (lop ? 2 : -1), 16 * (1 + 0.08 * Math.sin(t * 40 + i)), 52 * c.h * len, 0, 1, 0.5, 1);
+  });
+}
+function tmLaVong(f, lop) {
+  const o = f.o, t = f.t, het = 1 - vEm(t, 1, 1.4), vao = 1 - vEm(t, 0, 0.18);
+  for (let i = 0; i < 10; i++) {
+    const ph = (t * 0.9 + i / 10) % 1, a = (i * TAU) / 10 + t * 5;
+    if (Math.sin(a) >= 0 !== !!lop) continue;
+    const rad = (18 - ph * 6) * (1 + vao * 1.5);
+    tmDat(tmAnh('la', 1), o.x + Math.cos(a) * rad, o.y - ph * 42 + Math.sin(a) * 4, TM.cao.la, TM.cao.la / 2, a + 1.2, Math.sin(Math.PI * ph) * het);
+  }
+}
+const TM_CHIEU = {
+  /* Kiếm Tu */
+  '01': tmTay(0.18),
+  // Thái Dương Kiếm Quyết: trận đồ mở dưới chân, mặt trời mực trên đầu, vành sáng quét tới mép tầm choáng.
+  '02': {
+    d: 1.15,
+    buoc(f) {
+      if (!f.no && f.t > 0.55) {
+        f.no = 1;
+        tmVoMuc(f.x, f.y - 44, f.p, 10, 50);
+      }
+    },
+    duoi(f) {
+      const H = TM_HE[f.p], t = f.t, nen = vEm(t, 0, 0.12) * (1 - vEm(t, 0.6, 1.15));
+      tmNen(f.p, f.x, f.y - 8, f.r * 1.05, 0.5, 0.85 * nen);
+      tmNen(f.p, f.x, f.y - 44, 34, 1, 0.8 * nen);
+      tmPhang(tmAnh('tran', f.p), f.x, f.y, f.r * vEm(t, 0.03, 0.22), 0.3, t * 0.8, 0.85 * (1 - vEm(t, 0.55, 1.1)));
+      tmVongDat(f.x, f.y, f.r * vEm(t, 0.06, 0.3), 0.3, H, 1 - vEm(t, 0.3, 0.7), 0, 3);
+    },
+    tren(f) {
+      const H = TM_HE[f.p], t = f.t, sy = f.y - 44, u = vEm(t, 0.06, 0.3);
+      tmTu(f, f.x, sy, 40, 0.14, 12, 5);
+      if (t > 0.06 && t < 0.55)
+        for (let j = 0; j < 12; j++) {
+          const b = (j * TAU) / 12 + f.s;
+          tmTia(f.x, sy, f.x + Math.cos(b) * f.r * u, f.y + Math.sin(b) * f.r * u * 0.3, H, (1 - vEm(t, 0.3, 0.55)) * (Math.sin(b) > 0 ? 1 : 0.6));
+        }
+      const s = TM.cao.nhat * vEm(t, 0.04, 0.18) * (1 + 0.05 * Math.sin(t * 30));
+      tmDat(tmAnh('nhat', f.p), f.x, sy, s, s, t * 1.4, 1 - vEm(t, 0.5, 0.95));
+      tmVongDat(f.x, f.y, f.r * u, 0.3, H, 1 - vEm(t, 0.3, 0.7), 1, 3);
+    },
+  },
+  // Ngự Kiếm Xuyên Vân và Huyết Sát Trảm: vệt cọ theo đường lướt, vết chém ở từng kẻ địch bị xuyên.
+  luot: {
+    d: 9,
+    mo(f) {
+      f.x0 = f.x1 = f.x;
+      f.y0 = f.y - 12;
+      f.da = [];
+      f.he = -1;
+    },
+    buoc(f) {
+      const o = f.o;
+      if (f.he < 0) {
+        f.x1 = o.x;
+        if (!(o.dash > 0)) {
+          f.he = f.t;
+          f.d = f.t + TM.tan;
+          for (let i = 0; i < 8; i++) tmRai(lerp(f.x0, f.x1, i / 7), f.y0, rand(-15, 15), rand(-20, 5), rand(0.3, 0.6), 'cham', f.p, rand(3, 6), { ay: 60 });
+        }
+      }
+      for (const b of o.dashHits || [])
+        if (!f.da.includes(b)) {
+          f.da.push(b);
+          const y = b.y - b.h * 0.5;
+          if (f.p === 2) {
+            tmMoi('vuot', o, { x: b.x, y });
+            tmMoi('hut', o, { x: b.x, y });
+          } else tmMoi('cat', o, { x: b.x, y });
+        }
+    },
+    duoi(f) {
+      tmLuotVet(f, f.p === 2 ? 26 : 22);
+    },
+    tren(f) {
+      tmTu(f, f.x0 + f.dir * 8, f.y0, 22, 0.1, 8, 4);
+      if (f.he >= 0) return;
+      if (f.p === 2) tmChem(f.p, f.o.x + f.dir * 8, f.o.y - 13, 26, 0, f.dir, 1);
+      else tmKiem(f.p, f.o.x + f.dir * 4, f.o.y - 12, f.dir < 0 ? Math.PI : 0, TM.cao.kiem);
+    },
+  },
+  cat: {
+    d: 0.45,
+    tren(f) {
+      const t = f.t, a = 1 - vEm(t, 0.15, 0.45);
+      tmChem(f.p, f.x, f.y, 30, -0.55, f.dir, a, vEm(t, 0, 0.08));
+      tmChem(f.p, f.x, f.y, 26, 0.6, f.dir, a * 0.9, vEm(t, 0.04, 0.12));
+    },
+  },
+  // Vạn Kiếm Quy Tông: mây mực xoáy trên trời, trận đồ ở vùng kiếm rơi.
+  '04': {
+    d: 2.6,
+    mo(f) {
+      f.zx = f.x + f.dir * f.r * 0.5;
+      f.gy = f.y;
+    },
+    duoi(f) {
+      const H = TM_HE[f.p], t = f.t, mo = vEm(t, 0, 0.3), het = 1 - vEm(t, 1.8, 2.5), cy = f.gy - 176;
+      tmNen(f.p, f.zx, f.gy - 8, f.r * 0.62, 0.45, 0.75 * mo * het);
+      tmNen(f.p, f.zx, cy, f.r * 0.72, 0.4, 0.85 * mo * het);
+      tmPhang(tmAnh('tran', f.p), f.zx, f.gy, f.r * 0.5 * vEm(t, 0, 0.25), 0.3, t * 0.6, 0.8 * (1 - vEm(t, 1.9, 2.6)));
+      g.save();
+      g.translate(f.zx, cy);
+      g.scale(1, 0.3);
+      g.rotate(t * 1.5);
+      g.globalAlpha = het * mo;
+      const s = f.r * 1.5 * mo;
+      g.drawImage(tmAnh('loang', f.p), -s / 2, -s / 2, s, s);
+      g.restore();
+      tmVongDat(f.zx, cy, f.r * 0.55 * mo, 0.22, H, het * 0.8, 0, 2);
+      tmVongDat(f.zx, cy, f.r * 0.55 * mo, 0.22, H, het * 0.8, 1, 2);
+    },
+    tren(f) {
+      tmTu(f, f.zx, f.gy - 176, 70, 0.3, 14, 7);
+    },
+  },
+  '05': {
+    d: 0.4,
+    mo(f) {
+      tmVoMuc(f.x, f.y - 4, f.p, 10, 70, -40);
+    },
+    tren(f) {
+      tmTu(f, f.x, f.y - 10, 36, 0.3, 10, 5);
+    },
+  },
+  // Kiếm trận tan: tám kiếm văng ra rồi hóa mực.
+  '05tan': {
+    d: TM.tan,
+    mo(f) {
+      f.a0 = scene.sim * 4;
+    },
+    tren(f) {
+      const u = f.t / f.d;
+      for (let i = 0; i < C.orbit; i++) {
+        const a = (i * TAU) / C.orbit + f.a0, rad = 40 + u * 70;
+        tmKiem(f.p, f.o.x + Math.cos(a) * rad, f.o.y - 9 + Math.sin(a) * 13 * (1 + u), a, TM.cao.kiem * 0.8, 1 - u);
+        if (u > 0.4) tmDat(tmAnh('cham', f.p), f.o.x + Math.cos(a) * rad, f.o.y - 9 + Math.sin(a) * 13 * (1 + u), 9, 9, 0, (1 - u) * 1.5);
+      }
+    },
+  },
+  /* Đan Đạo */
+  '11': tmTay(0.2),
+  // Thanh Mộc Hồi Xuân: lá xoáy lên quanh người được hồi.
+  '12': {
+    d: 0,
+    mo(f) {
+      for (const b of [player, pet]) if (b && b.hp && dist(f.o, b) <= f.r) tmMoi('hoi', b, { p: f.p });
+    },
+  },
+  hoi: {
+    d: 1.4,
+    duoi(f) {
+      const o = f.o, t = f.t;
+      tmNen(f.p, o.x, o.y - 18, 30, 0.9, 0.6 * vEm(t, 0, 0.15) * (1 - vEm(t, 0.9, 1.4)));
+      tmPhang(tmAnh('tran', f.p), o.x, o.y, 24 * vEm(t, 0, 0.2), 0.3, t, 0.8 * (1 - vEm(t, 0.9, 1.4)));
+      tmLaVong(f, 0);
+    },
+    tren(f) {
+      const o = f.o, t = f.t;
+      tmTu(f, o.x, o.y - 14, 30, 0.15, 8, 5);
+      for (let j = 0; j < 3; j++) tmDat(tmAnh('vet', f.p), o.x + (j - 1) * 8, o.y - 14 - t * 30 - j * 4, 30, 6, -Math.PI / 2, 0.35 * (1 - vEm(t, 0.6, 1.4)) * vEm(t, 0, 0.15));
+      tmLaVong(f, 1);
+    },
+  },
+  '13': {
+    d: 0.3,
+    tren(f) {
+      tmTu(f, f.x + f.dir * 22, f.y - 18, 34, 0.3, 10, 5);
+    },
+  },
+  // Đan thành: viên đan bay lên rồi về tay, đỉnh tan thành mực.
+  '13xong': {
+    d: 0.9,
+    mo(f) {
+      tmVoMuc(f.x, f.y - 20, f.p, 10, 60, -40);
+    },
+    duoi(f) {
+      const u = vEm(f.t, 0, 0.5);
+      tmDat(tmAnh('dinh', f.p), f.x, f.y, TM.cao.dinh * (1 + u * 0.2), TM.cao.dinh * (1 - u), 0, 1 - u, 0.5, 1);
+      tmDat(tmAnh('loang', f.p), f.x, f.y - 10, 30 * u, 24 * u, f.s, 0.8 * (1 - vEm(f.t, 0.4, 0.9)));
+    },
+    tren(f) {
+      const t = f.t, len = vEm(t, 0, 0.35), ve = vEm(t, 0.4, 0.75), x = lerp(f.x, f.o.x, ve), y = lerp(f.y - 28 - 26 * len, f.o.y - 16, ve);
+      tmDat(tmAnh('hoa', f.p), x, y, 22 * (1 - ve * 0.5), 22 * (1 - ve * 0.5), 0, 1 - vEm(t, 0.75, 0.9));
+      tmDat(tmAnh('hoa', f.p), x, y, 8, 8, 0, 1 - vEm(t, 0.75, 0.9));
+    },
+  },
+  '14': {
+    d: 0.6,
+    mo(f) {
+      tmVoMuc(f.x, f.y - 6, f.p, 12, 60, -30, 'la');
+    },
+    duoi(f) {
+      const u = vEm(f.t, 0, 0.3);
+      tmDat(tmAnh('loang', f.p), f.x, f.y, 50 * u, 14 * u, 0, 0.85 * (1 - vEm(f.t, 0.3, 0.6)));
+    },
+  },
+  '14tan': {
+    d: 0.8,
+    mo(f) {
+      for (let i = 0; i < 12; i++) tmRai(f.x + rand(-14, 14), f.y - rand(20, 44), rand(-20, 20), rand(-10, 10), rand(0.5, 0.9), 'la', 1, rand(6, 9), { ay: 50, vg: rand(-6, 6) });
+    },
+    duoi(f) {
+      const u = f.t / f.d, h = TM.cao.cay;
+      tmDat(tmAnh('cay', 1), f.x, f.y, (h * 96) / 128, h * (1 - u * 0.6), 0, 1 - u, 0.5, 1);
+      tmDat(tmAnh('loang', 1), f.x, f.y, 40 * u, 12 * u, 0, 0.8 * (1 - u));
+    },
+  },
+  // Vạn Độc Quy Nguyên: chỉ mực nối tới từng kẻ trúng độc, nở thành hoa mực rồi lan sang kẻ bên cạnh.
+  '15': {
+    d: 1.25,
+    mo(f) {
+      f.ds = enemies
+        .filter((b) => b.hp && b.dot.length && b.x > cam.x && b.x < cam.x + view.w && b.y > cam.y && b.y < cam.y + view.h)
+        .map((b) => ({ b, x: b.x, y: b.y - b.h * 0.5, lan: enemies.filter((z) => z !== b && z.hp && dist(z, b) < f.r).map((z) => ({ z, x: z.x, y: z.y - z.h * 0.5 })) }));
+    },
+    buoc(f) {
+      for (const d of f.ds) {
+        if (d.b.hp) (d.x = d.b.x), (d.y = d.b.y - d.b.h * 0.5);
+        for (const l of d.lan) if (l.z.hp) (l.x = l.z.x), (l.y = l.z.y - l.z.h * 0.5);
+      }
+      if (!f.no && f.t > 0.1) {
+        f.no = 1;
+        for (const d of f.ds) tmVoMuc(d.x, d.y, f.p, 8, 90);
+      }
+    },
+    duoi(f) {
+      const t = f.t, s = vEm(t, 0.08, 0.3);
+      tmNen(f.p, f.o.x, f.o.y - 10, 34, 0.7, 0.6 * vEm(t, 0, 0.12) * (1 - vEm(t, 0.7, 1.2)));
+      tmPhang(tmAnh('tran', f.p), f.o.x, f.o.y, 30 * vEm(t, 0, 0.15), 0.3, -t, 0.8 * (1 - vEm(t, 0.7, 1.2)));
+      for (const d of f.ds) tmNen(f.p, d.x, d.y, f.r * 0.9, 0.85, 0.55 * vEm(t, 0, 0.15) * (1 - vEm(t, 0.6, 1.2)));
+      for (const d of f.ds) tmDat(tmAnh('loang', f.p), d.x, d.y, f.r * 1.6 * s, f.r * 1.36 * s, f.s + t, 0.9 * (1 - vEm(t, 0.6, 1.2)));
+    },
+    tren(f) {
+      const H = TM_HE[f.p], t = f.t, hx = f.o.x + f.dir * 8, hy = f.o.y - 14;
+      tmTu(f, hx, hy, 24, 0.12, 8, 5);
+      g.save();
+      g.lineCap = 'round';
+      if (t < 0.25)
+        for (const d of f.ds) {
+          const u = vEm(t, 0, 0.1), a = 1 - vEm(t, 0.12, 0.25);
+          for (const [w, m] of [[3, H.muc], [1, H.nhat]]) {
+            g.globalAlpha = a;
+            g.strokeStyle = m;
+            g.lineWidth = w;
+            g.beginPath();
+            g.moveTo(hx, hy);
+            g.quadraticCurveTo((hx + d.x) / 2, Math.min(hy, d.y) - 24, lerp(hx, d.x, u), lerp(hy, d.y, u));
+            g.stroke();
+          }
+        }
+      const u = vEm(t, 0.18, 0.42), a = 1 - vEm(t, 0.5, 0.9);
+      if (u > 0 && a > 0)
+        for (const d of f.ds)
+          for (const l of d.lan) {
+            const mx = (d.x + l.x) / 2, my = Math.min(d.y, l.y) - 18;
+            for (const [w, m] of [[3.2, H.muc], [1.2, H.nhat]]) {
+              g.globalAlpha = a;
+              g.strokeStyle = m;
+              g.lineWidth = w;
+              g.beginPath();
+              for (let j = 0; j <= 12; j++) {
+                const v = (j / 12) * u, x = (1 - v) * (1 - v) * d.x + 2 * v * (1 - v) * mx + v * v * l.x, y = (1 - v) * (1 - v) * d.y + 2 * v * (1 - v) * my + v * v * l.y;
+                j ? g.lineTo(x, y) : g.moveTo(x, y);
+              }
+              g.stroke();
+            }
+            if (u >= 1) tmDat(tmAnh('hoa', f.p), l.x, l.y, 12, 12, 0, a);
+          }
+      g.restore();
+    },
+  },
+  /* Ma Tu */
+  vuot: {
+    d: 0.45,
+    tren(f) {
+      const a = 1 - vEm(f.t, 0.15, 0.45);
+      for (let j = -1; j <= 1; j++) tmChem(f.p, f.x + j * 4 * f.dir, f.y + j * 5, 24, 0.95, f.dir, a, vEm(f.t, 0.02 * (j + 1), 0.08 + 0.02 * (j + 1)));
+    },
+  },
+  // Giọt máu mực bay về người thi triển.
+  hut: {
+    d: 0.55,
+    tren(f) {
+      const o = f.o;
+      for (let i = 0; i < 6; i++) {
+        const u = clamp(f.t / 0.42 - i * 0.08, 0, 1);
+        if (u <= 0 || u >= 1) continue;
+        tmDat(tmAnh(i % 2 ? 'cham' : 'hoa', f.p), lerp(f.x, o.x, u), lerp(f.y, o.y - 14, u) - Math.sin(Math.PI * u) * 14, 6, 6, 0, 1);
+      }
+    },
+  },
+  // Ma Khí Bộc Phát: mực máu loang, đất nứt, cột lửa đen trồi lên.
+  '22': {
+    d: 1.1,
+    mo(f) {
+      const r = vNgau((f.s * 1e4) | 0);
+      f.cr = Array.from({ length: 9 }, (_, k) => {
+        const a = (k * TAU) / 9 + r() * 0.4, p = [[0, 0]];
+        for (let q = 0; q < 1; ) {
+          q += 0.18 + r() * 0.12;
+          const b = a + (r() - 0.5) * 0.6;
+          p.push([Math.cos(b) * q, Math.sin(b) * q]);
+        }
+        return p;
+      });
+      f.co = Array.from({ length: 6 }, (_, i) => ({ x: ((i / 5) * 2 - 1) * f.r * 0.85 + (r() - 0.5) * 10, z: i % 2, h: 0.7 + r() * 0.5 }));
+    },
+    buoc(f) {
+      if (!f.no && f.t > 0.08) {
+        f.no = 1;
+        tmVoMuc(f.x, f.y - 4, f.p, 14, 120, -60);
+      }
+    },
+    duoi(f) {
+      const H = TM_HE[f.p], t = f.t, s = vEm(t, 0.04, 0.2), a = 1 - vEm(t, 0.55, 1.1), k = Math.min(1, s * 1.2);
+      tmNen(f.p, f.x, f.y - 14, f.r * 1.15, 0.6, 0.85 * vEm(t, 0, 0.1) * a);
+      tmDat(tmAnh('loang', f.p), f.x, f.y, f.r * 2 * s, f.r * 2 * s * 0.32, 0, 0.9 * a);
+      g.save();
+      g.translate(f.x, f.y);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (const [w, m, al] of [[3, H.nen, 1], [1.2, H.nhat, 0.9]]) {
+        g.strokeStyle = m;
+        g.lineWidth = w;
+        g.globalAlpha = a * al;
+        g.beginPath();
+        for (const p of f.cr) p.forEach(([x, y], i) => (i ? g.lineTo(x * f.r * k, y * f.r * k * 0.3) : g.moveTo(0, 0)));
+        g.stroke();
+      }
+      g.restore();
+      tmVongDat(f.x, f.y, f.r * vEm(t, 0.04, 0.26), 0.3, H, 1 - vEm(t, 0.25, 0.6), 0, 3.2);
+      tmCot(f, 0);
+    },
+    tren(f) {
+      tmTu(f, f.x + f.dir * 6, f.y - 6, 26, 0.08, 8, 5);
+      tmCot(f, 1);
+      tmVongDat(f.x, f.y, f.r * vEm(f.t, 0.04, 0.26), 0.3, TM_HE[f.p], 1 - vEm(f.t, 0.25, 0.6), 1, 3.2);
+    },
+  },
+  // Ma Hóa bật: mực nổ quanh thân. Pháp tướng vẽ theo trạng thái trong tmTrangThai.
+  '23': {
+    d: 0.5,
+    mo(f) {
+      tmVoMuc(f.x, f.y - 16, f.p, 14, 110);
+    },
+    duoi(f) {
+      const u = vEm(f.t, 0, 0.3);
+      tmDat(tmAnh('loang', f.p), f.o.x, f.o.y - 18, 30 + 60 * u, 30 + 50 * u, f.s, 0.85 * (1 - vEm(f.t, 0.2, 0.5)));
+    },
+  },
+  '23tan': {
+    d: TM.tan,
+    mo(f) {
+      f.lat = huongVe(f.o);
+      tmVoMuc(f.x, f.y - 40, f.p, 12, 60, -30);
+    },
+    duoi(f) {
+      const u = f.t / f.d, h = TM.cao.quy * 1.5 * (1 + u * 0.3);
+      tmDat(tmAnh('quy', f.p), f.o.x - f.lat * 2, f.o.y + 2 - u * 16, (h * 192) / 224, h, 0, 0.8 * (1 - u), 0.5, 1, f.lat);
+    },
+  },
+  // Ma Ảnh Truy Hồn: bóng cũ tan, dòng mực bay qua, chém chéo sau lưng địch.
+  '24': {
+    d: 0.75,
+    mo(f) {
+      f.x0 = f.x;
+      f.y0 = f.y;
+      f.b = nearest(f.o, f.r);
+      if (f.b) (f.bx = f.b.x), (f.by = f.b.y - f.b.h * 0.5);
+      f.x1 = null;
+    },
+    buoc(f) {
+      if (f.x1 == null) {
+        f.x1 = f.o.x;
+        f.y1 = f.o.y;
+        f.dir = f.o.facing;
+      }
+      if (f.b?.hp) (f.bx = f.b.x), (f.by = f.b.y - f.b.h * 0.5);
+      if (!f.no && f.t > 0.14 && f.b) {
+        f.no = 1;
+        tmVoMuc(f.bx, f.by, f.p, 8, 80);
+      }
+    },
+    duoi(f) {
+      const t = f.t;
+      if (f.b) tmNen(f.p, f.bx, f.by, 40, 0.8, 0.7 * vEm(t, 0, 0.08) * (1 - vEm(t, 0.35, 0.75)));
+      tmDat(tmAnh('loang', f.p), f.x0, f.y0 - 16, 22 * (1 + t * 1.5), 40 * (1 - t * 0.3), 0, 0.85 * (1 - vEm(t, 0, 0.4)));
+      if (f.x1 != null) {
+        const k = 1 - vEm(t, 0.02, 0.22);
+        tmDat(tmAnh('loang', f.p), f.x1, f.y1 - 16, 34 * k, 44 * k, 0, 0.8 * (1 - vEm(t, 0.05, 0.25)));
+      }
+    },
+    tren(f) {
+      const t = f.t;
+      if (f.x1 == null) return;
+      if (t < 0.24)
+        for (let i = 0; i < Math.round(10 * tmQ()); i++) {
+          const u = clamp(t / 0.18 - i * 0.05, 0, 1);
+          if (u <= 0 || u >= 1) continue;
+          tmDat(tmAnh('cham', f.p), lerp(f.x0, f.x1, u), lerp(f.y0, f.y1, u) - 16 - Math.sin(Math.PI * u) * 22, 9 - i * 0.5, 9 - i * 0.5, 0, 0.9);
+        }
+      if (f.b) {
+        const a = 1 - vEm(t, 0.3, 0.7);
+        tmChem(f.p, f.bx, f.by, 46, -0.5, f.dir, a, vEm(t, 0.06, 0.14));
+        tmChem(f.p, f.bx, f.by, 40, 0.6, f.dir, a * 0.9, vEm(t, 0.12, 0.2));
+      }
+    },
+  },
+  '25': {
+    d: 0.4,
+    tren(f) {
+      tmTu(f, f.x, f.y - 16, 50, 0.4, 14, 6);
+    },
+  },
+  // Tự Bạo Nguyên Anh nổ: hoa mực khổng lồ phủ đúng bán kính sát thương.
+  no: {
+    d: 1.9,
+    mo(f) {
+      tmVoMuc(f.x, f.y - 16, f.p, 26, 220, -60);
+      for (let i = 0; i < 10; i++) tmRai(f.x + rand(-f.r, f.r), f.y - rand(0, 60), rand(-10, 10), rand(-30, -5), rand(0.8, 1.4), 'cham', f.p, rand(5, 9), { ay: 30 });
+    },
+    duoi(f) {
+      const H = TM_HE[f.p], t = f.t, s = vEm(t, 0, 0.28), a = 0.95 * (1 - vEm(t, 1, 1.9));
+      tmNen(f.p, f.x, f.y - 30, f.r * 1.15, 0.6, a);
+      tmDat(tmAnh('loang', f.p), f.x, f.y - 14, f.r * 2.2 * s, f.r * 1.2 * s, f.s, a);
+      tmVongDat(f.x, f.y, f.r * vEm(t, 0, 0.32), 0.35, H, 1 - vEm(t, 0.35, 0.9), 0, 5);
+    },
+    tren(f) {
+      const H = TM_HE[f.p], t = f.t, k = 1 - vEm(t, 0, 0.3);
+      tmDat(tmAnh('hoa', f.p), f.x, f.y - 20, 120 * vEm(t, 0, 0.12) * k + 1, 90 * vEm(t, 0, 0.12) * k + 1, 0, k);
+      tmDat(tmAnh('anh', f.p), f.x, f.y - 50 - t * 40, TM.cao.anh * (1 + t * 2), TM.cao.anh * 1.25 * (1 + t * 2), 0, k);
+      tmVongDat(f.x, f.y, f.r * vEm(t, 0, 0.32), 0.35, H, 1 - vEm(t, 0.35, 0.9), 1, 5);
+    },
+  },
+  /* Dùng chung */
+  tan: { d: TM.tan, mo: (f) => tmVoMuc(f.x, f.y, f.p, 5, 50), tren: tmTan },
+  tanChem: {
+    d: 0.4,
+    mo(f) {
+      for (let i = 0; i < 6; i++) tmRai(f.x, f.y + rand(-16, 16), f.dir * rand(20, 60), rand(-20, 20), rand(0.3, 0.5), 'cham', f.p, rand(3, 6), { ay: 80 });
+    },
+    tren(f) {
+      const u = f.t / f.d;
+      tmChem(f.p, f.x + f.dir * u * 10, f.y, TM.cao.chem * (1 + u * 0.3), 0, f.dir, 1 - u, 1 - u * 0.5);
+    },
+  },
+};
+/* --- Trạng thái kéo dài: kiếm trận, pháp tướng, luyện đan, tự bạo, Mộc Linh --- */
+function tmTrangThai(e, lop) {
+  const H = TM_HE[e.id];
+  if (!H) return;
+  const p = e.id, sim = scene.sim;
+  if (e.orbit > 0) {
+    const tuoi = skill(e, 5).time - e.orbit, mo = vEm(tuoi, 0, 0.35);
+    if (!lop) {
+      tmNen(p, e.x, e.y - 8, 54 * mo, 0.5, 0.6 * mo);
+      tmPhang(tmAnh('tran', p), e.x, e.y, 44 * mo, 0.3, -sim * 1.2, 0.8);
+    }
+    g.save();
+    g.lineCap = 'round';
+    for (let i = 0; i < C.orbit; i++) {
+      const a = (i * TAU) / C.orbit + sim * 4, sau = Math.sin(a) < 0;
+      if (sau === !!lop) continue;
+      const rad = 40 * mo, x = e.x + Math.cos(a) * rad, y = e.y - 9 + Math.sin(a) * 13 + (1 - mo) * 10, s = sau ? 0.75 : 1;
+      g.globalAlpha = 0.35 * mo * s;
+      g.strokeStyle = H.chinh;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(e.x, e.y - 9 + (1 - mo) * 10, Math.max(0.1, rad), 13, 0, a - 0.6, a);
+      g.stroke();
+      tmKiem(p, x, y, Math.atan2(Math.cos(a) * 13, -Math.sin(a) * rad), TM.cao.kiem * 0.85 * s, mo * (sau ? 0.75 : 1));
+    }
+    g.restore();
+  }
+  if (e.demon && !lop) {
+    const lat = huongVe(e), h = TM.cao.quy * (e.scale || 1) * (1 + 0.03 * Math.sin(sim * 9));
+    tmDat(tmAnh('quy', p), e.x - lat * 2, e.y + 2 + Math.sin(sim * 3) * 1.5, (h * 192) / 224, h, 0, 0.82 * vEm(e.tmD || 0, 0, 0.35), 0.5, 1, lat);
+  }
+  if (e.cast === 3) {
+    const tuoi = C.skills[1][3][4] - e.castTime, mo = vEm(tuoi, 0, 0.3), cx = e.x + e.facing * 22, gy = e.y, D = TM.cao.dinh;
+    if (!lop) {
+      tmNen(p, cx, gy - 14, 28, 0.85, 0.65 * mo);
+      tmPhang(tmAnh('tran', p), cx, gy, 20, 0.3, tuoi, 0.75 * mo);
+    }
+    else {
+      for (let j = 0; j < 5; j++) {
+        const s = 6 + 3 * Math.sin(tuoi * 20 + j * 1.7);
+        tmDat(tmAnh('hoa', p), cx + (j - 2) * 5, gy - 5, s * 1.2, s * 1.7, 0, 0.9 * mo);
+      }
+      tmDat(tmAnh('dinh', p), cx, gy, D, D * mo, 0, mo, 0.5, 1);
+      for (let j = 0; j < 3; j++) {
+        const ph = (tuoi * 1.6 + j / 3) % 1, a = j * 2.1 + tuoi * 5, rad = 28 * (1 - ph);
+        tmDat(tmAnh('la', p), cx + Math.cos(a) * rad, gy - 28 + Math.sin(a) * rad * 0.5 - (1 - ph) * 8, TM.cao.la, TM.cao.la / 2, a, Math.sin(Math.PI * ph));
+      }
+    }
+  }
+  if (e.cast === 5) {
+    const tuoi = C.skills[2][5][4] - e.castTime, R = skill(e, 5).range, n = Math.round(22 * tmQ());
+    if (!lop) {
+      const mo = vEm(tuoi, 0, C.skills[2][5][4]);
+      tmNen(p, e.x, e.y - 20, 40 + R * 0.7 * mo, 0.55, 0.8 * vEm(tuoi, 0, 0.3));
+      tmPhang(tmAnh('tran', p), e.x, e.y, R * mo, 0.3, tuoi * 0.8, 0.85);
+    }
+    for (let i = 0; i < n; i++) {
+      const ph = (tuoi * 0.8 + i / n) % 1, a = i * 2.4 + tuoi * 4;
+      if (Math.sin(a) >= 0 !== !!lop) continue;
+      const rad = 80 * (1 - ph) + 4;
+      tmDat(tmAnh(i % 3 ? 'cham' : 'hoa', p), e.x + Math.cos(a) * rad, e.y - 16 + Math.sin(a) * rad * 0.35, 8, 8, 0, Math.sin(Math.PI * ph));
+    }
+    if (lop) {
+      const s = TM.cao.anh * vEm(tuoi, 0.2, 0.8);
+      tmDat(tmAnh('anh', p), e.x, e.y - 50 - Math.sin(sim * 4) * 2, s, s * 1.25, 0, vEm(tuoi, 0.2, 0.8));
+      g.save();
+      g.strokeStyle = H.nhat;
+      g.lineWidth = 1;
+      g.globalAlpha = 0.5 + 0.5 * Math.sin(sim * 18);
+      g.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.6 + 0.4;
+        g.moveTo(e.x, e.y - 16);
+        g.lineTo(e.x + Math.cos(a) * 7, e.y - 16 + Math.sin(a) * 9);
+        g.lineTo(e.x + Math.cos(a + 0.3) * 12, e.y - 16 + Math.sin(a + 0.3) * 14);
+      }
+      g.stroke();
+      g.restore();
+    }
+  }
+}
+function tmCay(b) {
+  const tuoi = b.tmT || 0, h = TM.cao.cay, sc = vEm(tuoi, 0, 0.35) * 1.08 - vEm(tuoi, 0.35, 0.5) * 0.08, giat = b.timer > 0.88 ? 0.94 : 1;
+  tmPhang(tmAnh('tran', 1), b.x, b.y, 20 * vEm(tuoi, 0, 0.3), 0.3, tuoi * 0.5, tuoi < 0.6 ? 0.7 : 0.35);
+  g.save();
+  g.translate(b.x, b.y);
+  g.transform(1, 0, Math.sin(scene.sim * 2.2) * 0.06, 1, 0, 0);
+  g.drawImage(tmAnh('cay', 1), (-h * 96) / 256, -h * sc * giat, (h * 96) / 128, h * sc * giat);
+  g.restore();
+}
+/* --- Đạn của các chiêu --- */
+function tmDan(p) {
+  const k = p.kind;
+  if (p.hostile || !p.a || !TM_HE[p.a.id]) return false;
+  if (!(k === 'arc' || k === 'poison' || k === 'seed' || (k === 'sword' && p.tm))) return false;
+  const P = p.a.id, dir = Math.sign(p.vx) || 1;
+  g.save();
+  g.imageSmoothingEnabled = true;
+  if (k === 'arc') {
+    tmDat(tmAnh('vet', P), p.x - dir * 8, p.y, 90, 34, 0, 0.8, 0.92, 0.5, dir);
+    for (let j = 3; j >= 1; j--) tmChem(P, p.x - dir * j * 7, p.y, TM.cao.chem - j * 3, 0, dir, 0.18 * (4 - j));
+    tmChem(P, p.x, p.y, TM.cao.chem, 0, dir, 1);
+  } else if (k === 'poison') {
+    const H = TM_HE[P], than = [];
+    tmNen(P, p.x - dir * 22, p.y, 36, 0.6, 0.6);
+    p.tmX0 ??= p.a.x;
+    const dai = Math.max(1, Math.min(14, Math.floor((Math.abs(p.x - p.tmX0) - 2) / 4.5)));
+    for (let j = 0; j <= dai; j++) than.push([p.x - dir * (6 + j * 4.5), p.y + Math.sin(scene.sim * 14 - j * 0.6) * 4 * (j / 14 + 0.25)]);
+    g.lineCap = 'round';
+    for (const [w, m] of [[9, H.nen], [6.5, H.chinh], [2, H.nhat]])
+      for (let j = 0; j < dai; j++) {
+        g.strokeStyle = m;
+        g.lineWidth = w * (1 - j / 16);
+        g.beginPath();
+        g.moveTo(...than[j]);
+        g.lineTo(...than[j + 1]);
+        g.stroke();
+      }
+    for (let j = 3; j < dai; j += 3) tmDat(tmAnh('cham', P), than[j][0], than[j][1] + 4, 5, 5, 0, 0.8);
+    const h = TM.cao.ran;
+    tmDat(tmAnh('ran', P), p.x, p.y + Math.sin(scene.sim * 14) * 1.2, h * 1.5, h, 0, 1, 18 / 96, 0.5, dir);
+  } else if (k === 'seed') {
+    tmDat(tmAnh('la', P), p.x - dir * 4, p.y, 9, 4.5, Math.atan2(p.vy, p.vx), 0.8);
+    tmDat(tmAnh('hoa', P), p.x, p.y, 9, 9, 0, 1);
+  } else {
+    const a = Math.atan2(p.vy, p.vx);
+    if (tmQ() === 1) tmDat(tmAnh('vet', P), p.x, p.y, 70, 12, a, 0.75, 0.95, 0.5);
+    tmKiem(P, p.x, p.y, a, TM.cao.mua);
+  }
+  g.restore();
+  return true;
+}
+function tmHet(p) {
+  if (p.hostile || !p.a || !TM_HE[p.a.id]) return;
+  const dir = Math.sign(p.vx) || 1, P = p.a.id;
+  if (p.kind === 'arc') tmMoi('tanChem', null, { x: p.x, y: p.y, p: P, dir });
+  else if (p.kind === 'poison') tmMoi('tan', null, { x: p.x, y: p.y, p: P, w: 26, dep: 0.8 });
+  else if (p.kind === 'seed') tmVoMuc(p.x, p.y, P, 4, 40);
+  else if (p.kind === 'sword' && p.tm) tmMoi('tan', null, { x: p.x, y: Math.min(p.y, p.gy), p: P, w: 22, dep: 0.35 });
+}
+/* --- Mỗi khung --- */
+function tmStep(dt) {
+  if (!map) return;
+  for (let i = tmFx.length - 1; i >= 0; i--) {
+    const f = tmFx[i];
+    if (f.m !== map.id) {
+      tmFx.splice(i, 1);
+      continue;
+    }
+    f.t += dt;
+    TM_CHIEU[f.k].buoc?.(f, dt);
+    if (f.t >= f.d) tmFx.splice(i, 1);
+  }
+  for (let i = tmHat.length - 1; i >= 0; i--) {
+    const h = tmHat[i];
+    h.vy += h.ay * dt;
+    h.vx *= 1 - dt * 1.5;
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    h.goc += h.vg * dt;
+    if ((h.life -= dt) <= 0) tmHat.splice(i, 1);
+  }
+  for (const e of [player, pet]) {
+    if (!e || !TM_HE[e.id]) continue;
+    const cung = e.tmM === map.id;
+    const or = e.orbit > 0;
+    if (e.tmOr && !or && cung) tmMoi('05tan', e);
+    e.tmOr = or;
+    e.tmD = e.demon ? (e.tmD || 0) + dt : 0;
+    if (e.tmDe && !e.demon && cung) tmMoi('23tan', e);
+    e.tmDe = e.demon;
+    if (e.tmCa === 3 && e.cast !== 3 && cung) tmMoi(e.castTime <= 0 ? '13xong' : 'tan', e, { x: e.x + e.facing * 22, y: e.y - (e.castTime <= 0 ? 0 : 12), w: 30 });
+    e.tmCa = e.cast;
+    e.tmM = map.id;
+    if (e.hot > 0 && Math.random() < dt * 7 * tmQ()) tmRai(e.x + rand(-10, 10), e.y - rand(4, 30), rand(-8, 8), -rand(10, 24), 0.9, 'la', 1, 7, { ay: -4 });
+    if (e.demon && Math.random() < dt * 12 * tmQ()) tmRai(e.x + rand(-12, 12), e.y - rand(30, 50), rand(-6, 6), -rand(20, 40), 0.6, 'cham', e.id, rand(4, 7));
+    if (e.cast === 3 && Math.random() < dt * 6 * tmQ()) tmRai(e.x + e.facing * 22 + rand(-6, 6), e.y - 32, rand(-4, 4), -rand(15, 25), 0.8, 'cham', e.id, rand(4, 7));
+  }
+  if (tree) {
+    tree.tmT = (tree.tmT || 0) + dt;
+    tmCayCu = { x: tree.x, y: tree.y, m: map.id };
+  } else if (tmCayCu) {
+    if (tmCayCu.m === map.id) tmMoi('14tan', null, { x: tmCayCu.x, y: tmCayCu.y, p: 1 });
+    tmCayCu = null;
+  }
+}
+// lop 0: sau người và quái, gọi ngay sau vucVeDuoi. lop 1: trước, gọi sau effects().
+function tmVe(lop) {
+  if (!player || !map) return;
+  g.save();
+  g.imageSmoothingEnabled = true;
+  if (!lop && tree) tmCay(tree);
+  for (const e of [player, pet]) if (e) tmTrangThai(e, lop);
+  for (const f of tmFx) {
+    const fn = lop ? TM_CHIEU[f.k].tren : TM_CHIEU[f.k].duoi;
+    if (fn && f.m === map.id) {
+      g.save();
+      fn(f);
+      g.restore();
+    }
+  }
+  if (lop) tmHatVe();
+  g.restore();
+}
+
 /* ===== BẢN FULL: MỞ KHÓA HẾT, LƯU RIÊNG ===== */
 // Tiến trình thường nằm ở SAVE_THUONG, bản full nằm ở SAVE_FULL. Hai bên không đè lên nhau.
 const KHO_CUOI = 'tienlong_ban_dang_choi';
