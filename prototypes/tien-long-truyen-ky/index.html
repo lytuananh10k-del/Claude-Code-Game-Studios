@@ -175,10 +175,29 @@ table.st td.v{text-align:right;color:#fff1c0;font-weight:700}
 #debug{position:fixed;right:calc(6px + var(--sar));top:50%;transform:translateY(-50%);z-index:35;background:rgba(10,0,0,.88);border:1px solid #f55;border-radius:6px;padding:6px;font:12px monospace;max-height:94vh;overflow:auto;width:min(340px,70vw)}
 #debug button{font:11px monospace;min-height:30px;margin:2px;padding:2px 5px;background:#301010;border:1px solid #a33;border-radius:3px;color:#fcc}
 #debug pre{white-space:pre-wrap;font-size:10px;margin:4px 0}
-#rotate{position:fixed;inset:0;z-index:100;background:#05070c;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:20px;font-weight:700;color:var(--gold);text-align:center;padding:20px}
-#rotate i{display:block;width:44px;height:72px;border:4px solid var(--gold);border-radius:8px;animation:rot 1.6s infinite ease-in-out}
-@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+/* ===== Màn dọc: khung sát trên, bàn điều khiển và dải thông tin bên dưới ===== */
+#strip{display:none}
+body.portrait #strip{position:fixed;display:flex;left:calc(8px + var(--sal));right:calc(var(--stripR,8px) + var(--sar));top:calc(var(--cb) + 8px);bottom:var(--stripB,8px);flex-direction:column;align-items:flex-start;gap:6px;overflow:hidden;font-size:clamp(13px,3.5vw,15px)}
+#strip>*{position:static!important;transform:none!important;max-width:100%!important;text-align:left!important;margin:0!important;flex:0 0 auto}
+#strip #hudQuest{font-size:.95em}
+#strip #hudQuest b{display:inline;margin-right:.4em}
+#stripRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#stripRow>*{position:static!important;transform:none!important;margin:0!important}
+#stripRow #hudQuick{display:contents}
+#stripRow #hudComp{position:static;order:3}
+body.deck:before{content:"";position:fixed;left:0;right:0;top:var(--cb);bottom:0;pointer-events:none;border-top:2px solid #6a5420;box-shadow:inset 0 2px 0 #2a2010;background:radial-gradient(ellipse at 50% 0,rgba(255,216,74,.07),transparent 70%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 3px,transparent 3px 9px),linear-gradient(#15110c,#0a0806)}
+#joyBase.rest,#joyKnob.rest{opacity:.45}
+body.deck .tb{transform:none} /* màn dọc: toạ độ đặt nút là góc trái-trên thật */
+body.portrait #notice{white-space:normal;width:94%;top:30%}
+body.portrait #banner{top:44%}
+body.portrait .grid{grid-template-columns:repeat(6,44px)}
+@media (max-width:349px){body.portrait .grid{grid-template-columns:repeat(5,44px)}}
+body.portrait #titleScreen .sub{letter-spacing:.12em;text-align:center}
+/* bảng chỉ số màn dọc: tên | số trên một dòng, cách tính và nút cộng điểm xuống dòng dưới */
+body.portrait table.st,body.portrait table.st tbody{display:block}
+body.portrait table.st tr{display:grid;grid-template-columns:1fr auto;column-gap:8px;border-bottom:1px solid #2a2418;padding:3px 0}
+body.portrait table.st td{border:0;padding:1px 4px}
+body.portrait table.st td:nth-child(n+3){grid-column:1/-1}
 #errbox{position:fixed;left:8px;right:8px;top:8px;z-index:200;background:#7a0d0d;border:2px solid #ff6a6a;color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:6px;max-height:60vh;overflow:auto;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 #errbox button{float:right;min-height:30px}
 #fadeLayer{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .3s}
@@ -216,6 +235,7 @@ table.st td.v{text-align:right;color:#fff1c0;font-weight:700}
   <div id="saveIcon"><i></i></div>
   <div id="tutorial" class="hidden"></div>
   <div id="fps" class="hidden"></div>
+  <div id="strip"><div id="stripRow"></div></div>
 </div>
 <div id="touch" class="hidden">
   <div id="joyBase" class="hidden"></div><div id="joyKnob" class="hidden"></div>
@@ -233,7 +253,6 @@ table.st td.v{text-align:right;color:#fff1c0;font-weight:700}
 <div id="dialog" class="win hidden"><canvas id="dlgPortrait" width="28" height="28"></canvas><div id="dlgMain"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgOpts"></div></div></div>
 <div id="modal" class="win hidden"><h3><span id="modalTitle"></span></h3><div class="winBody" id="modalBody"></div></div>
 <div id="debug" class="hidden"></div>
-<div id="rotate"><i></i>Hãy xoay ngang màn hình</div>
 <div id="errbox" class="hidden"></div>
 <script>
 /* Bắt lỗi sớm: đặt ở script riêng để vẫn hiện được cả khi script chính lỗi cú pháp */
@@ -265,7 +284,11 @@ table.st td.v{text-align:right;color:#fff1c0;font-weight:700}
 const CONFIG = {
   saveVersion: 3,
   saveKey: 'tienlong_save',
-  view: { w: 480, h: 270 },
+  view: { w: 480, h: 270, // khung ngang gốc
+    // Màn dọc (cao > rộng × ratio): khung hẹp hơn, đặt sát trên; phần dưới là bàn điều khiển. frac: phần chiều cao dành cho khung khi chơi cảm ứng.
+    // deck: chiều cao (px CSS) bàn điều khiển cần; khung lấy phần còn lại nếu nhiều hơn frac.
+    // below: cần ít nhất ngần ấy px dưới khung thì nhiệm vụ, hướng dẫn và nút Đột Phá dời xuống dải dưới khung
+    portrait: { ratio: 1.05, minW: 240, maxW: 320, minH: 200, maxH: 270, frac: 0.45, deck: 350, below: 90 } },
   loop: { step: 1 / 60, maxDt: 0.1, hudInterval: 0.1, autosave: 10, minimapInterval: 0.25 },
   tile: 16,
   physics: {
@@ -277,7 +300,7 @@ const CONFIG = {
   fly: { mpFlat: 3, mpPct: 0.015 },
   charge: { hpPct: 0.08, mpPct: 0.12, hover: 4, hitLock: 1, cushionMult: 2, shake: 1 },
   hazard: { pct: 0.05, interval: 0.5 },
-  camera: { lerp: 0.12, deadW: 40, deadH: 30, lookAhead: 30 },
+  camera: { lerp: 0.12, deadW: 40, deadH: 30, lookAhead: 30, lookAheadPortrait: 56 }, // màn dọc hẹp: nhìn trước xa hơn
   points: {
     hp: { add: 20, base: 50, grow: 0.10 },
     mp: { add: 20, base: 50, grow: 0.10 },
@@ -458,7 +481,7 @@ const CONFIG = {
     notice: 2, banner: 2.2, mapName: 2, pickup: 2, pickupLines: 4, saveIcon: 1, typeSpeed: 45,
     barHide: 3, tutorialMove: 50, tutorialCharge: 1,
   },
-  touch: { attack: 72, skill: 52, jump: 60, small: 44, joy: 50, dead: 0.15, vibrate: 10, arcR: 100, margin: 12, colX: 168 }, // CHỈNH: arcR 90→100 để các nút kỹ năng cách nhau ≥8px
+  touch: { attack: 72, skill: 52, jump: 60, small: 44, joy: 50, dead: 0.15, vibrate: 10, arcR: 100, margin: 12, colX: 168, gap: 14, interactW: 96, deckGrow: 1.25 }, // deckGrow: màn dọc dư chỗ thì nút to thêm tối đa ngần ấy lần // CHỈNH: arcR 90→100 để các nút kỹ năng cách nhau ≥8px
   pools: { particles: 300, texts: 90, projectiles: 140, drops: 120 },
   audio: { master: 0.55, sfx: 0.7, music: 0.16, lookahead: 0.25 },
   debug: { tuVi: 10000, ngo: 10000, lt: 100000, gems: 3 },
@@ -631,7 +654,7 @@ const TEXT = {
     soundOn: 'Bật', soundOff: 'Tắt', settings: 'Cài đặt', dataTitle: 'Dữ liệu', confirm: 'Xác nhận',
     interact: 'Tương Tác', portalTo: (m) => 'Tới ' + m, talkTo: (n) => n, useGarden: 'Vườn Linh Thảo', useChest: 'Rương', useCushion: 'Bồ đoàn',
     sorted: 'Đã sắp xếp', sold: (n) => 'Bán được ' + n + ' Linh Thạch', bought: (n) => 'Đã mua ' + n, dropped: 'Đã vứt', equipped: 'Đã trang bị',
-    debugOpen: 'Chế độ gỡ lỗi', rotate: 'Hãy xoay ngang màn hình', compLoot: 'Đạo Đồng nhặt: ',
+    debugOpen: 'Chế độ gỡ lỗi', compLoot: 'Đạo Đồng nhặt: ',
     notHere: 'Không dùng được lúc này', earlyEnd: 'Tạm thời chưa có', fuseReady: 'Hợp Thể sẵn sàng',
     noNgo: 'Không đủ Ngộ Tính', noTarget: 'Không có mục tiêu trong tầm', nothingToSell: 'Không có đồ thừa để bán',
     sellJunkQ: 'Bán mọi trang bị phẩm Phàm/Linh chưa cường hóa, chưa khảm?', companionWord: 'Đạo Đồng', gemWord: 'Linh Thạch Khảm ngẫu nhiên',
@@ -911,7 +934,14 @@ function bindTouchButton(el, action) {
   return b;
 }
 const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
-function hideJoy() { joyBase.classList.add('hidden'); joyKnob.classList.add('hidden'); }
+// Màn dọc cảm ứng: cần điều khiển nghỉ mờ ở nửa trái để người chơi biết chỗ chạm; màn ngang thì ẩn hẳn
+const JOY_REST = { on: false, x: 0, y: 0 };
+function hideJoy() {
+  for (const el of [joyBase, joyKnob]) {
+    if (JOY_REST.on) { el.style.left = JOY_REST.x + 'px'; el.style.top = JOY_REST.y + 'px'; el.classList.remove('hidden'); el.classList.add('rest'); }
+    else { el.classList.add('hidden'); el.classList.remove('rest'); }
+  }
+}
 function uiBlocking() { return typeof isUiOpen === 'function' && isUiOpen(); }
 document.addEventListener('touchstart', (e) => {
   audioUnlock(); setDevice('touch');
@@ -925,7 +955,7 @@ document.addEventListener('touchstart', (e) => {
       input.joy.ox = t.clientX; input.joy.oy = t.clientY; input.joy.x = 0; input.joy.y = 0;
       joyBase.style.left = t.clientX + 'px'; joyBase.style.top = t.clientY + 'px';
       joyKnob.style.left = t.clientX + 'px'; joyKnob.style.top = t.clientY + 'px';
-      joyBase.classList.remove('hidden'); joyKnob.classList.remove('hidden');
+      joyBase.classList.remove('hidden', 'rest'); joyKnob.classList.remove('hidden', 'rest');
     }
   }
   if (input.joy.active) { e.preventDefault(); recomputeHeld(); }
@@ -1777,9 +1807,9 @@ function silhouetteMountains(g, w, hh, base, amp, col, seed, step) {
   g.lineTo(w, hh); g.closePath(); g.fill();
 }
 function buildBackground(theme, extraH) {
-  const key = theme + '_' + extraH;
+  const key = theme + '_' + extraH + '_' + VH;
   if (bgCache[key]) return bgCache[key];
-  const W = 480, H = 270 + extraH, layers = [];
+  const W = 480, H = VH + extraH, layers = []; // cao bằng khung + phần bản đồ còn lại: đáy lớp khớp đáy khung
   for (let L = 0; L < 3; L++) {
     const c = makeCanvas(W, H), g = c.getContext('2d');
     const base = H - 20;
@@ -1858,9 +1888,9 @@ function buildBackground(theme, extraH) {
 const SKY_GRAD = Object.create(null); // dải màu trời tạo một lần cho mỗi vùng, không cấp phát mỗi khung
 function drawSky(ctx, theme, t) {
   let gr = SKY_GRAD[theme];
-  if (!gr) { const th = THEMES[theme]; gr = SKY_GRAD[theme] = ctx.createLinearGradient(0, 0, 0, 270); gr.addColorStop(0, th.sky[0]); gr.addColorStop(1, th.sky[1]); }
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, 480, 270);
-  if (theme === 'forest' || theme === 'village') { ctx.fillStyle = 'rgba(255,250,220,.9)'; ctx.beginPath(); ctx.arc(400, 46, 16, 0, Math.PI * 2); ctx.fill(); }
+  if (!gr) { const th = THEMES[theme]; gr = SKY_GRAD[theme] = ctx.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, th.sky[0]); gr.addColorStop(1, th.sky[1]); }
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+  if (theme === 'forest' || theme === 'village') { ctx.fillStyle = 'rgba(255,250,220,.9)'; ctx.beginPath(); ctx.arc(VW - 80, 46, 16, 0, Math.PI * 2); ctx.fill(); }
   if (theme === 'vks') { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(90, 50, 22, 0, Math.PI * 2); ctx.fill(); }
 }
 
@@ -2092,7 +2122,7 @@ function renderParticles(ctx, camX, camY) {
     for (const p of particles.items) {
       if (!p.active || p.add !== (pass === 1)) continue;
       const a = p.life / p.max, x = Math.round(p.x - camX), y = Math.round(p.y - camY);
-      if (x < -8 || y < -8 || x > 488 || y > 278) continue;
+      if (x < -8 || y < -8 || x > VW + 8 || y > VH + 8) continue;
       ctx.globalAlpha = p.kind === PK.ROCK ? 1 : Math.min(1, a * 1.5);
       ctx.fillStyle = p.color;
       if (p.kind === PK.STAR) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
@@ -3098,9 +3128,9 @@ function shake(time, amp) {
   G.shakeT = Math.max(G.shakeT, time);
 }
 function updateCamera(dt, snap) {
-  const p = G.player, C = CONFIG.camera, cam = G.cam, VW = CONFIG.view.w, VH = CONFIG.view.h, T = CONFIG.tile;
+  const p = G.player, C = CONFIG.camera, cam = G.cam, T = CONFIG.tile;
   const mapW = G.map.cols * T, mapH = G.map.rows * T;
-  const fx = cx(p) + p.facing * C.lookAhead, fy = cy(p) - 12;
+  const fx = cx(p) + p.facing * (VIEW.portrait ? C.lookAheadPortrait : C.lookAhead), fy = cy(p) - 12;
   if (snap) { cam.fx = fx; cam.fy = fy; }
   // vùng chết: chỉ dời tâm khi người chơi ra khỏi khung 40×30 px
   if (fx > cam.fx + C.deadW / 2) cam.fx = fx - C.deadW / 2; else if (fx < cam.fx - C.deadW / 2) cam.fx = fx + C.deadW / 2;
@@ -3619,7 +3649,7 @@ const SKILL_FX = {
       const vx0 = G.cam.x, vy0 = G.cam.y;
       for (const m of G.monsters) {
         if (!canBeHit(m) || !m.hasStatus('poison')) continue;
-        if (cx(m) < vx0 || cx(m) > vx0 + CONFIG.view.w || cy(m) < vy0 || cy(m) > vy0 + CONFIG.view.h) continue;
+        if (cx(m) < vx0 || cx(m) > vx0 + VW || cy(m) < vy0 || cy(m) > vy0 + VH) continue;
         list.push(m);
       }
       const dps = e.atk * CONFIG.skills.dan.s[0].poisonPct * lvMul(skillLevel(0)), time = CONFIG.skills.dan.s[0].poisonTime;
@@ -4447,7 +4477,7 @@ function questArrowTarget(out) {
 const ARROW_PT = { x: 0, y: 0 };
 function renderQuestArrow(ctx, camX, camY) {
   if (!questArrowTarget(ARROW_PT)) return;
-  const sx = ARROW_PT.x - camX, sy = ARROW_PT.y - camY, M = 14, VW = CONFIG.view.w, VH = CONFIG.view.h;
+  const sx = ARROW_PT.x - camX, sy = ARROW_PT.y - camY, M = 14;
   const bob = Math.sin(G.time * 6) * 2;
   ctx.save(); ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#3a2400'; ctx.lineWidth = 1;
   if (sx > M && sx < VW - M && sy > M + 20 && sy < VH - M) { // trong màn hình: mũi tên nhỏ nhảy trên đầu mục tiêu
@@ -5517,16 +5547,16 @@ function orbScreenPos(i, c, camX, camY, out) {
   return out;
 }
 const ORB_PT = { x: 0, y: 0 };
-// Vẽ lớp cảnh triệu hồi (toạ độ màn hình 480×270)
+// Vẽ lớp cảnh triệu hồi (toạ độ màn hình VW×VH; khung hẹp thì thu nhỏ rồng cho vừa)
 function renderCutscene(ctx, camX, camY) {
   const c = G.cutscene;
   if (!c) return;
   const dark = c.phase === 'leave' ? Math.max(0, 0.75 - c.leaveT * 0.35) : Math.min(0.75, c.t * 0.6);
-  ctx.fillStyle = 'rgba(6,4,16,' + dark + ')'; ctx.fillRect(0, 0, 480, 270);
+  ctx.fillStyle = 'rgba(6,4,16,' + dark + ')'; ctx.fillRect(0, 0, VW, VH);
   // mây đen cuộn
   ctx.fillStyle = 'rgba(40,36,60,' + Math.min(0.9, dark * 1.2) + ')';
   for (let i = 0; i < 9; i++) {
-    const x = ((i * 70 + c.t * (14 + i * 3)) % 560) - 40, y = 18 + (i % 3) * 14;
+    const x = ((i * 70 + c.t * (14 + i * 3)) % (VW + 80)) - 40, y = 18 + (i % 3) * 14;
     ctx.beginPath(); ctx.ellipse(x, y, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
   }
   // châu
@@ -5543,8 +5573,12 @@ function renderCutscene(ctx, camX, camY) {
   }
   // rồng: hiện dần từ giây thứ 2,5; khi rời đi bay vút lên
   const appear = c.phase === 'leave' ? 1 : clamp((c.t - 2.5) / 2, 0, 1);
-  if (appear > 0) drawDragon(ctx, c.t, 240, 120 - (c.phase === 'leave' ? c.leaveT * c.leaveT * 90 : 0), appear);
-  if (c.phase === 'rise' && c.skippable) drawPixelText(ctx, TEXT.ui.skip + ' (E)', 470, 256, '#e8e0c0', 1, 'right');
+  if (appear > 0) {
+    const k = Math.min(1, VW / 360); // rồng dài ~340 px: khung dọc hẹp thì thu nhỏ
+    ctx.save(); ctx.translate(VW / 2, VH * 120 / 270 - (c.phase === 'leave' ? c.leaveT * c.leaveT * 90 : 0)); ctx.scale(k, k);
+    drawDragon(ctx, c.t, 0, 0, appear); ctx.restore();
+  }
+  if (c.phase === 'rise' && c.skippable) drawPixelText(ctx, TEXT.ui.skip + ' (E)', VW - 10, VH - 14, '#e8e0c0', 1, 'right');
 }
 // Thần Long vàng: thân gồm các đốt tròn nối theo đường sin, vây lưng, mắt đỏ, râu dài, sừng
 function drawDragon(ctx, t, x0, y0, alpha) {
@@ -5575,31 +5609,71 @@ function drawDragon(ctx, t, x0, y0, alpha) {
 /* ===== 20. UI ===== */
 // HUD và menu là HTML phủ lên canvas. DOM chỉ được cập nhật tối đa 10 lần/giây và chỉ khi giá trị đổi.
 /* ---------- Bố cục màn hình: canvas phóng to số nguyên, HUD phủ đúng vùng canvas ---------- */
-const VIEW = { scale: 1, cssW: 480, cssH: 270, left: 0, top: 0, dpr: 1, safe: { t: 0, r: 0, b: 0, l: 0 } };
+const VIEW = { scale: 1, cssW: 480, cssH: 270, left: 0, top: 0, dpr: 1, safe: { t: 0, r: 0, b: 0, l: 0 }, portrait: false, below: false, touchDeck: false };
+// Kích thước khung logic đang dùng: 480×270 khi ngang; khi dọc thì hẹp hơn (xem CONFIG.view.portrait)
+let VW = CONFIG.view.w, VH = CONFIG.view.h;
 function readSafeArea() {
   const cs = getComputedStyle($('safeProbe'));
   VIEW.safe.t = parseFloat(cs.paddingTop) || 0; VIEW.safe.r = parseFloat(cs.paddingRight) || 0;
   VIEW.safe.b = parseFloat(cs.paddingBottom) || 0; VIEW.safe.l = parseFloat(cs.paddingLeft) || 0;
 }
+// Đổi cỡ khung logic; trả về true nếu có đổi. Đổi cỡ canvas làm mất trạng thái ctx nên đặt lại.
+function setViewSize(w, h) {
+  if (w === VW && h === VH) return false;
+  VW = w; VH = h;
+  canvasEl.width = w; canvasEl.height = h;
+  ctx.imageSmoothingEnabled = false;
+  for (const k in SKY_GRAD) delete SKY_GRAD[k];
+  return true;
+}
+// Cỡ khung khi màn dọc: phóng to số nguyên vừa bề ngang, chiều cao lấy phần còn lại sau bàn điều khiển (cảm ứng)
+function portraitView(W, H, dpr, s, touch) {
+  const P = CONFIG.view.portrait, availW = (W - s.l - s.r) * dpr, availH = (H - s.t - s.b) * dpr;
+  const budget = touch ? Math.max(availH * P.frac, availH - P.deck * dpr) : availH;
+  const scale = Math.max(1, Math.min(Math.floor(availW / P.minW), Math.floor(budget / P.minH)));
+  return { scale, w: clamp(Math.floor(availW / scale), P.minW, P.maxW), h: clamp(Math.floor(budget / scale), P.minH, P.maxH) };
+}
+// thứ tự trong dải: nút Đột Phá/Đạo Đồng, nhiệm vụ, rồi hướng dẫn (chỉ có ở phút đầu) — máy thấp thiếu chỗ thì hướng dẫn bị cắt trước
+const STRIP_ITEMS = [['btnBreak', 'hud', 'stripRow'], ['hudQuick', 'hud', 'stripRow'], ['hudQuest', 'hudTR', 'strip'], ['tutorial', 'hud', 'strip']];
+// Màn dọc còn chỗ dưới khung: dời nút Đột Phá, hướng dẫn, nhiệm vụ xuống dải dưới khung cho khỏi che cảnh
+function setBelow(on) {
+  if (on === VIEW.below) return;
+  VIEW.below = on;
+  for (const [id, home, dest] of STRIP_ITEMS) (on ? $(dest) : $(home)).appendChild($(id));
+}
 function layout() {
   readSafeArea();
-  const dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
-  // phóng to theo số nguyên điểm ảnh thiết bị để pixel luôn sắc nét
-  const scale = Math.max(1, Math.floor(Math.min(W * dpr / CONFIG.view.w, H * dpr / CONFIG.view.h)));
+  const dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight, s = VIEW.safe;
+  const portrait = H > W * CONFIG.view.portrait.ratio, touch = input.device === 'touch';
+  let scale, vw = CONFIG.view.w, vh = CONFIG.view.h;
+  if (portrait) { const pv = portraitView(W, H, dpr, s, touch); scale = pv.scale; vw = pv.w; vh = pv.h; }
+  // ngang: phóng to theo số nguyên điểm ảnh thiết bị để pixel luôn sắc nét
+  else scale = Math.max(1, Math.floor(Math.min(W * dpr / vw, H * dpr / vh)));
+  VIEW.portrait = portrait;
+  if (setViewSize(vw, vh) && typeof G !== 'undefined' && G.map && G.player) updateCamera(0, true);
   VIEW.dpr = dpr; VIEW.scale = scale;
-  VIEW.cssW = CONFIG.view.w * scale / dpr; VIEW.cssH = CONFIG.view.h * scale / dpr;
+  VIEW.cssW = vw * scale / dpr; VIEW.cssH = vh * scale / dpr;
   if (VIEW.cssW > W + 0.5 || VIEW.cssH > H + 0.5) { const k = Math.min(W / VIEW.cssW, H / VIEW.cssH); VIEW.cssW *= k; VIEW.cssH *= k; }
-  VIEW.left = Math.round((W - VIEW.cssW) / 2); VIEW.top = Math.round((H - VIEW.cssH) / 2);
+  VIEW.left = Math.round((W - VIEW.cssW) / 2);
+  // dọc + cảm ứng: khung sát mép trên (dưới tai thỏ), phần dưới là bàn điều khiển
+  VIEW.touchDeck = portrait && touch;
+  VIEW.top = VIEW.touchDeck ? Math.round(s.t) : Math.round((H - VIEW.cssH) / 2);
   const c = canvasEl;
   c.style.width = VIEW.cssW + 'px'; c.style.height = VIEW.cssH + 'px'; c.style.left = VIEW.left + 'px'; c.style.top = VIEW.top + 'px';
   const hud = $('hud');
   hud.style.left = VIEW.left + 'px'; hud.style.top = VIEW.top + 'px'; hud.style.width = VIEW.cssW + 'px'; hud.style.height = VIEW.cssH + 'px';
-  const root = document.documentElement.style, s = VIEW.safe;
+  const root = document.documentElement.style, cb = VIEW.top + VIEW.cssH;
   // phần tai thỏ/thanh home còn đè lên vùng canvas
-  hud.style.setProperty('--sat', Math.max(0, s.t - VIEW.top) + 'px'); hud.style.setProperty('--sab', Math.max(0, s.b - VIEW.top) + 'px');
+  hud.style.setProperty('--sat', Math.max(0, s.t - VIEW.top) + 'px'); hud.style.setProperty('--sab', Math.max(0, s.b - (H - cb)) + 'px');
   hud.style.setProperty('--sal', Math.max(0, s.l - VIEW.left) + 'px'); hud.style.setProperty('--sar', Math.max(0, s.r - VIEW.left) + 'px');
   root.setProperty('--sat', s.t + 'px'); root.setProperty('--sab', s.b + 'px'); root.setProperty('--sal', s.l + 'px'); root.setProperty('--sar', s.r + 'px');
-  root.setProperty('--u', String(VIEW.cssW / CONFIG.view.w * 1.6));
+  root.setProperty('--u', String(VIEW.cssW / vw * 1.6));
+  root.setProperty('--cb', cb + 'px');
+  document.body.classList.toggle('portrait', portrait);
+  document.body.classList.toggle('deck', VIEW.touchDeck);
+  setBelow(portrait && H - s.b - cb >= CONFIG.view.portrait.below);
+  root.setProperty('--stripR', (VIEW.touchDeck ? CONFIG.touch.interactW + CONFIG.touch.gap + 8 : 8) + 'px');
+  root.setProperty('--stripB', (s.b + 8) + 'px');
   layoutTouch();
 }
 window.addEventListener('resize', layout);
@@ -5810,13 +5884,16 @@ function buildTouch() {
   mk('tCharge', 'sq', TEXT.touch.charge, 'charge');
   const pill = mk('tPill', 'sq', TEXT.touch.pill, 'pill'); TOUCH.pillCnt = h('span', { class: 'cnt' }); pill.appendChild(TOUCH.pillCnt);
   mk('tInteract', 'sq', TEXT.ui.interact, 'interact');
-  input.listeners.push(() => { if (G.scene === 'play') { setClass($('touch'), 'hidden', input.device !== 'touch'); layoutTouch(); } });
+  input.listeners.push(() => { if (G.scene === 'play') setClass($('touch'), 'hidden', input.device !== 'touch'); layout(); }); // màn dọc: cảm ứng/bàn phím đổi cỡ khung
 }
 // Đặt vị trí nút theo kích thước màn hình và vùng an toàn: nút Đánh lớn góc phải, 5 kỹ năng xếp vòng cung, Nhảy bên trái
 function placeBtn(el, x, y, d) { el.style.left = Math.round(x - d / 2) + 'px'; el.style.top = Math.round(y - d / 2) + 'px'; el.style.width = d + 'px'; el.style.height = d + 'px'; }
 function layoutTouch() {
   if (!TOUCH.built) return;
   const T = CONFIG.touch, W = window.innerWidth, H = window.innerHeight, s = VIEW.safe;
+  if (VIEW.touchDeck) { layoutTouchPortrait(T, W, H, s); return; }
+  JOY_REST.on = false; if (!input.joy.active) hideJoy();
+  TOUCH.el.tInteract.style.right = 'auto';
   // tâm nút Đánh: chừa chỗ cho cung kỹ năng bên phải (nút ngoài cùng ở góc 28°)
   const ax = W - s.r - T.margin - Math.ceil(Math.cos(28 * Math.PI / 180) * T.arcR + T.skill / 2), ay = H - s.b - T.margin - 40;
   placeBtn(TOUCH.el.tAttack, ax, ay, T.attack);
@@ -5829,6 +5906,32 @@ function layoutTouch() {
   const it = TOUCH.el.tInteract, iw = 96, maxRight = ax - T.colX - T.jump / 2 - 10;
   const icx = Math.min(W / 2, maxRight - iw / 2);
   it.style.left = Math.round(icx - iw / 2) + 'px'; it.style.top = Math.round(H - s.b - T.margin - T.small) + 'px'; it.style.width = iw + 'px'; it.style.height = T.small + 'px';
+}
+// Màn dọc: bàn điều khiển dưới khung. Góc phải dưới: Nhảy + Đánh; trên đó Bay, Tụ Linh, Đan;
+// trên nữa 5 kỹ năng một hàng; trên cùng bên phải nút Tương tác. Nửa trái dưới hàng kỹ năng là cần điều khiển.
+function layoutTouchPortrait(T, W, H, s) {
+  const L = s.l + T.margin, R = W - s.r - T.margin, g = T.gap;
+  // bàn điều khiển cao hơn mức cần: nút to thêm (tối đa deckGrow lần)
+  const k = clamp((H - s.b - VIEW.top - VIEW.cssH) / CONFIG.view.portrait.deck, 1, T.deckGrow);
+  const atk = Math.round(T.attack * k), jmp = Math.round(T.jump * k), sm = Math.round(T.small * k);
+  const ax = R - atk / 2 - 4, ay = H - s.b - T.margin - atk / 2 - 6;
+  placeBtn(TOUCH.el.tAttack, ax, ay, atk);
+  placeBtn(TOUCH.el.tJump, ax - atk / 2 - g - jmp / 2, ay + 6, jmp);
+  const y1 = ay - atk / 2 - g - sm / 2, st = sm + g;
+  placeBtn(TOUCH.el.tPill, ax, y1, sm);
+  placeBtn(TOUCH.el.tCharge, ax - st, y1, sm);
+  placeBtn(TOUCH.el.tFly, ax - 2 * st, y1, sm);
+  // 5 kỹ năng một hàng, căn phải; điện thoại thì trải hết bề ngang, máy tính bảng thì gọn trong tầm ngón cái phải
+  const sk0 = Math.round(T.skill * k), rowW = Math.min(R - L, 5 * (sk0 + 24)), step = rowW / 5, sk = Math.min(sk0, Math.floor(step - 10));
+  const y2 = y1 - sm / 2 - g - sk / 2;
+  for (let i = 0; i < 5; i++) placeBtn(TOUCH.skills[i].el, R - rowW + step * (i + 0.5), y2, sk);
+  const it = TOUCH.el.tInteract, y3 = y2 - sk / 2 - g - sm / 2;
+  it.style.left = 'auto'; it.style.right = Math.round(W - R) + 'px'; it.style.top = Math.round(y3 - sm / 2) + 'px';
+  it.style.width = T.interactW + 'px'; it.style.height = sm + 'px';
+  JOY_REST.on = true; JOY_REST.x = Math.round(L + Math.min((W / 2 - L) / 2, 90)); JOY_REST.y = Math.round((y2 + sk / 2 + H - s.b) / 2);
+  if (!input.joy.active) hideJoy();
+  // dải dưới khung (nhiệm vụ, hướng dẫn) dừng trên hàng kỹ năng; bên phải chừa cột cho nút Tương tác
+  document.documentElement.style.setProperty('--stripB', Math.round(H - (y2 - sk / 2) + 6) + 'px');
 }
 function touchUpdate(p) {
   if (!TOUCH.built || input.device !== 'touch') return;
@@ -6678,7 +6781,6 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; if (b) setTimeout(() => b.blur(), 0); });
 
 /* ---------- Vẽ ---------- */
-const VW = CONFIG.view.w, VH = CONFIG.view.h;
 const FOOT_ROW = Object.create(null);
 // Hàng điểm ảnh thấp nhất có màu của khung quái: để chân quái chạm đúng mặt đất
 function monsterFootRow(kind) {
@@ -6701,8 +6803,8 @@ function drawBackground(camX, camY) {
   if (theme !== 'home') drawSky(ctx, theme, G.time);
   const extra = Math.max(0, map.rows * CONFIG.tile - VH), layers = buildBackground(theme, extra), F = [0.2, 0.5, 0.8];
   for (let L = 0; L < 3; L++) {
-    const f = F[L], ox = -Math.floor((camX * f) % VW), oy = -Math.round(camY * f);
-    ctx.drawImage(layers[L], ox, oy); ctx.drawImage(layers[L], ox + VW, oy);
+    const f = F[L], lw = layers[L].width, ox = -Math.floor((camX * f) % lw), oy = -Math.round(camY * f); // lặp theo bề rộng lớp, không theo khung
+    ctx.drawImage(layers[L], ox, oy); ctx.drawImage(layers[L], ox + lw, oy);
   }
 }
 function drawStunStars(e, camX, camY) {
@@ -6833,7 +6935,7 @@ function renderInteractHint(camX, camY) {
 function renderBossBar() {
   const b = G.boss;
   if (!b || b.dead || b.removed || G.player.x < b.arenaL - 200) return;
-  const w = 200, x = (VW - w) / 2, y = 26;
+  const w = Math.min(200, VW - 40), x = (VW - w) / 2, y = VIEW.portrait ? 72 : 26; // màn dọc: khung hẹp, đặt dưới cụm HUD
   drawPixelText(ctx, TEXT.monsters.boss + (b.phase > 1 ? ' - ' + b.phase + '/3' : ''), VW / 2, y - 9, '#ff9a7a', 1, 'center');
   drawBar(x, y, w, 4, b.hp / b.maxHp, b.phase >= 3 ? '#ff2a1a' : '#e04a2a');
 }
@@ -6887,7 +6989,7 @@ function renderTitleBg() {
   const t = performance.now() / 1000;
   drawSky(ctx, 'village', t);
   const layers = buildBackground('village', 0), F = [6, 14, 28];
-  for (let L = 0; L < 3; L++) { const ox = -Math.floor((t * F[L]) % VW); ctx.drawImage(layers[L], ox, 0); ctx.drawImage(layers[L], ox + VW, 0); }
+  for (let L = 0; L < 3; L++) { const lw = layers[L].width, ox = -Math.floor((t * F[L]) % lw); ctx.drawImage(layers[L], ox, 0); ctx.drawImage(layers[L], ox + lw, 0); }
   ctx.fillStyle = 'rgba(255,240,200,.12)'; ctx.fillRect(0, 0, VW, VH);
 }
 // Cảnh "figures": mọi loài quái và mọi nhân vật đặt cạnh nhau, tên bên dưới

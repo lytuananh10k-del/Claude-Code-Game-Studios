@@ -8,11 +8,13 @@ duy nhất, HTML/CSS/JS thuần, canvas 480×270 pixel-art phóng to theo bội 
 HTML; chạy trên Chrome và Safari, PC lẫn điện thoại màn hình ngang. Đầy đủ Phần A (A1–A9) và
 6 giai đoạn của Phần B. Bản đầy đủ của tài liệu: `prototypes/tien-long-truyen-ky/spec.md`.
 
+After play: "Hãy làm bản màn hình dọc"
+
 **Pitch:** Đánh quái tích Tu Vi, cộng điểm bằng Ngộ Tính, độ kiếp qua 7 đại cảnh giới, ép đồ, nuôi Đạo Đồng, săn Boss lấy đủ 7 Thất Tinh Linh Châu để triệu hồi Thiên Đạo Thần Long.
 
 **Genre:** Action RPG 2D cuộn ngang, cày cấp kiểu MMO một người chơi.
 
-**Controls:** A/D hoặc ←/→ chạy · W/Space/↑ nhảy, nhảy lần 2 trên không để bay · J/chuột trái đánh · 1–5 (U I O K L) kỹ năng · giữ C Tụ Linh · E tương tác · Q đan dược · F hợp thể · Tab/M menu. Điện thoại: joystick nổi bên trái, cụm nút bên phải.
+**Controls:** A/D hoặc ←/→ chạy · W/Space/↑ nhảy, nhảy lần 2 trên không để bay · J/chuột trái đánh · 1–5 (U I O K L) kỹ năng · giữ C Tụ Linh · E tương tác · Q đan dược · F hợp thể · Tab/M menu. Điện thoại ngang: joystick nổi bên trái, cụm nút bên phải. Điện thoại dọc: khung game ở trên, bàn điều khiển bên dưới — joystick nửa trái, hàng 5 kỹ năng, Bay/Tụ Linh/Đan, Nhảy và Đánh góc phải dưới.
 
 **Question:** Vòng cày Tu Vi → cộng điểm → độ kiếp có cuốn hút trong một file HTML, trên cả PC và điện thoại?
 
@@ -23,7 +25,8 @@ HTML; chạy trên Chrome và Safari, PC lẫn điện thoại màn hình ngang.
 ## Look and references
 - Look: pixel-art 480×270 procedural, phương Đông tu tiên; nhân vật 16×24 ghép bộ phận, bảng màu 3 sắc độ, viền tối 1 px; hào quang theo màu cảnh giới vẽ chế độ "lighter"; hậu cảnh 3 lớp parallax theo chủ đề từng bản đồ; số sát thương bằng font bitmap 3×5. Chi tiết đặc trưng: phi kiếm phát sáng dưới chân khi bay. Every figure drawn, no emoji, no plain circles.
 - References: Ngọc Rồng Online (vòng cày Sức Mạnh/Tiềm Năng, Đệ Tử, cây đậu thần, ngọc rồng — chỉ lấy cơ chế, không lấy tên, nhân vật, hình ảnh).
-- View: 2D · Camera: cuộn ngang bám người chơi, vùng chết 40×30, nhìn trước 30 px; Vạn Kiếm Sơn cuộn dọc.
+- View: 2D · Camera: cuộn ngang bám người chơi, vùng chết 40×30, nhìn trước 30 px (màn dọc 56 px); Vạn Kiếm Sơn cuộn dọc.
+- Màn dọc: khung hẹp 240–320 × 200–270 px logic, vẫn phóng to số nguyên; nhiệm vụ, hướng dẫn, nút Đột Phá và Đạo Đồng dời xuống dải dưới khung.
 
 ## First minute
 Màn hình tiêu đề ánh kim → tạo nhân vật (tên, 1 trong 3 đạo thống, màu áo) → xuất hiện ở Thanh Vân Thôn trước Trưởng Lão; thẻ hướng dẫn dạy lần lượt di chuyển, nhảy, đánh, bay, Tụ Linh bằng đúng phím hoặc nút của thiết bị → nhận nhiệm vụ "Hạ 5 Thỏ Yêu" → qua cổng trận pháp sang Rừng Yêu Thú, chém con Thỏ đầu tiên, số sát thương bay lên và thanh Tu Vi nhích lên.
@@ -50,6 +53,7 @@ Thỏ Yêu không đánh trước; Lang Yêu chủ động lao cắn từ phút 
 - [x] Động Phủ, Vườn Linh Thảo thời gian thực, Rương Trữ Vật, Đạo Đồng 4 chế độ + Hợp Thể
 - [x] Thất Tinh Linh Châu, cảnh triệu hồi Thần Long, 3 điều ước
 - [x] Lưu game, xuất/nhập mã, chế độ gỡ lỗi kèm mô phỏng cân bằng
+- [x] Màn hình dọc: khung game sát trên, bàn điều khiển cảm ứng bên dưới, tự đổi khi xoay máy; màn ngang giữ nguyên
 
 ## Keep
 -
